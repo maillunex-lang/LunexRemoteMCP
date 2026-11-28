@@ -112,3 +112,7 @@ All contributors must update roadmap, status, catalog, generated hierarchy and t
 ## M3 read-only device agents (development)
 
 Device pairing and revocable heartbeat protocol is available in `device_registry.py` and `scripts/agent.py`. Manual owner approval page: `https://rikagro.ru/mcplunex/owner/devices`. It is not a remote shell. Installing agents, pairing real Windows/VPS and Android APK acceptance are tracked in [docs/AGENT_TRANSPORT.md](docs/AGENT_TRANSPORT.md). Use only on devices you own; no VPN, firewall or game service changes are needed.
+
+## M3.4 security policy kernel
+
+The `security_policy.py` module provides deny-by-default per-device policies and one-time owner approvals for future risky actions. A private hash-chained SQLite audit log detects modifications but is not a cryptographically immutable external ledger. The `connected_devices` MCP tool returns read-only paired device status and effective default-deny policies. **Remote shell, write access and desktop controls are not enabled.** See [docs/SECURITY_POLICIES.md](docs/SECURITY_POLICIES.md).

@@ -1,64 +1,42 @@
-# Lunex Remote MCP: текущее состояние и приоритеты
+# Lunex Remote MCP: verified status
 
-**Обновлено: 2026-11-29.** Проект: https://github.com/maillunex-lang/LunexRemoteMCP.
+**Updated 2026-11-29.** Public repo: https://github.com/maillunex-lang/LunexRemoteMCP.
 
-## Реализовано и проверено
+## Acceptance snapshot
 
-| Этап | Статус | Подтверждение |
+| Stage | Status | Evidence / remaining gate |
 |---|---|---|
-| M0 | ЗАВЕРШЁН | Защищённый диагностический MCP, HTTPS 401, авторизованные initialize/list/ping |
-| M1 | ЗАВЕРШЁН для проверенной Ubuntu | One-command установка из GitHub, Docker, smoke, GitHub Actions `46181040052` success |
-| M2 | ЧАСТИЧНО | OAuth 2.x/PKCE, DCR, consent, refresh/rotation/revoke; публичный HTTPS smoke, GitHub Actions `46183215921` success; **личный ChatGPT не подключён и не протестирован** |
-| M9 | ТОЛЬКО ПЛАН | CoplayDev Unity MCP утверждён для будущей интеграции; агент, Unity-пакет и тестовое управление пока не установлены |
+| M0 | Accepted | HTTPS diagnostic MCP with authenticated ping and restricted application folder |
+| M1 | Accepted on Ubuntu | Docker, GitHub Actions and clean Ubuntu installation; independent public ACME migration remains untested |
+| M2 | Accepted for remote:read | The owner connected real ChatGPT and invoked ping and roadmap_task_context after OAuth; expanded/write scopes are not enabled |
+| M17 | Core implemented | Automatic task hierarchy, managed indexes, document links and token-bounded context; remote roadmap apply remains gated |
+| M18 | M18.1 library implemented | Per-project SQLite memory + tests; private memory is not yet remotely exposed through MCP |
+| M3.1 | Implemented and tested | Device SQLite registry, expiring owner-approved pairing, per-device credentials, revocation |
+| M3.2 | Paired and connected | Real LUNEX-Windows and Lunex-VPS agents send 30-second heartbeat; Windows Task Scheduler and VPS systemd autostart configured; neither has reboot acceptance yet |
+| M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes and owner policy admin UI remain blocked |
+| M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
+| M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
-**Публичные адреса:** https://rikagro.ru/mcplunex/ (вход владельца); https://rikagro.ru/mcplunex/mcp (интерфейс). Переезд VPS производится через DNS и защищённое состояние.
+## Privacy, transport and operations
 
-**Архив M2:** при реальном подключении ChatGPT пароль владельца был принят (подтверждено HTTP 303 в серверных журналах), но браузер повторно отправил форму, получив HTTP 400. Реализована безопасная идемпотентность повторного подтверждения в пределах 90 секунд, только пока исходный OAuth-код не обменян на токен; пароль и иные секреты не логируются. **Необходимо повторить реальный вход владельца из ChatGPT и получить `ping`, чтобы завершить M2.**
+- Public OAuth gateway: https://rikagro.ru/mcplunex/mcp; owner device page: https://rikagro.ru/mcplunex/owner/devices.
+- Both outbound agents are authenticated separately from ChatGPT; no inbound Windows port or VPN changes.
+- Current agent sends heartbeat only. **No remote shell/PowerShell execution, filesystem write, screen access or Android APK.**
+- The new security DB is private `/state/security.sqlite3`. Device policies default to `deny`; the active read-only heartbeat protocol is unchanged. The owner controls pairing via a password form. OAuth still permits `remote:read` only.
+- Audit is hash-chained for tamper detection, but **not immutable against database administrators**; external anchoring and stronger rate limits/CSRF controls remain roadmap items.
 
-## Новая инвентаризация функциональности
+## Roadmap and documentation
 
-- [TERMALIN_PARITY.md](TERMALIN_PARITY.md): **36/36** подтверждённых подключённых методов Termalin описаны как целевые функции Lunex. **0/36 заявлены полностью принятыми как эквиваленты**: 3 существующих read-only инструмента не покрывают полный функционал.
-- [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md): **232 пункта** из разделов 07–18 каталога владельца. Из них 14 архитектурных свойств, 122 сценария через CLI/установленное ПО; группировка не означает самостоятельные методы MCP. 25 desktop-возможностей и 71 собственное расширение отдельно отмечены.
-- Добавлены новые уточнения из официальной документации Termalin: local MCP sessions/tunnels, двойная файловая панель, 13-движковый desktop DB UI, метрики PSI/inodes, запись сеансов и каналы оповещений.
-- Полный порядок и зависимости: [ROADMAP.md](ROADMAP.md). Приоритет P0: M2→M3→M4; затем файлы, backup, Unity, desktop, monitoring, DB и админка. В основном списке этапы сохранены по старым номерам, исполнять по колонке «Очередь».
+- [Main roadmap](ROADMAP.md), [M3 agent transport](AGENT_TRANSPORT.md), [M3 security policies](SECURITY_POLICIES.md), [Termalin parity matrix](TERMALIN_PARITY.md).
+- [Intelligence Engine](INTELLIGENCE_ENGINE.md), [Roadmap Engine](ROADMAP_ENGINE.md).
+- All priorities and dependencies are indexed by `docs/roadmap/catalog.json` and generated `docs/roadmap/INDEX.md`.
+- For each accepted package, executor must update this status, catalog, main roadmap, regenerated indexes, relevant tests and commit them together.
 
-## M17: Roadmap Intelligence Engine (P0)
+## Next mandatory gates
 
-**Реализован исходный код, локальные тесты и генератор; внешняя приёмка ChatGPT остаётся открытой.**
+1. Verify the security kernel and readonly device inventory in local tests, Docker and actual OAuth MCP; keep passwords/credentials out of logs.
+2. Strengthen owner policy administration (CSRF, rate limiting, precise scopes, independent security audit), then introduce *explicitly approved* restricted operations via queue.
+3. Build Android client and verify all three device categories; reboot-test Windows/Linux autostart when approved.
+4. Proceed to M4 restricted shell, files and jobs. **Do not replace live agents until permission model, cancellation and rollback are tested.**
 
-- Создан офлайн-генератор `roadmap_engine.py` с режимами plan, organize --apply, validate, context и ограничением контекста по задаче.
-- Создана иерархия: **18 этапов / 14 конкретных задач** в `docs/stages/`, автоматический индекс `docs/roadmap/INDEX.md` и машиночитаемый manifest.
-- Встроен генератор относительных ссылок, проверка зависимостей и циклов, контроль недостающих ссылок, защита от переписывания пользовательских текстов и от symlink/path traversal.
-- В MCP добавлены `roadmap_overview`, `roadmap_organize_preview`, `roadmap_task_context`. Они работают только на чтение; применение изменений через удалённые Windows/Linux агенты ещё не реализовано и требует M3/M4.
-- Запуск по месту: `python3 scripts/roadmap.py --root . organize --apply`. При повторном запуске нет новых изменений.
-- Проверено: 30 Python unit-тестов, Docker image с 18 этапами/14 задачами, `validate`: valid=true, GitHub Actions [46184867782](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46184867782): **все 3 задания success**. Физическое подключение личного ChatGPT и удалённая запись по-прежнему ожидают M2/M3.
-- Подробная спецификация: [ROADMAP_ENGINE.md](ROADMAP_ENGINE.md).
-
-## M18: Lunex Intelligence Engine (P0)
-
-- Владелец утвердил восемь задач M18.1–M18.8, с сохранением изоляции проектов и запрета обязательных платных API. Спецификация: [INTELLIGENCE_ENGINE.md](INTELLIGENCE_ENGINE.md).
-- **M18.1 реализован как локальное SQLite-ядро**: сохранение памяти по проектам, поиск, архив, дедупликация, лимиты, чтение после перезапуска, защита от cross-project доступа, синхронизация конкурирующих записей. 9 отдельных unit-тестов проходят.
-- Публичные MCP-команды памяти **намеренно не включены** до защищённой владельческой идентификации/scopes/audit в M3; существующая авторизация remote:read сама по себе не даёт разрешения публиковать частные записи.
-- M18.2–M18.8 не реализованы. Отдельная долговременная память ChatGPT между чатами появится только после безопасного подключения и явного извлечения данных через инструменты.
-- Подключение пользовательского ChatGPT к Lunex Remote MCP подтверждено фактическими вызовами `ping` и `roadmap_task_context` в предыдущей сессии. M2 read-only OAuth принят, технические ограничения дальнейших разрешений перечислены в M3.
-
-## M3: устройство и исходящий транспорт
-
-- Создан серверный `device_registry.py` с SQLite, привязкой pairing к client nonce, отдельным ключом для устройства, отзывом и ограничениями на перебор.
-- Сервер предоставляет `/agent/pair/start`, `/agent/pair/exchange`, `/agent/heartbeat` и приватные владельческие формы `/owner/devices` с проверкой пароля.
-- Написан read-only `scripts/agent.py` на Python стандартной библиотеки (без httpx/pip) для Windows/Linux/Termux, который не отключает VPN, не открывает входящий порт и **не умеет исполнять команды**.
-- Локально пройдены 10 unit-тестов реестра и 1 HTTP интеграционный тест (pairing/approve/exchange/heartbeat/revoke). Публичный HTTPS pairing/start проверен; Windows HTTPS к owner UI проверен с включённым AmneziaVPN. Windows реально сопряжён и отправляет heartbeat каждые 30 секунд; пользовательский Task Scheduler LunexRemoteAgent создан и включён, но после перезагрузки ещё не проверен. Для VPS отдельный Python-агент установлен под gamedev, lunex-vps-agent.service включён, проверен systemd-analyze; ожидается подтверждение новой заявки владельцем.
-- M3 пока частичный. Windows автозапуск настроен, но не проверен перезагрузкой; Linux автозапуск подготовлен и включится после сопряжения. Android APK, owner scopes + аудит и дальнейшие функции Termalin не объявлены готовыми.
-
-## Дорожная карта: следующий исполняемый шаг
-
-**M2 завершён** (реальный ChatGPT подтвердил OAuth/ping). **M3:** принять VPS pairing, проверить оба heartbeat и безопасный автозапуск, далее policy/approval/audit. После M3: M4 shell/PowerShell и файловые операции, M6 большие APK и загрузки, M7 перенос и резервирование, M9 Unity MCP. Работы M10–M16 покрывают остальные обязательные и дополнительные функции.
-
-## Правила безопасности
-
-Никогда не отключать Amnezia VPN и не перенастраивать существующие игры/серверы без отдельного разрешения. Полный код в публичном GitHub, но **никаких** паролей/ключей/токенов. Изменения хостов только после пользовательских согласований, backup и dry-run где применимо. Разрешения full/allowlist/readonly, аудит и отзыв устройств обязательны до командного доступа.
-
-**M18.1 локально протестирован; в ChatGPT ещё не включён.** После каждого реализованного этапа в одном коммите обновлять roadmap, статусы, каталог, индексы и доказательства тестирования.
-
-### M3: подтверждение VPS
-Владелец подтвердил VPS pairing. Служба lunex-vps-agent.service запущена; heartbeat Windows и VPS подтверждён. Автозапуск после реальной перезагрузки ещё не проверен. Следующий шаг: политики разрешений и аудит.
+No production game services, firewall, SSH, VPN or unrelated projects are modified by this release.

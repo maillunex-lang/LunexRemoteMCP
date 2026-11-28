@@ -119,7 +119,7 @@ async def run(base: str, secret_path: Path):
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = [t.name for t in (await session.list_tools()).tools]
-            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "ping", "vps_info", "list_files"]
+            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "ping", "vps_info", "list_files"]
             ping = await session.call_tool("ping", {})
             assert not ping.isError
     async with httpx.AsyncClient(base_url=base + "/", follow_redirects=False, timeout=15) as client:

@@ -12,7 +12,8 @@
     ],
     "M3": [
       "docs/AGENT_TRANSPORT.md",
-      "docs/TERMALIN_PARITY.md"
+      "docs/TERMALIN_PARITY.md",
+      "docs/SECURITY_POLICIES.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md"
@@ -422,15 +423,19 @@
       "id": "M3.4",
       "stage": "M3",
       "title": "OAuth owner scopes, аудит, политики и защищённый список хостов",
-      "status": "planned",
+      "status": "partially_implemented",
       "depends_on": [
         "M3.2"
       ],
       "docs": [
-        "docs/AGENT_TRANSPORT.md"
+        "docs/AGENT_TRANSPORT.md",
+        "docs/SECURITY_POLICIES.md"
       ],
       "acceptance": [
-        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+        "Политики deny/readonly/allowlist/full протестированы; default deny",
+        "Одноразовое подтверждение рискованного действия привязано к устройству и типу, после изменения прав аннулируется",
+        "Хешированный журнал событий и readonly список устройств через MCP протестированы",
+        "НЕ ГОТОВО: права записи через OAuth, owner policy management UI, CSRF/rate-limit, агент команд, Android, external audit anchor"
       ]
     },
     {

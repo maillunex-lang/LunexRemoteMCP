@@ -25,6 +25,7 @@ class DeviceHTTPTests(unittest.TestCase):
             "LUNEX_REMOTE_OWNER_PASSWORD_FILE": str(owner),
             "LUNEX_REMOTE_OAUTH_DB": str(path / "oauth.sqlite3"),
             "LUNEX_REMOTE_DEVICE_DB": str(path / "devices.sqlite3"),
+            "LUNEX_REMOTE_SECURITY_DB": str(path / "security.sqlite3"),
             "LUNEX_REMOTE_ALLOWED_HOSTS": "127.0.0.1:*,localhost:*",
             "LUNEX_REMOTE_ISSUER_URL": "http://127.0.0.1:18798",
             "LUNEX_REMOTE_RESOURCE_URL": "http://127.0.0.1:18798/mcp",
@@ -87,6 +88,13 @@ class DeviceHTTPTests(unittest.TestCase):
             assert owner_list.status_code == 200
             assert "Read Only Laptop" in owner_list.text
             assert identity["credential"] not in owner_list.text
+            inventory = self.server.connected_devices()
+            assert inventory["available"] and inventory["read_only"]
+            assert len(inventory["devices"]) == 1
+            assert inventory["devices"][0]["remote_access_policy"] == "deny"
+            assert inventory["devices"][0]["status"] == "online"
+            assert identity["credential"] not in str(inventory)
+            assert "credential_hash" not in str(inventory)
             revoked = await client.post("/owner/devices/revoke", data={
                 "device_id": identity["device_id"], "owner_secret": "local-only-owner-test-password"
             })

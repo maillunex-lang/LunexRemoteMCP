@@ -11,7 +11,7 @@ import server
 class ServerTests(unittest.TestCase):
     def test_registered_tools(self):
         names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
-        self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "ping", "vps_info", "list_files"])
+        self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "ping", "vps_info", "list_files"])
 
     def test_roadmap_read_only_tools(self):
         summary = server.roadmap_overview()
@@ -26,6 +26,13 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(all("text" not in item for item in response["documents"]))
         denied = server.roadmap_task_context("../etc")
         self.assertIn("error", denied)
+
+    def test_connected_devices_static_mode_unavailable(self):
+        with patch.object(server, "device_registry", None), patch.object(server, "security_policy", None):
+            result = server.connected_devices()
+            self.assertEqual(result["devices"], [])
+            self.assertFalse(result["available"])
+            self.assertTrue(result["read_only"])
 
     def test_ping(self):
         self.assertTrue(server.ping()["ok"])

@@ -20,6 +20,7 @@ from starlette.responses import JSONResponse, HTMLResponse, RedirectResponse
 from oauth_provider import SQLiteOAuthProvider
 from roadmap_engine import RoadmapError, current_manifest, organize as organize_roadmap, context as task_context
 from device_registry import DeviceRegistry, DeviceError
+from security_policy import SecurityPolicy, PolicyError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -33,6 +34,7 @@ if AUTH_MODE not in ("static", "oauth"):
 OAUTH_DB = Path(os.environ.get("LUNEX_REMOTE_OAUTH_DB", "/var/lib/lunex-remote/oauth.sqlite3"))
 OWNER_PASSWORD_FILE = Path(os.environ.get("LUNEX_REMOTE_OWNER_PASSWORD_FILE", "/etc/lunex-remote/owner-password-hash"))
 DEVICE_DB = Path(os.environ.get("LUNEX_REMOTE_DEVICE_DB", "/var/lib/lunex-remote/devices.sqlite3"))
+SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-remote/security.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -55,6 +57,7 @@ oauth_provider = (
     SQLiteOAuthProvider(OAUTH_DB, OWNER_PASSWORD_FILE, ISSUER_URL, RESOURCE_URL) if AUTH_MODE == "oauth" else None
 )
 device_registry = DeviceRegistry(DEVICE_DB) if AUTH_MODE == "oauth" else None
+security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -203,6 +206,7 @@ if device_registry:
             return JSONResponse({"error": "Invalid exchange"}, status_code=400)
         if result is None:
             return JSONResponse({"status": "pending"}, status_code=202, headers={"Cache-Control": "no-store"})
+        security_policy.record_owner_event("device.paired", device_id=result["device_id"])
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @mcp.custom_route("/agent/heartbeat", methods=["POST"])
@@ -262,6 +266,11 @@ if device_registry:
             + escape(d["status"]) + "</p>"
             for d in device_registry.list_devices()
         )
+        events = "".join(
+            "<li>" + escape(e["event"]) + ": " + escape(e["outcome"]) + "</li>"
+            for e in security_policy.audit(limit=12)
+        )
+        audit_check = "OK" if security_policy.verify_audit() else "ОШИБКА ЦЕЛОСТНОСТИ"
         return owner_device_page(
             "<h2>Ожидающие устройства</h2>" + rows +
             "<form method='post' action='/owner/devices/approve'>"
@@ -274,6 +283,8 @@ if device_registry:
             "<label>Device ID для отзыва<input name='device_id' required></label>"
             "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
             "<button type='submit'>Отозвать устройство</button></form>"
+            "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
+            "<ul>" + events + "</ul>"
         )
 
     @mcp.custom_route("/owner/devices/approve", methods=["POST"])
@@ -284,6 +295,7 @@ if device_registry:
             return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
         ok = device_registry.approve(str(form.get("request_id", "")),
                                      str(form.get("pairing_code", "")))
+        security_policy.record_owner_event("device.pair.approved", outcome="success" if ok else "denied")
         return owner_device_page(
             "<p>Заявка подтверждена. Вернитесь к агенту.</p>" if ok else
             "<p>Неверная или просроченная заявка.</p>",
@@ -296,7 +308,11 @@ if device_registry:
         secret = str(form.get("owner_secret", ""))
         if not oauth_provider.check_owner_secret(secret):
             return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
-        ok = device_registry.revoke(str(form.get("device_id", "")))
+        device_id = str(form.get("device_id", ""))
+        ok = device_registry.revoke(device_id)
+        security_policy.record_owner_event("device.revoked",
+                                           device_id=device_id if ok else None,
+                                           outcome="success" if ok else "denied")
         return owner_device_page("<p>Доступ устройства отозван.</p>" if ok else
                                  "<p>Устройство не найдено.</p>",
                                  status_code=200 if ok else 400)
@@ -339,6 +355,32 @@ def roadmap_task_context(task_id: str, budget_chars: int = 6000, paths_only: boo
         return task_context(ROADMAP_ROOT, task_id, budget_chars, content=not paths_only)
     except (RoadmapError, OSError, ValueError) as exc:
         return {"error": str(exc), "read_only": True}
+
+
+@mcp.tool()
+def connected_devices() -> dict:
+    """List only paired devices, heartbeat freshness and default-deny policies. Cannot control devices."""
+    if device_registry is None or security_policy is None:
+        return {"available": False, "reason": "OAuth device inventory not enabled",
+                "devices": [], "read_only": True}
+    now = int(time.time())
+    entries = []
+    for device in device_registry.list_devices():
+        last_seen = device["last_seen"]
+        is_online = (device["status"] == "active" and last_seen is not None
+                     and 0 <= now - last_seen <= 90)
+        entries.append({
+            "device_id": device["id"],
+            "name": device["name"], "platform": device["platform"],
+            "status": "online" if is_online else (
+                "revoked" if device["status"] != "active" else "offline"),
+            "last_seen_epoch": last_seen,
+            "remote_access_policy": security_policy.policy(device["id"])["policy"],
+        })
+    return {
+        "available": True, "devices": entries, "read_only": True,
+        "note": "All remote commands, filesystem writes and desktop control are disabled.",
+    }
 
 
 @mcp.tool()
