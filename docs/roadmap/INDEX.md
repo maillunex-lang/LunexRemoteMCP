@@ -9,8 +9,9 @@
 |---|---|---:|
 | [M0: диагностический MCP](../stages/M0/INDEX.md) | ЗАВЕРШЕНО | 0 |
 | [M1: автономное развёртывание](../stages/M1/INDEX.md) | ЗАВЕРШЕНО (Ubuntu) | 0 |
-| [M17: Roadmap Intelligence Engine](../stages/M17/INDEX.md) | РЕАЛИЗУЕТСЯ | 7 |
-| [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ЧАСТИЧНО | 0 |
+| [M17: Roadmap Intelligence Engine](../stages/M17/INDEX.md) | ЯДРО ГОТОВО | 7 |
+| [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
+| [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 В РАБОТЕ | 8 |
 | [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | ОЖИДАЕТ | 0 |
@@ -26,4 +27,4 @@
 | [M8: выпуск и полная приёмка v1.0](../stages/M8/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M16: необязательные расширения](../stages/M16/INDEX.md) | ОЖИДАЕТ | 0 |
 
-**Этапов:** 18. **Задач:** 14.
+**Этапов:** 19. **Задач:** 22.

@@ -39,6 +39,9 @@
     ],
     "M17": [
       "docs/ROADMAP_ENGINE.md"
+    ],
+    "M18": [
+      "docs/INTELLIGENCE_ENGINE.md"
     ]
   },
   "tasks": [
@@ -246,6 +249,126 @@
       ],
       "acceptance": [
         "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M18.1",
+      "stage": "M18",
+      "title": "Память проектов SQLite: создание, чтение, поиск, изоляция",
+      "status": "implemented",
+      "depends_on": [],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "SQLite-данные сохраняются между пересозданием объекта, изоляция проектов и защита входных данных проверены 9 тестами",
+        "Запись в память через публичный MCP не включена до M3-scopes/approval/audit"
+      ]
+    },
+    {
+      "id": "M18.2",
+      "stage": "M18",
+      "title": "Read-only MCP инструменты памяти с владельческим разграничением доступа",
+      "status": "planned",
+      "depends_on": [
+        "M18.1"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.3",
+      "stage": "M18",
+      "title": "Надёжная очередь заданий и контрольные точки",
+      "status": "planned",
+      "depends_on": [
+        "M18.1"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.4",
+      "stage": "M18",
+      "title": "AutoContinue с явным согласованием и исполняющим рантаймом",
+      "status": "planned",
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.5",
+      "stage": "M18",
+      "title": "Контекстный оптимизатор на основе M17 и памяти",
+      "status": "planned",
+      "depends_on": [
+        "M18.2",
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.6",
+      "stage": "M18",
+      "title": "Библиотека навыков и обязательная проверка результатов",
+      "status": "planned",
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.7",
+      "stage": "M18",
+      "title": "Многоагентная координация, блокировки и handoff",
+      "status": "planned",
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M18.8",
+      "stage": "M18",
+      "title": "Опциональный семантический поиск и граф знаний",
+      "status": "planned",
+      "depends_on": [
+        "M18.2"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
       ]
     }
   ]

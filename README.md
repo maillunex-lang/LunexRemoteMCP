@@ -102,3 +102,9 @@ This fast-forwards the repository, rebuilds the container and runs smoke tests; 
 ## License
 
 MIT. This project is independent from Termalin. ChatGPT account access is governed by OpenAI's own plan and plugin settings.
+
+## Intelligence Engine (M18)
+
+The repository now includes a Python SQLite memory engine `memory_store.py`, with per-project namespaces and bounded source/record metadata. See [docs/INTELLIGENCE_ENGINE.md](docs/INTELLIGENCE_ENGINE.md). This is a local library **not yet exposed for writes or reads of private project data through the public MCP**. It requires owner-scoped authorization and audit first. No remote model or paid API required.
+
+All contributors must update roadmap, status, catalog, generated hierarchy and tests with each accepted milestone (see AGENTS.md).

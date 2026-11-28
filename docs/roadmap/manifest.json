@@ -1,18 +1,18 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "52b10aa7a6be3a2f3caa2668fd1d668f0cc787bf9f58dc346a62c28cbb5a2729",
+    "docs/ROADMAP.md": "d98425c342a7082765444503fb327d4b9d83099ca9df498e410dce4ec7c39d9c",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "b7f7fd713b4130e4e30755e0af14170d6050f265ac2d22a323c5779af183b64f",
+    "docs/roadmap/INDEX.md": "c2c598c2c484d03fa20a919f3ac87b181585a8b28485fca50b381a6bf711c181",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
-    "docs/stages/M10/INDEX.md": "30dace0c8cf71cf4ec946b4bc1a34571a54816a0c7355cf95532bd10b818ee59",
-    "docs/stages/M11/INDEX.md": "81fbca3edfb1db42d20d7dcdcdae23577c4ff308de7305435dd904764b057a66",
-    "docs/stages/M12/INDEX.md": "1e3c930d2a19924e4cc259135e01fd1892841fb289f83f3743bea377eb637ea8",
-    "docs/stages/M13/INDEX.md": "c53bea1f1d087525c3c74926e55edb0a01ab5d47ae7b509b4d7619d3365cf085",
-    "docs/stages/M14/INDEX.md": "3db3735185b7ce6da1f8263229379d2dfe8e00f9beec0e1841bb35779579b4bb",
-    "docs/stages/M15/INDEX.md": "c6a4f4fd1b611e4966ec80f8668f86b67fb93ed412aafc07ed2d2df14715dc1b",
-    "docs/stages/M16/INDEX.md": "905cd90ae67f8ed004506214a289481926e82c5998509c24af44486877c8955a",
-    "docs/stages/M17/INDEX.md": "55d280847fb201fe3e7488dea9ea7d17520e0bfe18c9caee5a26419a6c35a3fd",
+    "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
+    "docs/stages/M11/INDEX.md": "fbbf8bc4670a08952b53c9ba48a9bf7c84d7345637d9b9911bf517b41ff24215",
+    "docs/stages/M12/INDEX.md": "077f14ae85c46d7716baebbca17756b79196d942af8a5e1f8692dc9acc2e155b",
+    "docs/stages/M13/INDEX.md": "2d810d39fb51cd638f4d1117db0962d6464ccd37c392b71f26a038ce42475791",
+    "docs/stages/M14/INDEX.md": "ad457f1faa397465d7d30d3e35b5797c447e7a5283dce3ea7534f00a311ae557",
+    "docs/stages/M15/INDEX.md": "dc5a6c60ec70014eb7ffce0cff811dd2ca222185118b15b28066bed94e3d70bc",
+    "docs/stages/M16/INDEX.md": "5bbd76851a65bd2d63fe98d02e4c34155c00f089f843c614658e1141b00a4081",
+    "docs/stages/M17/INDEX.md": "76d5fbf7ed0fe537f0aaf8711143d06f632b9853793cb8b2f73464523165913d",
     "docs/stages/M17/tasks/M17.1.md": "9b42c91f0203237d3b96d9453062d12db79337e7d3662549f3f130f32342b631",
     "docs/stages/M17/tasks/M17.2.md": "f1206e149ca3a963ac06a1f52114442303bb866f7f3f5249bb26c4453a4a763d",
     "docs/stages/M17/tasks/M17.3.md": "4d0bbe9d2f152c617c625fd28cc479771e5be60cf38f1577704117007454cd45",
@@ -20,14 +20,23 @@
     "docs/stages/M17/tasks/M17.5.md": "f8cdd3002126f24d8a6bee25e657ad2d95749487895c113ea96b2faacbdd38c4",
     "docs/stages/M17/tasks/M17.6.md": "25e76f0816d252956679aa881c70a47f11061a0622f36a5e084ee78a127612ec",
     "docs/stages/M17/tasks/M17.7.md": "87cdb7ee5b86dfbe2033b78151f947941946b481f38d0560a55001935fd3704b",
-    "docs/stages/M2/INDEX.md": "42563ac5d64f173685e1f01cc9921f2723b8c8fd89f9031f82adc792951cbf9c",
-    "docs/stages/M3/INDEX.md": "36ea7f4dfd63548b43a611bd7aa710f484d47274ff93cdd75d91a75cfe0fca94",
-    "docs/stages/M4/INDEX.md": "e800bbe39697509523cb88e580193084973fd9e7b78f7068b42b4c6110af54cd",
-    "docs/stages/M5/INDEX.md": "de54446e0ea7b4fe1746573a910f92e8b8336f42368b6f99899139da7a5e047f",
-    "docs/stages/M6/INDEX.md": "606fb68a1ca27c07becd7cfe266a0fc0fae488e89f1becc58299440181183f3f",
-    "docs/stages/M7/INDEX.md": "8ff0cab976823a74bf5fc46d382174bd6cf30c5a16c4ba31d84bf78cd5086ca0",
-    "docs/stages/M8/INDEX.md": "a459e598f652d1150d6889eaa641ead0c5f2878b015c745b71f97d42b1b052d1",
-    "docs/stages/M9/INDEX.md": "282062651df7bf30b6eea2676abc18bf82ca6d2ff317fbeea5f0abf56cee8bbc",
+    "docs/stages/M18/INDEX.md": "843b47c5c4a9f7b270437414e537314831351ca7e17bddbecc2dcac7bf2e1c74",
+    "docs/stages/M18/tasks/M18.1.md": "28076867f79003b9b5d368c9bc750b071a2a8417826b71a416169808020f9bab",
+    "docs/stages/M18/tasks/M18.2.md": "5a72d749b667173d25015a2ce34b58132b502a3d8cd4f18c39585b4df6dc1c64",
+    "docs/stages/M18/tasks/M18.3.md": "515fe637d84fdf234c261e275e3a2b72d458b2e2970b7cd05523bcda9b3aadcd",
+    "docs/stages/M18/tasks/M18.4.md": "547919be51bed1a620a56358a5c8dec8d0fff506283bfb7fed5e1078e7c77261",
+    "docs/stages/M18/tasks/M18.5.md": "7d52b267424ea7ab01b2a6b8841f9b4b40d6e7f3a74cb4fee5fd79a188f9aad1",
+    "docs/stages/M18/tasks/M18.6.md": "3690b131dfb4b9dd6e0d4ac4e181028fe532248b551261dd640283643bb34772",
+    "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
+    "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
+    "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
+    "docs/stages/M3/INDEX.md": "7f5967611ef74294f112345fcf7b5fa0af7d9c2d0d683d9b0504c6c3191c0f13",
+    "docs/stages/M4/INDEX.md": "ef8ffea796d98894b157b90a69a3d997871e68aaf0156c1173e7241cca3f051a",
+    "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
+    "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
+    "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
+    "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
+    "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
     "docs/stages/M9/tasks/M9.1.md": "2770101f2f64bb3c2482f86f3b469ebe083470c582fa6bcfc2444f8f3a4196e8",
     "docs/stages/M9/tasks/M9.2.md": "58ccde533f10eb54ce01283162f69476fd17de0fba81e0b2f8513f724338d067",
     "docs/stages/M9/tasks/M9.3.md": "e6491e40f69d424a00b436382d5dc88b398165da1cda243f45f9520e95a29149",
@@ -38,7 +47,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "a62a93c544f75f0bcbed5dead03574f8de0a364c40a59ddac89aadb7ecfc8217",
+  "source_sha256": "666753ad00e98a4f6b66119a6d4368cb1609826a10e6da0582882803e4ea1f1f",
   "stages": [
     {
       "docs": [
@@ -74,7 +83,7 @@
       "order": 1,
       "path": "docs/stages/M17/INDEX.md",
       "priority": "P0, первый приоритет",
-      "status": "РЕАЛИЗУЕТСЯ",
+      "status": "ЯДРО ГОТОВО",
       "summary": "Автоматическая иерархия этап→задача→источники, выборочный контекст и экономия токенов, каталог, проверки зависимостей, CLI и read-only MCP. [Спецификация](ROADMAP_ENGINE.md)",
       "tasks": [
         "M17.1",
@@ -95,17 +104,39 @@
       "order": 2,
       "path": "docs/stages/M2/INDEX.md",
       "priority": "P0",
-      "status": "ЧАСТИЧНО",
-      "summary": "OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; не завершено, пока личный ChatGPT не вызовет ping с подтверждением владельца",
+      "status": "ПОДКЛЮЧЕНО, ДОРАБОТКИ",
+      "summary": "OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; реальный ChatGPT подтвердил OAuth и вызвал ping + roadmap_task_context; внешняя авторизация принята",
       "tasks": [],
       "title": "M2: ChatGPT OAuth"
+    },
+    {
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18",
+      "order": 3,
+      "path": "docs/stages/M18/INDEX.md",
+      "priority": "P0, следующий после M2/M17",
+      "status": "M18.1 В РАБОТЕ",
+      "summary": "[Архитектура памяти и оркестрации](INTELLIGENCE_ENGINE.md): project memory, durable tasks, AutoContinue, skills, context optimizer, review, multi-agent; строгие scope/approval gate",
+      "tasks": [
+        "M18.1",
+        "M18.2",
+        "M18.3",
+        "M18.4",
+        "M18.5",
+        "M18.6",
+        "M18.7",
+        "M18.8"
+      ],
+      "title": "M18: Intelligence Engine"
     },
     {
       "docs": [
         "docs/TERMALIN_PARITY.md"
       ],
       "id": "M3",
-      "order": 3,
+      "order": 4,
       "path": "docs/stages/M3/INDEX.md",
       "priority": "P0",
       "status": "ОЖИДАЕТ",
@@ -118,7 +149,7 @@
         "docs/TERMALIN_PARITY.md"
       ],
       "id": "M4",
-      "order": 4,
+      "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
       "status": "ОЖИДАЕТ",
@@ -131,7 +162,7 @@
         "docs/FEATURE_BACKLOG.md"
       ],
       "id": "M6",
-      "order": 5,
+      "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
       "status": "ОЖИДАЕТ",
@@ -144,7 +175,7 @@
         "docs/DOMAIN_AND_OAUTH.md"
       ],
       "id": "M7",
-      "order": 6,
+      "order": 7,
       "path": "docs/stages/M7/INDEX.md",
       "priority": "P1",
       "status": "ОЖИДАЕТ",
@@ -157,7 +188,7 @@
         "docs/UNITY_INTEGRATION.md"
       ],
       "id": "M9",
-      "order": 7,
+      "order": 8,
       "path": "docs/stages/M9/INDEX.md",
       "priority": "P1",
       "status": "УТВЕРЖДЕНО, ОЖИДАЕТ",
@@ -176,7 +207,7 @@
     {
       "docs": [],
       "id": "M5",
-      "order": 8,
+      "order": 9,
       "path": "docs/stages/M5/INDEX.md",
       "priority": "P1",
       "status": "ОЖИДАЕТ",
@@ -189,7 +220,7 @@
         "docs/FEATURE_BACKLOG.md"
       ],
       "id": "M10",
-      "order": 9,
+      "order": 10,
       "path": "docs/stages/M10/INDEX.md",
       "priority": "P1",
       "status": "ОЖИДАЕТ",
@@ -202,7 +233,7 @@
         "docs/TERMALIN_PARITY.md"
       ],
       "id": "M11",
-      "order": 10,
+      "order": 11,
       "path": "docs/stages/M11/INDEX.md",
       "priority": "P1",
       "status": "ОЖИДАЕТ",
@@ -215,7 +246,7 @@
         "docs/FEATURE_BACKLOG.md"
       ],
       "id": "M12",
-      "order": 11,
+      "order": 12,
       "path": "docs/stages/M12/INDEX.md",
       "priority": "P2",
       "status": "ОЖИДАЕТ",
@@ -228,7 +259,7 @@
         "docs/FEATURE_BACKLOG.md"
       ],
       "id": "M13",
-      "order": 12,
+      "order": 13,
       "path": "docs/stages/M13/INDEX.md",
       "priority": "P2",
       "status": "ОЖИДАЕТ",
@@ -239,7 +270,7 @@
     {
       "docs": [],
       "id": "M14",
-      "order": 13,
+      "order": 14,
       "path": "docs/stages/M14/INDEX.md",
       "priority": "P2",
       "status": "ОЖИДАЕТ",
@@ -250,7 +281,7 @@
     {
       "docs": [],
       "id": "M15",
-      "order": 14,
+      "order": 15,
       "path": "docs/stages/M15/INDEX.md",
       "priority": "P2/P3",
       "status": "ОЖИДАЕТ",
@@ -261,7 +292,7 @@
     {
       "docs": [],
       "id": "M8",
-      "order": 15,
+      "order": 16,
       "path": "docs/stages/M8/INDEX.md",
       "priority": "P0-gate",
       "status": "ОЖИДАЕТ",
@@ -272,7 +303,7 @@
     {
       "docs": [],
       "id": "M16",
-      "order": 16,
+      "order": 17,
       "path": "docs/stages/M16/INDEX.md",
       "priority": "P3",
       "status": "ОЖИДАЕТ",
@@ -501,6 +532,134 @@
       "stage": "M9",
       "status": "planned",
       "title": "Проверка работы из ChatGPT на телефоне"
+    },
+    {
+      "acceptance": [
+        "SQLite-данные сохраняются между пересозданием объекта, изоляция проектов и защита входных данных проверены 9 тестами",
+        "Запись в память через публичный MCP не включена до M3-scopes/approval/audit"
+      ],
+      "depends_on": [],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.1",
+      "path": "docs/stages/M18/tasks/M18.1.md",
+      "stage": "M18",
+      "status": "implemented",
+      "title": "Память проектов SQLite: создание, чтение, поиск, изоляция"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.1"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.2",
+      "path": "docs/stages/M18/tasks/M18.2.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Read-only MCP инструменты памяти с владельческим разграничением доступа"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.1"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.3",
+      "path": "docs/stages/M18/tasks/M18.3.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Надёжная очередь заданий и контрольные точки"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.4",
+      "path": "docs/stages/M18/tasks/M18.4.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "AutoContinue с явным согласованием и исполняющим рантаймом"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.2",
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.5",
+      "path": "docs/stages/M18/tasks/M18.5.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Контекстный оптимизатор на основе M17 и памяти"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.6",
+      "path": "docs/stages/M18/tasks/M18.6.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Библиотека навыков и обязательная проверка результатов"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.3"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.7",
+      "path": "docs/stages/M18/tasks/M18.7.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Многоагентная координация, блокировки и handoff"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ],
+      "depends_on": [
+        "M18.2"
+      ],
+      "docs": [
+        "docs/INTELLIGENCE_ENGINE.md"
+      ],
+      "id": "M18.8",
+      "path": "docs/stages/M18/tasks/M18.8.md",
+      "stage": "M18",
+      "status": "planned",
+      "title": "Опциональный семантический поиск и граф знаний"
     }
   ],
   "warnings": []
