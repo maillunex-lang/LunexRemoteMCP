@@ -74,3 +74,11 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Private integrity-checked backup copies of OAuth, device, security, task and owner-session SQLite databases taken before deployment. Live Docker SHA `1d1aa90` healthy, owner UI HTTPS 200, no-token MCP 401, unauthenticated agent work 401, no new errors in sampled logs.
 - Both real Windows and VPS agents online, policy deny, legacy heartbeat unchanged. New host.info read-only worker exists in GitHub and is **opt-in**. Physical delivery of a job to a real Windows/Linux agent has not yet been accepted.
 - No command execution, file read/write, desktop control, OAuth write scope, or Android APK.
+
+## M3.12 VPS physical test and M3.13 Windows blocker (2026-11-29)
+
+- VPS /home/gamedev/.local/share/lunex-agent/agent.py updated with saved private backup, systemd service amended with `--readonly-work`, systemd verification and restart passed. Nginx/legacy MCP remained active.
+- One real host.info job over public HTTPS completed through **our own VPS agent**: Linux / kernel 7.0.0-42-generic / 4 CPUs. Default-deny was temporarily changed to readonly for this controlled test and **restored to deny** immediately afterward. Audit integrity check passed.
+- Windows code files agent.py and readonly_worker.py prepared and syntax-checked, VPN remains active. Prior agent and Task Scheduler XML backed up under user local app data. However Task Scheduler `LunexRemoteAgent` LastTaskResult **267011** (task has not run); Start-ScheduledTask did not produce a durable process. Test Start-Process briefly succeeded but child disappeared after the remote-command session. No verified reliable Windows heartbeat startup from this test. Reverted task configuration to heartbeat-only (no --readonly-work).
+- Windows old last_seen can remain recently online for up to 90 seconds after process stops, so **do not claim Windows currently connected** without a fresh, advancing heartbeat measurement. Next step: fix Windows scheduled task logon/start path without disabling Amnezia, get durable process and physical host.info result with owner policy, then restore deny.
+- Do not silently enable readonly on Windows, auto-run shell/file changes, or alter Windows VPN/logon.

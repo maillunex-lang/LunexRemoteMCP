@@ -573,6 +573,43 @@
         "ASGI + unit тесты, публикация только после зелёного CI",
         "110 tests + GitHub Actions 46191092892 3/3 success; live Docker 1d1aa90 healthy; both existing agents online with deny"
       ]
+    },
+    {
+      "id": "M3.12",
+      "stage": "M3",
+      "title": "Реальная приёмка VPS host.info и безопасное переключение deny/readonly",
+      "status": "accepted_vps",
+      "depends_on": [
+        "M3.8",
+        "M3.9",
+        "M3.10"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md"
+      ],
+      "acceptance": [
+        "VPS агент включён с --readonly-work после создания резервной копии и проверки systemd",
+        "Физическая HTTPS заявка host.info выполнена, ответ Linux 7.0.0-42-generic, 4 CPU",
+        "Политика VPS восстановлена deny, heartbeat сохраняется"
+      ]
+    },
+    {
+      "id": "M3.13",
+      "stage": "M3",
+      "title": "Windows agent service / Task Scheduler восстановление и реальная приёмка host.info",
+      "status": "blocked_by_windows_scheduler",
+      "depends_on": [
+        "M3.12"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подготовлен Windows agent.py и readonly_worker.py, backup старого агента и экспорта задачи сделаны",
+        "Task Scheduler LastTaskResult 267011, не запускает агент при Start-ScheduledTask; процесс из Termalin не переживает окончание SSH сессии",
+        "Требуется независимый надёжный Windows startup без вмешательства в VPN и проверка физического host.info, затем подтвердить права"
+      ]
     }
   ]
 }
