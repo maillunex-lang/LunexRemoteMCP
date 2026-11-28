@@ -134,6 +134,23 @@ if oauth_provider:
         )
         return HTMLResponse(html, headers=headers)
 
+    def consent_result(destination: str, approved: bool = True):
+        from html import escape
+        target = escape(destination, quote=True)
+        heading = "Доступ разрешён" if approved else "Доступ отклонён"
+        return HTMLResponse(
+            "<!doctype html><html lang='ru'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            f"<meta http-equiv='refresh' content='2;url={target}'>"
+            "<style>body{font:18px system-ui;max-width:560px;margin:12vh auto;padding:24px}"
+            "a{display:inline-block;padding:14px;background:#176b52;color:white;border-radius:8px}</style>"
+            f"<h1>{heading}</h1><p>Возвращаемся в ChatGPT…</p>"
+            f"<a id='return-chatgpt' href='{target}' rel='noreferrer'>Вернуться в ChatGPT</a>"
+            "<p>Если переход не произошёл автоматически, нажмите кнопку.</p></html>",
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"},
+        )
+
     @mcp.custom_route("/owner/approve", methods=["POST"])
     async def consent_submit(request: Request):
         form = await request.form()
@@ -145,8 +162,7 @@ if oauth_provider:
             if decision == "approve":
                 destination = oauth_provider.replay_redirect(ticket)
                 if destination:
-                    return RedirectResponse(destination, status_code=303,
-                                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+                    return consent_result(destination)
             return HTMLResponse("<h1>Запрос уже использован или истёк</h1>"
                                 "<p>Вернитесь в ChatGPT и начните подключение заново.</p>",
                                 status_code=400, headers={"Cache-Control": "no-store"})
@@ -157,7 +173,7 @@ if oauth_provider:
         destination = oauth_provider.complete_authorization(ticket, approved=(decision == "approve"))
         if destination is None:
             return HTMLResponse("Authorization request was already used", status_code=400)
-        return RedirectResponse(destination, status_code=303, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+        return consent_result(destination, decision == "approve")
 
 
 ROADMAP_ROOT = Path(os.environ.get("LUNEX_REMOTE_ROADMAP_ROOT", Path(__file__).resolve().parent)).resolve()

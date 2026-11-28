@@ -4,6 +4,21 @@ import argparse
 import asyncio
 import base64
 import hashlib
+from html.parser import HTMLParser
+
+class ReturnLink(HTMLParser):
+    url = None
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a" and attrs.get("id") == "return-chatgpt":
+            self.url = attrs.get("href")
+
+def return_url(response):
+    parser = ReturnLink()
+    parser.feed(response.text)
+    assert parser.url
+    return parser.url
+
 import secrets
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -61,13 +76,13 @@ async def run(base: str, secret_path: Path):
         approved = await client.post("/owner/approve", data={
             "ticket": ticket, "decision": "approve", "owner_secret": secret,
         })
-        assert approved.status_code == 303, (approved.status_code, approved.text[:300])
+        assert approved.status_code == 200, (approved.status_code, approved.text[:300])
         repeated = await client.post("/owner/approve", data={
             "ticket": ticket, "decision": "approve", "owner_secret": "invalid-test-secret",
         })
-        assert repeated.status_code == 303, (repeated.status_code, repeated.text[:250])
-        assert repeated.headers["location"] == approved.headers["location"]
-        target = urlsplit(approved.headers["location"])
+        assert repeated.status_code == 200, (repeated.status_code, repeated.text[:250])
+        assert return_url(repeated) == return_url(approved)
+        target = urlsplit(return_url(approved))
         assert target.scheme == "http" and target.netloc == "127.0.0.1:39191"
         parsed = parse_qs(target.query)
         assert parsed["state"] == ["smoke-state"]
