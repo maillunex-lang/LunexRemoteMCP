@@ -31,7 +31,7 @@
 - Встроен генератор относительных ссылок, проверка зависимостей и циклов, контроль недостающих ссылок, защита от переписывания пользовательских текстов и от symlink/path traversal.
 - В MCP добавлены `roadmap_overview`, `roadmap_organize_preview`, `roadmap_task_context`. Они работают только на чтение; применение изменений через удалённые Windows/Linux агенты ещё не реализовано и требует M3/M4.
 - Запуск по месту: `python3 scripts/roadmap.py --root . organize --apply`. При повторном запуске нет новых изменений.
-- Тесты: 30 успешных локально, `validate` сообщает valid=true и 0 warnings; CI и тест контейнера требуют отдельной проверки.
+- Проверено: 30 Python unit-тестов, Docker image с 18 этапами/14 задачами, `validate`: valid=true, GitHub Actions [46184867782](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46184867782): **все 3 задания success**. Физическое подключение личного ChatGPT и удалённая запись по-прежнему ожидают M2/M3.
 - Подробная спецификация: [ROADMAP_ENGINE.md](ROADMAP_ENGINE.md).
 
 ## Дорожная карта: следующий исполняемый шаг

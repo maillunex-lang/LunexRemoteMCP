@@ -119,7 +119,7 @@
       "id": "M17.6",
       "stage": "M17",
       "title": "Автотесты, CI и фактическая генерация иерархии Lunex Remote",
-      "status": "awaiting_ci",
+      "status": "implemented",
       "depends_on": [
         "M17.5"
       ],

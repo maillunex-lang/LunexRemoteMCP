@@ -16,7 +16,7 @@
 | M17.3 | [Context Router: минимальные документы и бюджет токенов](tasks/M17.3.md) | implemented |
 | M17.4 | [Валидация зависимостей, ссылок и защита документации](tasks/M17.4.md) | implemented |
 | M17.5 | [MCP-инструменты просмотра и контекстного маршрутизатора](tasks/M17.5.md) | implemented |
-| M17.6 | [Автотесты, CI и фактическая генерация иерархии Lunex Remote](tasks/M17.6.md) | awaiting_ci |
+| M17.6 | [Автотесты, CI и фактическая генерация иерархии Lunex Remote](tasks/M17.6.md) | implemented |
 | M17.7 | [Подключение личного ChatGPT и контрольная проверка](tasks/M17.7.md) | awaiting_user |
 
 ## Связанные документы
