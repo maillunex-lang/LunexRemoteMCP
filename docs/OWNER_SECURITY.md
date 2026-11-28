@@ -19,3 +19,7 @@ Priority P0. Before enabling remote actions, fix the owner browser flow: do not 
 - GitHub CI green, independent Docker smoke, backups, roadmap refreshed and accurate status.
 
 This is M3.7 security gate and must precede M4 remote execution.
+
+## Live deployment evidence
+
+Commit `82610ad` installed, CI 46190649035 green 3/3 jobs, 95 tests. Gateway healthy; registered Windows and VPS heartbeat preserved, both policies deny; no remote execution or elevated OAuth scopes. Owner dashboard physical mobile acceptance not yet performed.

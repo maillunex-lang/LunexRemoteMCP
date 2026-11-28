@@ -480,7 +480,7 @@
       "id": "M3.7",
       "stage": "M3",
       "title": "Безопасная сессия владельца, CSRF, лимиты входа, смена deny/readonly",
-      "status": "implemented_pending_ci",
+      "status": "implemented",
       "depends_on": [
         "M3.4",
         "M3.6"
@@ -493,7 +493,8 @@
         "Сессия на 15 минут; пароль не хранится и не передаётся ChatGPT",
         "Cookie HttpOnly/SameSite, CSRF и Origin для всех управляющих форм, вход ограничен по частоте",
         "Доступны только deny и readonly; запись и исполнение не разрешены",
-        "95 локальных тестов, включая ASGI формы; CI и работающий экземпляр пока не проверены"
+        "95 локальных тестов, включая ASGI формы; CI и работающий экземпляр пока не проверены",
+        "GitHub Actions 46190649035: 3/3 success; 95 tests; live Docker 82610ad healthy, both devices online, deny unchanged"
       ]
     }
   ]

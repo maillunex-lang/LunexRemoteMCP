@@ -15,7 +15,7 @@
 | M3.2 | Paired and connected | Real LUNEX-Windows and Lunex-VPS agents send 30-second heartbeat; Windows Task Scheduler and VPS systemd autostart configured; neither has reboot acceptance yet |
 | M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes remain blocked; secure limited owner policy UI is being tested |
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
-| M3.7 | Owner dashboard code ready, pending CI/rollout | Owner session, CSRF and same-origin, login throttling, paired-device deny/readonly administration. No full rights, shell or file writes. |
+| M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
@@ -58,3 +58,11 @@
 4. Proceed to M4 restricted shell, files and jobs. **Do not replace live agents until permission model, cancellation and rollback are tested.**
 
 No production game services, firewall, SSH, VPN or unrelated projects are modified by this release.
+
+## M3.7 live acceptance (2026-11-29)
+
+- GitHub CI [46190649035](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46190649035): all 3 jobs green; 95 Python tests pass.
+- Private integrity-checked backups of OAuth, device, security and task SQLite databases created before update. Live gateway Docker SHA `82610ad` healthy, owner UI HTTPS 200, unauthorized MCP 401, no new errors in sampled logs.
+- LUNEX-Windows and Lunex-VPS both online with policy deny. Windows Amnezia VPN and old heartbeat-only agents were not modified.
+- New owner dashboard uses 15-minute cookie session, SameSite/HttpOnly/Secure over public HTTPS, Origin + CSRF checks, bounded login attempts, and **deny/readonly only** permissions. It does NOT run remote commands.
+- Next: owner physical UI acceptance, signed restricted agent work protocol with read-only sandbox and anti-replay, then staged execution with approval.
