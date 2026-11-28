@@ -2,7 +2,7 @@
   "managed_sha256": {
     "docs/ROADMAP.md": "9b49d5b42b61c6964c0a9b24dfcb3fba48c78c1731341a0d660cbe80b516daf2",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "73f63391df0575454b1e3ceceee65376829239d29e5771bab02385d97d95a475",
+    "docs/roadmap/INDEX.md": "40dfdba1a71a5bcc7e3364d8e26bd074b4f8f474a7712cd07079e06b95779713",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -36,7 +36,7 @@
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
     "docs/stages/M3/tasks/M3.12.md": "4af613a265629729a38e62f96fd6371da8bd09c4a34255c8f9c08ca623bfe459",
     "docs/stages/M3/tasks/M3.13.md": "b61b456de12953940db7135d648746a24f94f0e9e8186b7793f2f5f4245dc38b",
-    "docs/stages/M3/tasks/M3.14.md": "ec9844a8aefbd7dc40fadbeca3008cbb3ccd58f0a452d7c25d29981e08d84933",
+    "docs/stages/M3/tasks/M3.14.md": "d375adbabbdece862a63da157fabaebf40ceca937a0d8aec67dfc8daa447f54c",
     "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
     "docs/stages/M3/tasks/M3.3.md": "3a0bb4c638a867c0e898f4a22a1ba7e467558f77b5db06b8da5b35a95f5c561b",
     "docs/stages/M3/tasks/M3.4.md": "f751f426275bfda74a8b6454a0d6cb12076eafdc9a5855c7bf2f34f448bff774",
@@ -45,8 +45,9 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "8f95c0e115a273bebc72ac503beadd997fcb0452635fcf4efae52c3d16361153",
-    "docs/stages/M4/tasks/M4.1.md": "bc95e31f2897b4d7fb8f601156ec116d517ed9bbef2520774f03433072d45b31",
+    "docs/stages/M4/INDEX.md": "c479796779ef151956f4d47de42c49b02194b2a8c9ab9fba1ae8a44888ac9e21",
+    "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
+    "docs/stages/M4/tasks/M4.2.md": "7f1e1acfffce3a1393cd0990c38a0a04c93151088a599d2f41c023e938eda2c5",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
     "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
@@ -191,7 +192,8 @@
       "status": "M4.1 ЛОКАЛЬНАЯ ПЕСОЧНИЦА ГОТОВА, MCP ТРАНСПОРТ ОЖИДАЕТ",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
-        "M4.1"
+        "M4.1",
+        "M4.2"
       ],
       "title": "M4: команды, файлы и фоновые задания"
     },
@@ -952,7 +954,8 @@
       "acceptance": [
         "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
         "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN",
-        "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек"
+        "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек",
+        "Windows ExecutionPolicy блокирует непосредственный запуск .ps1; диагностика через Termalin native PowerShell не требует изменения политики"
       ],
       "depends_on": [
         "M3.13"
@@ -973,7 +976,11 @@
         "Разрешены плоские ASCII имена .txt/.md/.json; лимиты 64 файла, 32 KiB файл, 4096 байт выдача",
         "Отказ для traversal, симлинков, reparse, hardlink POSIX, бинарных файлов, системных имён Windows",
         "Локальная библиотека без MCP и без доставки задач агентам: полный sftp_list/read НЕ завершён",
-        "15 локальных security тестов, весь unittest suite 125 тестов проходят"
+        "15 локальных security тестов, весь unittest suite 125 тестов проходят",
+        "Физический локальный тест на Windows 11 / Python 3.14: пробный файл создан только в выделенной папке, list/read успешно",
+        "Физический локальный тест на VPS / Python 3.12: пробный файл только в каталоге gamedev, list/read успешно",
+        "CI run 46192675736: 3 из 3 job успешно, 125 локальных тестов, 19 этапов и 37 задач",
+        "Реальный публичный MCP и существующий агентский транспорт не изменены; М4 ещё не готов"
       ],
       "depends_on": [
         "M3.7",
@@ -986,8 +993,29 @@
       "id": "M4.1",
       "path": "docs/stages/M4/tasks/M4.1.md",
       "stage": "M4",
-      "status": "implemented_local_only",
+      "status": "accepted_local_windows_linux",
       "title": "Локальная изолированная песочница чтения текста с защитой от выхода за корень"
+    },
+    {
+      "acceptance": [
+        "Owner session + CSRF и device policy readonly для выбора только зарегистрированного устройства",
+        "Типизированные задания sandbox.list/read с фиксированным локальным корнем и безопасным basename; никакого arbitrary path",
+        "Взаимная авторизация агента, лимиты размеров ответа и TTL, отмена, отзыв прав, anti-replay, независимый аудит",
+        "Отрицательные тесты безопасности + реальные Windows/Linux результаты перед публикацией"
+      ],
+      "depends_on": [
+        "M4.1",
+        "M3.10"
+      ],
+      "docs": [
+        "docs/FILE_SANDBOX.md",
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M4.2",
+      "path": "docs/stages/M4/tasks/M4.2.md",
+      "stage": "M4",
+      "status": "planned",
+      "title": "Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей"
     }
   ],
   "warnings": []
