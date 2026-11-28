@@ -33,3 +33,7 @@ Commit `82610ad` installed, CI 46190649035 green 3/3 jobs, 95 tests. Gateway hea
 - All existing owner tests remain in place. No passwords, tokens, agent credentials or user files are logged or committed. Rollback uses the prior Docker image and integrity-checked copies of six state databases.
 
 **M3.16 публичная приёмка:** CI 46194559975 успешно (3/3). Gateway Docker обновлён до `12be03c` и healthy. Правильный Origin `https://rikagro.ru` проходит precheck; неправильный пароль возвращает отказ по паролю, не по источнику. Чужой Origin отклоняется. Все политики устройств `deny`, MCP без OAuth возвращает 401. Физический вход владельца пока не выполнялся.
+
+## Browser form referrer policy follow-up
+
+Owner HTML now uses same-origin rather than no-referrer, preserving strict Origin and CSRF checks. Browser acceptance remains required.

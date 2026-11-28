@@ -71,6 +71,7 @@ class PublicOwnerProxyTests(unittest.TestCase):
             pairing = start.json()
             page = await client.get("/mcplunex/owner/devices")
             assert page.status_code == 200 and "Пароль владельца" in page.text
+            assert page.headers["referrer-policy"] == "same-origin"
             assert 'action=\'https://rikagro.ru/mcplunex/owner/devices/login\'' in page.text
 
             for bad_origin in ("https://attacker.example", "https://rikagro.ru/mcplunex",

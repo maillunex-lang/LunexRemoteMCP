@@ -291,7 +291,7 @@ if device_registry:
             body.replace("action='/owner/devices/", "action='" + escape(OWNER_URL, quote=True) + "/"),
             status_code=status_code,
             headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
-                     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+                     "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff",
                      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}
         )
 
