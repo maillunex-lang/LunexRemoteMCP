@@ -110,7 +110,7 @@ jobs:
           PY
           sudo chown 10001:0 data/secrets/token data/secrets/owner-password-hash data/state
           sudo chmod 0400 data/secrets/token data/secrets/owner-password-hash
-          chmod 0700 data/state
+          sudo chmod 0700 data/state
       - name: Build and verify full HTTP OAuth
         run: |
           docker compose up -d --build
