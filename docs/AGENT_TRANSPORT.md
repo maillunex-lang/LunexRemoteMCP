@@ -42,3 +42,10 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 - Note request ID and one-time code **on your own device**, then visit the secure owner page `https://rikagro.ru/mcplunex/owner/devices`, enter owner password, request ID and code.
 - After pairing, start `python scripts/agent.py monitor` in a separate terminal. This increment supports heartbeat only and never runs local shell commands.
 - Android/Termux can test the protocol with Python, but full Android service and APK are not yet shipped.
+
+## Действительная приёмка 2026-11-29
+
+- Windows LUNEX-Windows: пользователь подтвердил сопряжение; сервер зафиксировал действительный heartbeat, ноутбук с включённым Amnezia VPN.
+- Windows: добавлена задача Планировщика `LunexRemoteAgent` по событию входа `maill`, no interactive elevation; запуск после reboot пока не проверен.
+- VPS Ubuntu: исходящий скрипт установлен в `/home/gamedev/.local/share/lunex-agent/agent.py`, системный юнит `lunex-vps-agent.service` включён, но ещё не запущен, пока владелец не подтвердит VPS-pairing (код действует 10 минут). Приёмку считать выполненной только после фактического heartbeat.
+- Не меняли VPN, firewall, Nginx и существующие игровые службы. Текущий агент не управляет файлами/командами/экраном.

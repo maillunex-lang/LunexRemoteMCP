@@ -12,7 +12,7 @@ Windows + Linux исходящий транспорт с включённым VP
 | ID | Задача | Статус |
 |---|---|---|
 | M3.1 | [Реестр устройств: SQLite, короткие коды, подтверждение и отзыв](tasks/M3.1.md) | implemented |
-| M3.2 | [HTTPS outbound agent Windows/Linux: pairing и heartbeat](tasks/M3.2.md) | in_progress |
+| M3.2 | [HTTPS outbound agent Windows/Linux: pairing и heartbeat](tasks/M3.2.md) | partially_accepted |
 | M3.3 | [Android 17: Termux прототип, затем подписанный APK](tasks/M3.3.md) | planned |
 | M3.4 | [OAuth owner scopes, аудит, политики и защищённый список хостов](tasks/M3.4.md) | planned |
 | M3.5 | [Приёмка на настоящем VPS, Windows и Android](tasks/M3.5.md) | planned |

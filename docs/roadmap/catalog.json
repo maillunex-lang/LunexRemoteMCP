@@ -389,7 +389,7 @@
       "id": "M3.2",
       "stage": "M3",
       "title": "HTTPS outbound agent Windows/Linux: pairing и heartbeat",
-      "status": "in_progress",
+      "status": "partially_accepted",
       "depends_on": [
         "M3.1"
       ],
@@ -397,7 +397,9 @@
         "docs/AGENT_TRANSPORT.md"
       ],
       "acceptance": [
-        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+        "Windows read-only agent реально подключён; heartbeat подтверждён шлюзом",
+        "Windows автозапуск через пользовательский Task Scheduler зарегистрирован; перезагрузка для физической приёмки пока не проводилась",
+        "VPS agent установлен и service enabled; pairing ожидает ручного подтверждения владельца"
       ]
     },
     {

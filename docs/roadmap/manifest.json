@@ -30,9 +30,9 @@
     "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
     "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
-    "docs/stages/M3/INDEX.md": "4db8aafd81cb2d72518bc2db4bf9030e8e32c945ea6c545c5567f7bc8a64b6a8",
+    "docs/stages/M3/INDEX.md": "3341107c6f2e58f4b59c48afb1349accc2929f01c7501aa30f1e91b3fbd62434",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
-    "docs/stages/M3/tasks/M3.2.md": "9c709169fed17994b6a54e3bc7b8d7fc395622597f380e28d767193cbd5e2394",
+    "docs/stages/M3/tasks/M3.2.md": "4262701e22b0194700a863d6d12c50117095f54e59e790e800c1a7680f411394",
     "docs/stages/M3/tasks/M3.3.md": "3a0bb4c638a867c0e898f4a22a1ba7e467558f77b5db06b8da5b35a95f5c561b",
     "docs/stages/M3/tasks/M3.4.md": "93911558bd4ad41d05ef754f6af9cf17c42ce280f55e2f3d8ea6aeeeb0e4d040",
     "docs/stages/M3/tasks/M3.5.md": "9296200e58ee60dd88ddecf80f2c22803aeb79169d8160c0a7b15221a6158ab6",
@@ -689,7 +689,9 @@
     },
     {
       "acceptance": [
-        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+        "Windows read-only agent реально подключён; heartbeat подтверждён шлюзом",
+        "Windows автозапуск через пользовательский Task Scheduler зарегистрирован; перезагрузка для физической приёмки пока не проводилась",
+        "VPS agent установлен и service enabled; pairing ожидает ручного подтверждения владельца"
       ],
       "depends_on": [
         "M3.1"
@@ -700,7 +702,7 @@
       "id": "M3.2",
       "path": "docs/stages/M3/tasks/M3.2.md",
       "stage": "M3",
-      "status": "in_progress",
+      "status": "partially_accepted",
       "title": "HTTPS outbound agent Windows/Linux: pairing и heartbeat"
     },
     {
