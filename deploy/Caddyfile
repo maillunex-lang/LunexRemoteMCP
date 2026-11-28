@@ -1,0 +1,10 @@
+{
+    email {$LUNEX_REMOTE_EMAIL}
+}
+{$LUNEX_REMOTE_DOMAIN} {
+    @mcp path /mcp
+    handle @mcp {
+        reverse_proxy mcp:8000
+    }
+    respond "Not Found" 404
+}

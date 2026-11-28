@@ -1,0 +1,59 @@
+name: lunex-remote
+services:
+  mcp:
+    build: .
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    environment:
+      LUNEX_REMOTE_TOKEN_FILE: /run/lunex/token
+      LUNEX_REMOTE_READ_ROOT: /app
+      LUNEX_REMOTE_BIND: 0.0.0.0
+      LUNEX_REMOTE_PORT: "8000"
+      LUNEX_REMOTE_RESOURCE_URL: ${LUNEX_REMOTE_RESOURCE_URL:?set resource url}
+      LUNEX_REMOTE_ISSUER_URL: ${LUNEX_REMOTE_ISSUER_URL:?set issuer url}
+      LUNEX_REMOTE_ALLOWED_HOSTS: ${LUNEX_REMOTE_ALLOWED_HOSTS:?set allowed hosts}
+    volumes:
+      - ./data/secrets/token:/run/lunex/token:ro
+    ports:
+      - "127.0.0.1:${LUNEX_REMOTE_LOCAL_PORT:-18799}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  https:
+    profiles: ["https"]
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      LUNEX_REMOTE_DOMAIN: ${LUNEX_REMOTE_DOMAIN:?set domain}
+      LUNEX_REMOTE_EMAIL: ${LUNEX_REMOTE_EMAIL:?set email}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      mcp:
+        condition: service_healthy
+volumes:
+  caddy_data:
+  caddy_config:

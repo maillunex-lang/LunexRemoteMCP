@@ -1,0 +1,29 @@
+name: Test MCP gateway
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Unit tests and compile
+        run: |
+          python -m unittest discover -s tests -v
+          python -m py_compile server.py
+      - name: Validate Bash
+        run: |
+          bash -n scripts/install.sh scripts/update.sh
+      - name: Validate Docker Compose
+        env:
+          LUNEX_REMOTE_RESOURCE_URL: http://127.0.0.1:18799/mcp
+          LUNEX_REMOTE_ISSUER_URL: http://127.0.0.1:18799
+          LUNEX_REMOTE_ALLOWED_HOSTS: "localhost:*"
+          LUNEX_REMOTE_DOMAIN: localhost
+          LUNEX_REMOTE_EMAIL: noreply@example.invalid
+        run: docker compose config --quiet
