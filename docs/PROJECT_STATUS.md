@@ -17,7 +17,7 @@
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
-| M3.3 | Test APK built on VPS; owner pairing pending | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
+| M3.3 | APK published in GitHub prerelease; owner pairing pending | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
 | M3.5, M3.15 | Pending | Three-device physical validation requires installing and pairing iQOO 15R; Windows reboot check remains separate. |
 | M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
@@ -114,3 +114,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Native `ru.rikagro.lunexagent` package: SDK 29–36, target 36; explicit owner pairing with a 10-minute code; HTTPS outgoing to the existing gateway; Android Keystore AES-256-GCM for the device bearer credential; user-started foreground dataSync with notification/stop and 30-second heartbeat. No phone-side shell/ADB/file/Accessibility access.
 - SDK Build Tools 36.0.0 on VPS built a **test-signed APK**; zipalign and apksigner verified. Exact artifact recorded in [ANDROID_AGENT.md](ANDROID_AGENT.md). The server and running Windows/VPS agents were **not** modified for this build.
 - Android 17 physical installation, owner pairing and heartbeat remain unverified until owner installs. Android 15+ dataSync time limit and OEM background throttling must be tested before persistent claims.
+
+## M3.3 Android release acceptance (2026-11-29)
+
+- Test prerelease: [android-agent-v0.1.0-alpha](https://github.com/maillunex-lang/LunexRemoteMCP/releases/tag/android-agent-v0.1.0-alpha), APK SHA-256 `980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef` verified against independent download.
+- Clean Android CI 46193911036 green; main server CI 46193911037 all 3 jobs green; 132 local Python tests. APK signed by test key, Android SDK 36 manifest min29/target36.
+- No Android deployment was attempted without owner. Mobile status remains unpaired; existing VPS, Windows and Amnezia untouched.
+- Next checkpoint M3.15: user installs test APK, confirms one-time code in owner portal, launches foreground connection, verifies 3 devices online.

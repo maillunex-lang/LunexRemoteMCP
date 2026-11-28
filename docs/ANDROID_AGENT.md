@@ -55,3 +55,11 @@
 `tests/test_android_agent.py` проверяет AndroidManifest и запрещённые полномочия; CI `.github/workflows/android.yml` собирает тестовый APK с одноразовым debug-ключом. Локальная сборка прошла `aapt2`, `javac`, `d8`, `zipalign`, `apksigner`; GitHub Actions и физическая установка оцениваются отдельно.
 
 Собранный на VPS тестовый APK SHA-256: `980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef` (25 КБ). APK в GitHub Releases публикуется как **предрелиз**. Интеграции Termalin и VPN менять не нужно.
+
+## Предрелиз опубликован
+
+- **Скачать APK:** https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.0-alpha/Lunex-Agent-0.1.0-test.apk
+- Версия/тег: `android-agent-v0.1.0-alpha`, тестовый ключ.
+- SHA-256: `980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef`. Скачанный из GitHub asset проверен повторно на VPS, совпадает с исходным APK.
+- GitHub Actions: Android [46193911036](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46193911036) success; MCP [46193911037](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46193911037) success, 3/3. Локальных тестов 132.
+- **Остаётся:** владелец устанавливает APK, проводит pairing на реальном iQOO 15R; до этого никакого третьего live-агента нет.

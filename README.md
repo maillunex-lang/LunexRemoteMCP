@@ -136,3 +136,5 @@ The `scripts/sandbox_reader.py` module lists and reads small UTF-8 files from a 
 ## Android · Lunex Agent (preview 0.1.0)
 
 Native Android application under [android/app/src/main](android/app/src/main). Build with `bash scripts/build_android_test.sh` using SDK 36/JDK 17; uses only Android platform APIs, no Gradle or paid SDKs. Owner-approved pairing at https://rikagro.ru/mcplunex/owner/devices, 30-second heartbeat, strict host.info-only work and Android Keystore credentials. No root, file or screen access. Android foreground dataSync is time-limited on newer releases. See [docs/ANDROID_AGENT.md](docs/ANDROID_AGENT.md). The test APK is separately distributed as a prerelease, never commit it or the signing key.
+
+**Android test APK:** [Lunex Agent 0.1.0](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.0-alpha/Lunex-Agent-0.1.0-test.apk). This is a debug/test-signed prerelease, not an accepted phone installation.

@@ -19,7 +19,7 @@
 |---|---|---|---|
 | M3.1 | P0 | IMPLEMENTED | Device SQLite registry, expiring pairing, owner approval and revocation tests |
 | M3.2 | P0 | PAIRED Windows+VPS, reboot check open | Outbound Windows/Linux read-only agent, persistent local identity and reconnect |
-| M3.3 | P0 | TEST APK BUILT; DEVICE PAIRING PENDING | Native Android 17 agent, owner pairing, Keystore, foreground dataSync with platform time limits |
+| M3.3 | P0 | TEST APK PUBLISHED; DEVICE PAIRING PENDING | Native Android 17 agent, owner pairing, Keystore, foreground dataSync with platform time limits |
 | M3.4 | P0 | SECURITY CORE + READONLY MCP, further gates open | OAuth owner-visible device inventory and audit |
 | M3.5 | P0 | PLANNED | E2E Windows and VPS, then Android with user's explicit install/approval |
 | M3.6 | P0 | CODE READY, no execution | Safe durable queue with per-device intent types, idempotency, cancellation and expiry |
@@ -78,3 +78,5 @@ Windows-агент использует S4U для неинтерактивно�
 ## Android Agent 0.1.0 built
 
 Добавлен собственный Android APK (Java, SDK 36) без зависимости от Termux и платных SDK. Исходники и тесты описаны в [ANDROID_AGENT.md](ANDROID_AGENT.md). Обмен ключом использует существующие endpoints /agent/pair/start и /agent/pair/exchange, owner password остаётся только в браузере. Тестовый APK собран, но ещё **не установлен и не сопряжён** с реальным iQOO 15R. Android 15+ ограничивает длительность работы dataSync foreground-сервиса; 24/7 соединение не обещаем. Файлы, экран и shell недоступны.
+
+Android test 0.1.0 опубликован: [GitHub Releases](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.0-alpha/Lunex-Agent-0.1.0-test.apk). Проверка APK с GitHub: SHA-256 980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef. Независимая Android-сборка GitHub Actions 46193911036 success; серверный CI 46193911037 3/3 success. Установка и сопряжение на телефоне владельца ещё не проводились.
