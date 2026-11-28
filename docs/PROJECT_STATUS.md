@@ -46,8 +46,8 @@
 
 - Создан серверный `device_registry.py` с SQLite, привязкой pairing к client nonce, отдельным ключом для устройства, отзывом и ограничениями на перебор.
 - Сервер предоставляет `/agent/pair/start`, `/agent/pair/exchange`, `/agent/heartbeat` и приватные владельческие формы `/owner/devices` с проверкой пароля.
-- Написан read-only `scripts/agent.py` для Windows/Linux/Termux, который не отключает VPN, не открывает входящий порт и **не умеет исполнять команды**.
-- Локально пройдены 10 unit-тестов реестра и 1 HTTP интеграционный тест (pairing/approve/exchange/heartbeat/revoke). Нужна проверка на реальных устройствах и через публичный HTTPS.
+- Написан read-only `scripts/agent.py` на Python стандартной библиотеки (без httpx/pip) для Windows/Linux/Termux, который не отключает VPN, не открывает входящий порт и **не умеет исполнять команды**.
+- Локально пройдены 10 unit-тестов реестра и 1 HTTP интеграционный тест (pairing/approve/exchange/heartbeat/revoke). Публичный HTTPS pairing/start проверен; Windows HTTPS к owner UI проверен с включённым AmneziaVPN. Полноценная регистрация реального Windows/Linux агента ещё ожидает ручного подтверждения владельца.
 - M3 пока частичный. Android APK, автозапуск, owner scopes + аудит и дальнейшие функции Termalin не объявлены готовыми.
 
 ## Дорожная карта: следующий исполняемый шаг

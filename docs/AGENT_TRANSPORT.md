@@ -31,6 +31,14 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 
 ## Реализовано в инкременте M3.1
 
-`device_registry.py`: приватная SQLite-база с отделёнными хешированными идентификаторами, one-time pairing code, client nonce binding, TTL 10 минут, пароль владельца для подтверждения, немедленный отзыв, лимит заявок и до 5 попыток неправильного кода. `scripts/agent.py`: исходящий агент для Python 3.12+ Windows/Linux/Termux, только heartbeat, без команд. HTML-кабинет: `https://rikagro.ru/mcplunex/owner/devices`, пароль вводится вручную на нашем домене. Ключи никогда не выдаются в ChatGPT.
+`device_registry.py`: приватная SQLite-база с отделёнными хешированными идентификаторами, one-time pairing code, client nonce binding, TTL 10 минут, пароль владельца для подтверждения, немедленный отзыв, лимит заявок и до 5 попыток неправильного кода. `scripts/agent.py`: исходящий агент для Python 3.12+ Windows/Linux/Termux, только Python standard library (без установки пакетов), только heartbeat, без команд. HTML-кабинет: `https://rikagro.ru/mcplunex/owner/devices`, пароль вводится вручную на нашем домене. Ключи никогда не выдаются в ChatGPT.
 
 Пока **не завершено**: полноценный защищённый список в ChatGPT со scopes, rate limiting по IP на gateway, UI-сессия вместо повторного ввода пароля, Windows-автозапуск, Android APK, подписанные релизы, реальные многодневные тесты, команды и файлы, отдельное проведение ревизии аудит-логов.
+
+## Quickstart (requires owner approval, no credentials in ChatGPT)
+
+- Copy `scripts/agent.py` from the exact published GitHub commit to the owned computer.
+- Run `python scripts/agent.py pair --name MyLaptop --type windows` or `python3 scripts/agent.py pair --name VPS --type linux`.
+- Note request ID and one-time code **on your own device**, then visit the secure owner page `https://rikagro.ru/mcplunex/owner/devices`, enter owner password, request ID and code.
+- After pairing, start `python scripts/agent.py monitor` in a separate terminal. This increment supports heartbeat only and never runs local shell commands.
+- Android/Termux can test the protocol with Python, but full Android service and APK are not yet shipped.

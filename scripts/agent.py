@@ -13,7 +13,9 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import httpx
+import urllib.error
+import urllib.request
+
 
 
 def endpoint(value):
@@ -47,10 +49,26 @@ def detect_platform():
     return "linux"
 
 
+class GatewayClient:
+    def __init__(self, base: str):
+        self.base = endpoint(base)
+
+    def request(self, method: str, path: str, *, json_data=None, headers=None):
+        data = json.dumps(json_data or {}, separators=(",", ":")).encode("utf-8")
+        request = urllib.request.Request(self.base + path, data=data, method=method,
+            headers={"Content-Type": "application/json", "Accept": "application/json", **(headers or {})})
+        try:
+            with urllib.request.urlopen(request, timeout=15) as result:
+                return result.status, json.loads(result.read(8192))
+        except urllib.error.HTTPError as error:
+            return error.code, {}
+
+
 def call(client, method, path, **kwargs):
-    response = client.request(method, path, **kwargs)
-    response.raise_for_status()
-    return response.json()
+    status, payload = client.request(method, path, json_data=kwargs.get("json"), headers=kwargs.get("headers"))
+    if status < 200 or status >= 300:
+        raise ValueError(f"Gateway returned HTTP {status}")
+    return payload
 
 
 def enroll(client, display_name: str, kind: str, identity_path: Path):
@@ -68,14 +86,14 @@ def enroll(client, display_name: str, kind: str, identity_path: Path):
     print("The one-time code is NOT an API key.", flush=True)
     for _ in range(120):
         time.sleep(5)
-        response = client.post("/agent/pair/exchange", json={
+        status, result = client.request("POST", "/agent/pair/exchange", json_data={
             "request_id": pairing["request_id"],
             "client_nonce": nonce
         })
-        if response.status_code == 202:
+        if status == 202:
             continue
-        response.raise_for_status()
-        result = response.json()
+        if status != 200:
+            raise ValueError(f"Pairing exchange HTTP {status}")
         save_identity(identity_path, result)
         print("Device paired. Local credential stored privately.", flush=True)
         return
@@ -88,11 +106,12 @@ def monitor(client, identity_path: Path, interval: int):
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
     credential, device_id = identity["credential"], identity["device_id"]
     while True:
-        response = client.post("/agent/heartbeat", json={"device_id": device_id},
-                               headers={"Authorization": "Bearer " + credential})
-        if response.status_code in (401, 403):
+        status, _ = client.request("POST", "/agent/heartbeat", json_data={"device_id": device_id},
+                                   headers={"Authorization": "Bearer " + credential})
+        if status in (401, 403):
             raise PermissionError("Device revoked or credential denied")
-        response.raise_for_status()
+        if status != 200:
+            raise ValueError(f"Heartbeat HTTP {status}")
         print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
         time.sleep(interval)
 
@@ -109,13 +128,13 @@ def main(argv=None):
     watch.add_argument("--interval", type=int, default=30)
     args = parser.parse_args(argv)
     endpoint(args.gateway)
-    with httpx.Client(base_url=args.gateway.rstrip("/") + "/", follow_redirects=False, timeout=15) as client:
-        if args.action == "pair":
-            enroll(client, args.name, args.type, args.identity)
-        else:
-            if not 10 <= args.interval <= 300:
-                parser.error("Heartbeat interval must be 10–300s")
-            monitor(client, args.identity, args.interval)
+    client = GatewayClient(args.gateway)
+    if args.action == "pair":
+        enroll(client, args.name, args.type, args.identity)
+    else:
+        if not 10 <= args.interval <= 300:
+            parser.error("Heartbeat interval must be 10–300s")
+        monitor(client, args.identity, args.interval)
 
 
 if __name__ == "__main__":
