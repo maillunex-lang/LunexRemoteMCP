@@ -2,28 +2,54 @@ name: Test MCP gateway
 on:
   push:
   pull_request:
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      LUNEX_REMOTE_RESOURCE_URL: http://127.0.0.1:18799/mcp
+      LUNEX_REMOTE_ISSUER_URL: http://127.0.0.1:18799
+      LUNEX_REMOTE_ALLOWED_HOSTS: "127.0.0.1:*,localhost:*"
+      LUNEX_REMOTE_DOMAIN: localhost
+      LUNEX_REMOTE_EMAIL: noreply@example.invalid
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
+
+      - name: Install SDK
         run: pip install -r requirements.txt
-      - name: Unit tests and compile
+
+      - name: Unit tests and syntax
         run: |
           python -m unittest discover -s tests -v
           python -m py_compile server.py
-      - name: Validate Bash
-        run: |
           bash -n scripts/install.sh scripts/update.sh
-      - name: Validate Docker Compose
-        env:
-          LUNEX_REMOTE_RESOURCE_URL: http://127.0.0.1:18799/mcp
-          LUNEX_REMOTE_ISSUER_URL: http://127.0.0.1:18799
-          LUNEX_REMOTE_ALLOWED_HOSTS: "localhost:*"
-          LUNEX_REMOTE_DOMAIN: localhost
-          LUNEX_REMOTE_EMAIL: noreply@example.invalid
+
+      - name: Compose configuration
         run: docker compose config --quiet
+
+      - name: Build and verify container
+        shell: bash
+        run: |
+          mkdir -p data/secrets
+          openssl rand -base64 48 > data/secrets/token
+          sudo chown 10001:0 data/secrets/token
+          chmod 0400 data/secrets/token
+          docker compose up -d --build
+          ready=0
+          for i in $(seq 1 45); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18799/healthz || true)"
+            if [[ "$code" == "200" ]]; then ready=1; break; fi
+            sleep 2
+          done
+          [[ "$ready" == 1 ]] || { docker compose logs --tail=80 mcp; exit 1; }
+          unauthorized="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18799/mcp)"
+          [[ "$unauthorized" == 401 ]] || exit 1
+          docker compose ps
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v || true

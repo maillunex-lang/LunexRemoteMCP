@@ -20,8 +20,8 @@ TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/t
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
 HOST = os.environ.get("LUNEX_REMOTE_BIND", "127.0.0.1")
 PORT = int(os.environ.get("LUNEX_REMOTE_PORT", "18798"))
-RESOURCE_URL = os.environ.get("LUNEX_REMOTE_RESOURCE_URL", "https://rikagro.ru/remote/mcp")
-ISSUER_URL = os.environ.get("LUNEX_REMOTE_ISSUER_URL", "https://rikagro.ru")
+RESOURCE_URL = os.environ.get("LUNEX_REMOTE_RESOURCE_URL", "http://127.0.0.1:18798/mcp")
+ISSUER_URL = os.environ.get("LUNEX_REMOTE_ISSUER_URL", "http://127.0.0.1:18798")
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
