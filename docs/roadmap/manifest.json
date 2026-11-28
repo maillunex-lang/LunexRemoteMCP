@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "0002dcf72e7eec7ed3eeb8b72dfe99bc11ff5a8ee6a5ccffad33fef137e4c249",
+    "docs/ROADMAP.md": "9b49d5b42b61c6964c0a9b24dfcb3fba48c78c1731341a0d660cbe80b516daf2",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "1f6ebf24d29bbab65d71c3b9c4d368749db649c0a651d1107819bdf1a45bdc2f",
+    "docs/roadmap/INDEX.md": "73f63391df0575454b1e3ceceee65376829239d29e5771bab02385d97d95a475",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -36,7 +36,7 @@
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
     "docs/stages/M3/tasks/M3.12.md": "4af613a265629729a38e62f96fd6371da8bd09c4a34255c8f9c08ca623bfe459",
     "docs/stages/M3/tasks/M3.13.md": "b61b456de12953940db7135d648746a24f94f0e9e8186b7793f2f5f4245dc38b",
-    "docs/stages/M3/tasks/M3.14.md": "ad49ba668a3133db2bf76c4652a5f74212ba24abdc771b7ac7a7a13851531bbe",
+    "docs/stages/M3/tasks/M3.14.md": "ec9844a8aefbd7dc40fadbeca3008cbb3ccd58f0a452d7c25d29981e08d84933",
     "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
     "docs/stages/M3/tasks/M3.3.md": "3a0bb4c638a867c0e898f4a22a1ba7e467558f77b5db06b8da5b35a95f5c561b",
     "docs/stages/M3/tasks/M3.4.md": "f751f426275bfda74a8b6454a0d6cb12076eafdc9a5855c7bf2f34f448bff774",
@@ -45,7 +45,8 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "ef8ffea796d98894b157b90a69a3d997871e68aaf0156c1173e7241cca3f051a",
+    "docs/stages/M4/INDEX.md": "8f95c0e115a273bebc72ac503beadd997fcb0452635fcf4efae52c3d16361153",
+    "docs/stages/M4/tasks/M4.1.md": "bc95e31f2897b4d7fb8f601156ec116d517ed9bbef2520774f03433072d45b31",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
     "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
@@ -61,7 +62,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "426c5cf2772770c087bf9a7f2117513b3a89e7a3dffad678954a477a346b1018",
+  "source_sha256": "327e9e0653af3727f669ec37d4edf1539360d2e43b1e06ce14d9bb986c99b1c7",
   "stages": [
     {
       "docs": [
@@ -180,15 +181,18 @@
     },
     {
       "docs": [
-        "docs/TERMALIN_PARITY.md"
+        "docs/TERMALIN_PARITY.md",
+        "docs/FILE_SANDBOX.md"
       ],
       "id": "M4",
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "ОЖИДАЕТ",
+      "status": "M4.1 ЛОКАЛЬНАЯ ПЕСОЧНИЦА ГОТОВА, MCP ТРАНСПОРТ ОЖИДАЕТ",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
-      "tasks": [],
+      "tasks": [
+        "M4.1"
+      ],
       "title": "M4: команды, файлы и фоновые задания"
     },
     {
@@ -947,7 +951,8 @@
     {
       "acceptance": [
         "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
-        "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN"
+        "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN",
+        "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек"
       ],
       "depends_on": [
         "M3.13"
@@ -961,6 +966,28 @@
       "stage": "M3",
       "status": "pending_physical_reboot",
       "title": "Проверить Windows S4U автозапуск после реального перезапуска без отключения VPN"
+    },
+    {
+      "acceptance": [
+        "scripts/sandbox_reader.py ограничивает корень доверенным локальным каталогом, не принимает удалённые пути",
+        "Разрешены плоские ASCII имена .txt/.md/.json; лимиты 64 файла, 32 KiB файл, 4096 байт выдача",
+        "Отказ для traversal, симлинков, reparse, hardlink POSIX, бинарных файлов, системных имён Windows",
+        "Локальная библиотека без MCP и без доставки задач агентам: полный sftp_list/read НЕ завершён",
+        "15 локальных security тестов, весь unittest suite 125 тестов проходят"
+      ],
+      "depends_on": [
+        "M3.7",
+        "M3.10"
+      ],
+      "docs": [
+        "docs/FILE_SANDBOX.md",
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M4.1",
+      "path": "docs/stages/M4/tasks/M4.1.md",
+      "stage": "M4",
+      "status": "implemented_local_only",
+      "title": "Локальная изолированная песочница чтения текста с защитой от выхода за корень"
     }
   ],
   "warnings": []

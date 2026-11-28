@@ -128,3 +128,7 @@ Owner dashboard adds short-lived cookie sessions, CSRF/Origin verification, logi
 ## Read-only work M3.8–M3.11
 
 Owner-controlled strictly typed host.info requests are leased to opted-in agents and have cancellation, bounded result and anti-replay guards. No shell, file paths or arbitrary payloads. [docs/READONLY_WORK.md](docs/READONLY_WORK.md).
+
+## M4.1 local sandbox (not network-enabled)
+
+The `scripts/sandbox_reader.py` module lists and reads small UTF-8 files from a *fixed local read-sandbox*; it refuses arbitrary paths and redirected links. This is a preparatory offline library, **not** an active MCP file or shell API. See [docs/FILE_SANDBOX.md](docs/FILE_SANDBOX.md).

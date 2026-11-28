@@ -18,6 +18,7 @@
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
+| M4.1 | Local-only sandbox module implemented | Fixed-root flat text inventory/read, 4KiB response, traversal/symlink/reparse prevention, 15 local tests. No public remote file API or agent dispatch. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
 ## Privacy, transport and operations
@@ -90,3 +91,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Enabled `--readonly-work` in the scheduled task; restarted ONLY LunexRemoteAgent scheduled task and observed one durable process outside SSH session. No duplicate Python agent.
 - Physical host.info via HTTPS from Windows finished: `platform=windows, system=Windows, release=11, cpu_count=16`. Owner-authorized temporary policy `readonly` was restored to `deny`; audit hash-chain validates. VPS also online with deny; MCP unauthenticated endpoint still returns 401. Amnezia process remains running.
 - M3.13 accepted except reboot resilience, which remains a dedicated M3.14 test. No reboot was performed. No shell, file access, screen control, or Android APK was enabled.
+
+## M4.1 sandbox local core (2026-11-29)
+
+- Prepared `scripts/sandbox_reader.py`, tested only with temporary sandbox files, not user project content. Local default root Windows `%LOCALAPPDATA%\LunexRemoteMCP\read-sandbox`, Linux `~/.local/share/lunex-agent/read-sandbox`. File names/size/extension constrained; no nested paths, symlinks, hardlinks (POSIX), Windows reparse points, or arbitrary shell access.
+- `tests/test_sandbox_reader.py` adds 15 security tests; local suite has 125 tests. This is intentionally **not connected** to existing device transport, public MCP, OAuth, or live agents. Neither Windows nor VPS production files were read.
+- M3.14 Windows reboot check remains open until the user restarts tomorrow. Added `scripts/check_windows_agent.ps1` for read-only inspection after restart; it does not schedule or perform a reboot.
+- M4 remains INCOMPLETE. The 36-tool Termalin parity table must not claim any new equivalent method until physical authenticated device+owner validation.

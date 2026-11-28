@@ -19,7 +19,8 @@
       "docs/READONLY_WORK.md"
     ],
     "M4": [
-      "docs/TERMALIN_PARITY.md"
+      "docs/TERMALIN_PARITY.md",
+      "docs/FILE_SANDBOX.md"
     ],
     "M6": [
       "docs/FEATURE_BACKLOG.md"
@@ -626,7 +627,29 @@
       ],
       "acceptance": [
         "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
-        "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN"
+        "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN",
+        "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек"
+      ]
+    },
+    {
+      "id": "M4.1",
+      "stage": "M4",
+      "title": "Локальная изолированная песочница чтения текста с защитой от выхода за корень",
+      "status": "implemented_local_only",
+      "depends_on": [
+        "M3.7",
+        "M3.10"
+      ],
+      "docs": [
+        "docs/FILE_SANDBOX.md",
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "acceptance": [
+        "scripts/sandbox_reader.py ограничивает корень доверенным локальным каталогом, не принимает удалённые пути",
+        "Разрешены плоские ASCII имена .txt/.md/.json; лимиты 64 файла, 32 KiB файл, 4096 байт выдача",
+        "Отказ для traversal, симлинков, reparse, hardlink POSIX, бинарных файлов, системных имён Windows",
+        "Локальная библиотека без MCP и без доставки задач агентам: полный sftp_list/read НЕ завершён",
+        "15 локальных security тестов, весь unittest suite 125 тестов проходят"
       ]
     }
   ]
