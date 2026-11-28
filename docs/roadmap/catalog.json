@@ -459,7 +459,7 @@
       "id": "M3.6",
       "stage": "M3",
       "title": "Постоянная очередь намерений с допуском по устройству и отменой (без выполнения команд)",
-      "status": "implemented_code_pending_ci",
+      "status": "implemented",
       "depends_on": [
         "M3.4"
       ],
@@ -471,7 +471,8 @@
         "SQLite очередь сохраняется между перезапусками, idempotency и защита от дублей проверены",
         "Привязка к device ID и политики deny/readonly/full, отказ при изменении прав",
         "Ограничение на количество pending задач, TTL и однократное подтверждение",
-        "На публичный сервер пока не выданы новые полномочия; физическая приёмка после CI"
+        "На публичный сервер пока не выданы новые полномочия; физическая приёмка после CI",
+        "GitHub Actions 46190136632: 3/3 success; 89 local tests; Docker runtime ba37ae2 healthy; Windows/VPS heartbeat online; task queue empty and denies unchanged"
       ]
     }
   ]

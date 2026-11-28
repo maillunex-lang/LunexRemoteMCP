@@ -18,3 +18,7 @@ Create a persistent, idempotent and owner-gated task **intent** queue before ena
 - Local tests cover persistence, device isolation for listing, deny by default, idempotency, concurrent requests, stale/expired approvals, cancellation and pending limit.
 - Test containers create isolated /state/tasks.sqlite3. Existing paired device credential and OAuth databases remain mounted and unchanged.
 - Production acceptance is **schema and read-only owner dashboard only**. All remote execution remains explicitly disabled.
+
+## Live deployment evidence
+
+CI run 46190136632: green 3/3 jobs. Runtime Docker commit `ba37ae2`: healthy, empty task queue, owner UI 200, unauthenticated MCP 401. Both real Windows and VPS agents online, policy deny. Current Python 3.12 agent implementations have no job-consumption code; queued status is **not execution**.

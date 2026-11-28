@@ -42,6 +42,13 @@
 - The connected ChatGPT plugin discovery still lists the earlier **six** tools. The seventh `connected_devices` was verified in the Docker runtime but **not yet exercised through the ChatGPT client**; reconnect/refresh may be required.
 - Windows and VPS agents remain unchanged and only send heartbeat. No file write or shell execution is possible from this release. Reboot verification remains open.
 
+## M3.6 live acceptance (2026-11-29)
+
+- Source: `ba37ae2` (queue plus isolated CI SQLite path), [GitHub Actions 46190136632](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46190136632): **3/3 success**, 89 local unit/integration tests.
+- Backed up OAuth/device/security SQLite databases privately before Docker rollout; `/opt/lunex-remote-m2-check` now runs `ba37ae2`, health **healthy**. Task queue DB created with 0 pending intents, owner page HTTPS 200, no-token MCP 401, no new errors in sampled logs.
+- Both real agents still **online**, with policy `deny`; no agent code was updated or commands sent. Nginx, old diagnostic MCP, VPS agent and Windows VPN continue unchanged.
+- Owner dashboard can display pending intents after password verification; no request submission / owner approval endpoint or agent execution path is enabled yet.
+
 ## Next mandatory gates
 
 1. Verify the security kernel and readonly device inventory in local tests, Docker and actual OAuth MCP; keep passwords/credentials out of logs.
