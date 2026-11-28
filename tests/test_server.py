@@ -9,6 +9,12 @@ import server
 
 
 class ServerTests(unittest.TestCase):
+    def test_no_remote_exec_tool(self):
+        names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
+        self.assertNotIn("run_command", names)
+        self.assertNotIn("exec", names)
+        self.assertNotIn("terminal", names)
+
     def test_registered_tools(self):
         names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
         self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "ping", "vps_info", "list_files"])

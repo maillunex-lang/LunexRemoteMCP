@@ -124,3 +124,7 @@ The `security_policy.py` module provides deny-by-default per-device policies and
 ## Owner dashboard M3.7
 
 Owner dashboard adds short-lived cookie sessions, CSRF/Origin verification, login throttling, and deny/readonly policy administration for paired devices only. Full/write permissions are not exposed. See [docs/OWNER_SECURITY.md](docs/OWNER_SECURITY.md).
+
+## Read-only work M3.8–M3.11
+
+Owner-controlled strictly typed host.info requests are leased to opted-in agents and have cancellation, bounded result and anti-replay guards. No shell, file paths or arbitrary payloads. [docs/READONLY_WORK.md](docs/READONLY_WORK.md).

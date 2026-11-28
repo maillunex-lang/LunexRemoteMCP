@@ -2,6 +2,7 @@
 import hmac
 from html import escape
 import os
+import secrets
 import platform
 import shutil
 import socket
@@ -23,6 +24,7 @@ from device_registry import DeviceRegistry, DeviceError
 from security_policy import SecurityPolicy, PolicyError
 from task_queue import TaskQueue, TaskError
 from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
+from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -39,6 +41,7 @@ DEVICE_DB = Path(os.environ.get("LUNEX_REMOTE_DEVICE_DB", "/var/lib/lunex-remote
 SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-remote/security.sqlite3"))
 TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
 OWNER_SESSION_DB = Path(os.environ.get("LUNEX_REMOTE_OWNER_SESSION_DB", "/var/lib/lunex-remote/owner-sessions.sqlite3"))
+READONLY_WORK_DB = Path(os.environ.get("LUNEX_REMOTE_READONLY_WORK_DB", "/var/lib/lunex-remote/readonly-work.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -64,6 +67,7 @@ device_registry = DeviceRegistry(DEVICE_DB) if AUTH_MODE == "oauth" else None
 security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
 task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
 owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
+readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -229,6 +233,44 @@ if device_registry:
                             status_code=200 if valid else 401,
                             headers={"Cache-Control": "no-store"})
 
+    def authenticated_agent(request: Request, device_id: str) -> bool:
+        bearer = request.headers.get("authorization", "")
+        return (bearer.startswith("Bearer ") and
+                device_registry.authenticate(device_id, bearer[7:]) is not None)
+
+    @mcp.custom_route("/agent/work/lease", methods=["POST"])
+    async def agent_readonly_lease(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise WorkError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error":"Denied"}, status_code=401,
+                                    headers={"Cache-Control":"no-store"})
+            result = readonly_work.lease(device_id)
+        except (ValueError, KeyError, TypeError, WorkError):
+            return JSONResponse({"error":"Denied"}, status_code=400,
+                                headers={"Cache-Control":"no-store"})
+        return JSONResponse({"job":result},headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/work/result", methods=["POST"])
+    async def agent_readonly_result(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 2048:
+                raise WorkError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error":"Denied"}, status_code=401,
+                                    headers={"Cache-Control":"no-store"})
+            ok = readonly_work.complete(device_id, data["job_id"], data["lease"], data["result"])
+        except (ValueError, KeyError, TypeError, WorkError):
+            return JSONResponse({"error":"Invalid result"}, status_code=400,
+                                headers={"Cache-Control":"no-store"})
+        return JSONResponse({"ok":bool(ok)},status_code=200 if ok else 409,
+                            headers={"Cache-Control":"no-store"})
+
     OWNER_URL = ISSUER_URL.rstrip("/") + "/owner/devices"
     OWNER_PREFIX = "/owner/devices"
     PUBLIC_TLS = ISSUER_URL.startswith("https://")
@@ -321,6 +363,15 @@ if device_registry:
             "<h2>Подключённые устройства</h2><ul>" + entries + "</ul>" +
             secret_form("policy", "Изменить политику", policy_fields, csrf) +
             secret_form("revoke", "Отозвать устройство", revoke_fields, csrf) +
+            "<h2>Read-only запросы host.info</h2>" +
+            secret_form("readonly-request", "Запросить сведения об ОС",
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            secret_form("readonly-result", "Проверить результат",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            secret_form("readonly-cancel", "Отменить запрос",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
             "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>" +
@@ -408,6 +459,55 @@ if device_registry:
         response.delete_cookie(COOKIE_NAME, path=OWNER_PREFIX)
         response.delete_cookie(CSRF_COOKIE_NAME, path=OWNER_PREFIX)
         return response
+
+    @mcp.custom_route("/owner/devices/readonly-request", methods=["POST"])
+    async def owner_readonly_request(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>",status_code=403)
+        device_id = str(form.get("device_id",""))
+        registered = any(d["id"] == device_id and d["status"] == "active"
+                         for d in device_registry.list_devices())
+        if not registered:
+            return owner_device_page("<p>Устройство не подключено.</p>",status_code=404)
+        try:
+            result = readonly_work.request(device_id,"host.info",secrets.token_urlsafe(24))
+        except (ValueError, WorkError):
+            return owner_device_page("<p>Политика устройства запрещает чтение.</p>",status_code=403)
+        return owner_device_page("<p>Запрос принят. Job ID: <code>" +
+                                 escape(result["id"]) + "</code>. "
+                                 "Повторно откройте кабинет, чтобы проверить результат.</p>")
+
+    @mcp.custom_route("/owner/devices/readonly-result", methods=["POST"])
+    async def owner_readonly_result(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>",status_code=403)
+        device_id = str(form.get("device_id",""))
+        job = readonly_work.get(device_id,str(form.get("job_id","")))
+        if job is None:
+            return owner_device_page("<p>Запрос не найден.</p>",status_code=404)
+        if not security_policy.evaluate(device_id,"host.info")["allowed"]:
+            return owner_device_page("<p>Доступ к результату запрещён.</p>",status_code=403)
+        result = job["result"]
+        display = ("<p>Статус: " + escape(job["status"]) + "</p>")
+        if result is not None:
+            display += ("<p>OS: " + escape(result["system"]) +
+                        "; version: " + escape(result["release"]) +
+                        "; CPU: " + str(result["cpu_count"]) + "</p>")
+        return owner_device_page(display)
+
+    @mcp.custom_route("/owner/devices/readonly-cancel", methods=["POST"])
+    async def owner_readonly_cancel(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>",status_code=403)
+        device_id = str(form.get("device_id",""))
+        ok = readonly_work.cancel(device_id,str(form.get("job_id","")))
+        return owner_device_page("<p>Запрос отменён.</p>" if ok else
+                                 "<p>Запрос не найден или уже завершён.</p>",
+                                 status_code=200 if ok else 404)
+
 
 
 ROADMAP_ROOT = Path(os.environ.get("LUNEX_REMOTE_ROADMAP_ROOT", Path(__file__).resolve().parent)).resolve()

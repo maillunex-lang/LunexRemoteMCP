@@ -15,7 +15,8 @@
       "docs/TERMALIN_PARITY.md",
       "docs/SECURITY_POLICIES.md",
       "docs/TASK_QUEUE.md",
-      "docs/OWNER_SECURITY.md"
+      "docs/OWNER_SECURITY.md",
+      "docs/READONLY_WORK.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md"
@@ -495,6 +496,78 @@
         "Доступны только deny и readonly; запись и исполнение не разрешены",
         "95 локальных тестов, включая ASGI формы; CI и работающий экземпляр пока не проверены",
         "GitHub Actions 46190649035: 3/3 success; 95 tests; live Docker 82610ad healthy, both devices online, deny unchanged"
+      ]
+    },
+    {
+      "id": "M3.8",
+      "stage": "M3",
+      "title": "Read-only очередь и lease с привязкой к агенту",
+      "status": "implemented_pending_ci",
+      "depends_on": [
+        "M3.7"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md",
+        "docs/OWNER_SECURITY.md"
+      ],
+      "acceptance": [
+        "Фиксированный host.info без shell и файлов",
+        "Доступ по readonly, отзыв при deny, ограничение времени и размера",
+        "ASGI + unit тесты, публикация только после зелёного CI"
+      ]
+    },
+    {
+      "id": "M3.9",
+      "stage": "M3",
+      "title": "Ограниченный host.info исполнитель Windows/Linux",
+      "status": "implemented_pending_ci",
+      "depends_on": [
+        "M3.8"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md",
+        "docs/OWNER_SECURITY.md"
+      ],
+      "acceptance": [
+        "Фиксированный host.info без shell и файлов",
+        "Доступ по readonly, отзыв при deny, ограничение времени и размера",
+        "ASGI + unit тесты, публикация только после зелёного CI"
+      ]
+    },
+    {
+      "id": "M3.10",
+      "stage": "M3",
+      "title": "Отмена, повторные запросы и защита результатов",
+      "status": "implemented_pending_ci",
+      "depends_on": [
+        "M3.8"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md",
+        "docs/OWNER_SECURITY.md"
+      ],
+      "acceptance": [
+        "Фиксированный host.info без shell и файлов",
+        "Доступ по readonly, отзыв при deny, ограничение времени и размера",
+        "ASGI + unit тесты, публикация только после зелёного CI"
+      ]
+    },
+    {
+      "id": "M3.11",
+      "stage": "M3",
+      "title": "Интеграционные тесты, публикация и приёмка M3.8–M3.10",
+      "status": "implemented_pending_ci",
+      "depends_on": [
+        "M3.8"
+      ],
+      "docs": [
+        "docs/READONLY_WORK.md",
+        "docs/OWNER_SECURITY.md"
+      ],
+      "acceptance": [
+        "Фиксированный host.info без shell и файлов",
+        "Доступ по readonly, отзыв при deny, ограничение времени и размера",
+        "ASGI + unit тесты, публикация только после зелёного CI"
       ]
     }
   ]

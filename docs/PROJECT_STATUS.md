@@ -16,6 +16,7 @@
 | M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes remain blocked; secure limited owner policy UI is being tested |
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
+| M3.8–M3.11 | Code complete, pending CI and production acceptance | Strict host.info queue, agent opt-in, cancellation, bounded result, HTTP tests. No shell/files. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 

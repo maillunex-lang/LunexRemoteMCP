@@ -66,3 +66,7 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 ## M3.7 кабинет владельца
 
 [OWNER_SECURITY.md](OWNER_SECURITY.md) описывает короткую сессию, CSRF, rate-limit и безопасное переключение deny/readonly для зарегистрированных устройств. Обновление агентов не требуется. Веб-кабинет не даёт разрешения исполнять команды и изменять файлы.
+
+## M3.8–M3.11: четыре read-only задачи
+
+[READONLY_WORK.md](READONLY_WORK.md): строгая очередь host.info, отдельный opt-in worker, anti-replay + cancellation, тесты. Старые агенты и VPN не изменяются.

@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 import urllib.error
 import urllib.request
+from readonly_worker import run_readonly_job
 
 
 
@@ -100,7 +101,7 @@ def enroll(client, display_name: str, kind: str, identity_path: Path):
     raise TimeoutError("Pairing expired")
 
 
-def monitor(client, identity_path: Path, interval: int):
+def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -113,8 +114,29 @@ def monitor(client, identity_path: Path, interval: int):
         if status != 200:
             raise ValueError(f"Heartbeat HTTP {status}")
         print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+        if readonly_work:
+            status, response = client.request(
+                "POST", "/agent/work/lease", json_data={"device_id": device_id},
+                headers={"Authorization": "Bearer " + credential})
+            if status in (401, 403):
+                raise PermissionError("Readonly work disabled or credential denied")
+            if status != 200:
+                raise ValueError(f"Readonly work lease HTTP {status}")
+            job = response.get("job")
+            if job is not None:
+                # The agent executes one built-in host.info function only.
+                # No shell commands, input payloads or file paths are supported.
+                result = run_readonly_job(job)
+                complete_status, _ = client.request(
+                    "POST", "/agent/work/result", json_data={
+                        "device_id": device_id, "job_id": job["id"],
+                        "lease": job["lease"], "result": result,
+                    }, headers={"Authorization": "Bearer " + credential})
+                if complete_status != 200:
+                    print("Read-only result rejected or expired", flush=True)
+                else:
+                    print("Read-only host.info result acknowledged", flush=True)
         time.sleep(interval)
-
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Lunex read-only outbound device agent")
@@ -126,6 +148,7 @@ def main(argv=None):
     pair.add_argument("--type", choices=("linux", "windows", "android"), default=detect_platform())
     watch = sub.add_parser("monitor")
     watch.add_argument("--interval", type=int, default=30)
+    watch.add_argument("--readonly-work", action="store_true", help="Opt-in fixed host.info worker only")
     args = parser.parse_args(argv)
     endpoint(args.gateway)
     client = GatewayClient(args.gateway)
@@ -134,7 +157,7 @@ def main(argv=None):
     else:
         if not 10 <= args.interval <= 300:
             parser.error("Heartbeat interval must be 10–300s")
-        monitor(client, args.identity, args.interval)
+        monitor(client, args.identity, args.interval, readonly_work=args.readonly_work)
 
 
 if __name__ == "__main__":

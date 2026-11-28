@@ -28,6 +28,7 @@ class DeviceHTTPTests(unittest.TestCase):
             "LUNEX_REMOTE_SECURITY_DB": str(path / "security.sqlite3"),
             "LUNEX_REMOTE_TASK_DB": str(path / "tasks.sqlite3"),
             "LUNEX_REMOTE_OWNER_SESSION_DB": str(path / "owner-sessions.sqlite3"),
+            "LUNEX_REMOTE_READONLY_WORK_DB": str(path / "readonly-work.sqlite3"),
             "LUNEX_REMOTE_ALLOWED_HOSTS": "127.0.0.1:*,localhost:*",
             "LUNEX_REMOTE_ISSUER_URL": "http://127.0.0.1:18798",
             "LUNEX_REMOTE_RESOURCE_URL": "http://127.0.0.1:18798/mcp",
@@ -123,6 +124,48 @@ class DeviceHTTPTests(unittest.TestCase):
             }, headers=headers)
             assert readonly.status_code == 200
             assert self.server.security_policy.evaluate(identity["device_id"], "host.info")["allowed"]
+            noauth_lease = await client.post("/agent/work/lease", json={"device_id":identity["device_id"]})
+            assert noauth_lease.status_code == 401
+            fake_lease = await client.post("/agent/work/lease", json={"device_id":identity["device_id"]},
+                                           headers={"Authorization":"Bearer not-a-real-credential"})
+            assert fake_lease.status_code == 401
+            wrong_origin = await client.post("/owner/devices/readonly-request",data={
+                "device_id":identity["device_id"], "csrf":csrf
+            })
+            assert wrong_origin.status_code == 403
+            req = await client.post("/owner/devices/readonly-request",data={
+                "device_id":identity["device_id"], "csrf":csrf
+            },headers=headers)
+            assert req.status_code == 200 and "Job ID:" in req.text
+            import re
+            job_id = re.search(r"Job ID: <code>([^<]+)</code>",req.text).group(1)
+            unexpected = await client.post("/agent/work/result",json={
+                "device_id":identity["device_id"],"job_id":job_id,
+                "lease":"x"*48,"result":{"platform":"windows","system":"Windows",
+                                         "release":"10.0.26100","cpu_count":8}
+            },headers={"Authorization":"Bearer "+identity["credential"]})
+            assert unexpected.status_code == 409
+            worker = await client.post("/agent/work/lease",json={"device_id":identity["device_id"]},
+                                       headers={"Authorization":"Bearer "+identity["credential"]})
+            assert worker.status_code == 200 and worker.json()["job"]["id"] == job_id
+            lease = worker.json()["job"]
+            repeated = await client.post("/agent/work/lease",json={"device_id":identity["device_id"]},
+                                         headers={"Authorization":"Bearer "+identity["credential"]})
+            assert repeated.status_code == 200 and repeated.json()["job"] is None
+            report = {"platform":"windows","system":"Windows","release":"10.0.26100","cpu_count":8}
+            complete = await client.post("/agent/work/result",json={
+                "device_id":identity["device_id"],"job_id":job_id,"lease":lease["lease"],"result":report
+            },headers={"Authorization":"Bearer "+identity["credential"]})
+            assert complete.status_code == 200
+            replay = await client.post("/agent/work/result",json={
+                "device_id":identity["device_id"],"job_id":job_id,"lease":lease["lease"],"result":report
+            },headers={"Authorization":"Bearer "+identity["credential"]})
+            assert replay.status_code == 409
+            result = await client.post("/owner/devices/readonly-result",data={
+                "device_id":identity["device_id"],"job_id":job_id,"csrf":csrf
+            },headers=headers)
+            assert result.status_code == 200 and "Windows" in result.text
+
             assert not self.server.security_policy.evaluate(identity["device_id"], "command.execute", owner_approved=True)["allowed"]
             inventory = self.server.connected_devices()
             assert inventory["available"] and inventory["read_only"]
