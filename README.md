@@ -116,3 +116,7 @@ Device pairing and revocable heartbeat protocol is available in `device_registry
 ## M3.4 security policy kernel
 
 The `security_policy.py` module provides deny-by-default per-device policies and one-time owner approvals for future risky actions. A private hash-chained SQLite audit log detects modifications but is not a cryptographically immutable external ledger. The `connected_devices` MCP tool returns read-only paired device status and effective default-deny policies. **Remote shell, write access and desktop controls are not enabled.** See [docs/SECURITY_POLICIES.md](docs/SECURITY_POLICIES.md).
+
+## M3.6 task intentions
+
+`task_queue.py` stores typed, per-device request intentions in SQLite with default-deny policies, strict idempotency, limited pending requests, cancellation and expiry. It cannot run any command or read/write files on an agent. The owner device login dashboard can display pending requests. See [docs/TASK_QUEUE.md](docs/TASK_QUEUE.md).

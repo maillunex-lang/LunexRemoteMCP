@@ -87,6 +87,7 @@ class DeviceHTTPTests(unittest.TestCase):
             })
             assert owner_list.status_code == 200
             assert "Read Only Laptop" in owner_list.text
+            assert "Очередь запросов" in owner_list.text
             assert identity["credential"] not in owner_list.text
             inventory = self.server.connected_devices()
             assert inventory["available"] and inventory["read_only"]

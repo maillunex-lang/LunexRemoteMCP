@@ -13,7 +13,8 @@
     "M3": [
       "docs/AGENT_TRANSPORT.md",
       "docs/TERMALIN_PARITY.md",
-      "docs/SECURITY_POLICIES.md"
+      "docs/SECURITY_POLICIES.md",
+      "docs/TASK_QUEUE.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md"
@@ -452,6 +453,25 @@
       ],
       "acceptance": [
         "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+      ]
+    },
+    {
+      "id": "M3.6",
+      "stage": "M3",
+      "title": "Постоянная очередь намерений с допуском по устройству и отменой (без выполнения команд)",
+      "status": "implemented_code_pending_ci",
+      "depends_on": [
+        "M3.4"
+      ],
+      "docs": [
+        "docs/SECURITY_POLICIES.md",
+        "docs/TASK_QUEUE.md"
+      ],
+      "acceptance": [
+        "SQLite очередь сохраняется между перезапусками, idempotency и защита от дублей проверены",
+        "Привязка к device ID и политики deny/readonly/full, отказ при изменении прав",
+        "Ограничение на количество pending задач, TTL и однократное подтверждение",
+        "На публичный сервер пока не выданы новые полномочия; физическая приёмка после CI"
       ]
     }
   ]

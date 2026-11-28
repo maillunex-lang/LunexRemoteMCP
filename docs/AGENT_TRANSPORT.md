@@ -22,6 +22,7 @@
 | M3.3 | P0 | PLANNED | Android 17 agent prototype, opt-in foreground constraints, battery policy |
 | M3.4 | P0 | SECURITY CORE + READONLY MCP, further gates open | OAuth owner-visible device inventory and audit |
 | M3.5 | P0 | PLANNED | E2E Windows and VPS, then Android with user's explicit install/approval |
+| M3.6 | P0 | CODE READY, no execution | Safe durable queue with per-device intent types, idempotency, cancellation and expiry |
 
 ## Source code and future gates
 
@@ -56,3 +57,7 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 ## M3.4: защищённое ядро правил и журнал
 
 Добавлен [SECURITY_POLICIES.md](SECURITY_POLICIES.md) с диаграммой доверия, политиками по устройству и условиями безопасной выдачи разрешений. МCP получил только read-only `connected_devices`; текущие агентские процессы Windows/VPS не менялись. Изоляция `/state/security.sqlite3`, deny по умолчанию, привязанные к устройству одноразовые approvals и SHA-256 цепочка аудита. Нельзя считать журнал неизменяемым до внешнего закрепления. API исполнения команд и редактирования пока отсутствуют.
+
+## M3.6 intent queue
+
+[Описание очереди](TASK_QUEUE.md): SQLite intent-only request database, no execution or command transport yet. Status is visible after owner login. Real Windows and VPS agent programs unchanged.

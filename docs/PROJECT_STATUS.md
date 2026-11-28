@@ -14,6 +14,7 @@
 | M3.1 | Implemented and tested | Device SQLite registry, expiring owner-approved pairing, per-device credentials, revocation |
 | M3.2 | Paired and connected | Real LUNEX-Windows and Lunex-VPS agents send 30-second heartbeat; Windows Task Scheduler and VPS systemd autostart configured; neither has reboot acceptance yet |
 | M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes and owner policy admin UI remain blocked |
+| M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
@@ -22,6 +23,7 @@
 - Public OAuth gateway: https://rikagro.ru/mcplunex/mcp; owner device page: https://rikagro.ru/mcplunex/owner/devices.
 - Both outbound agents are authenticated separately from ChatGPT; no inbound Windows port or VPN changes.
 - Current agent sends heartbeat only. **No remote shell/PowerShell execution, filesystem write, screen access or Android APK.**
+- Task intents persist in `/state/tasks.sqlite3` and contain only action types, device IDs and status. No shell text, file paths or environment variables can be submitted. See [TASK_QUEUE.md](TASK_QUEUE.md).
 - The new security DB is private `/state/security.sqlite3`. Device policies default to `deny`; the active read-only heartbeat protocol is unchanged. The owner controls pairing via a password form. OAuth still permits `remote:read` only.
 - Audit is hash-chained for tamper detection, but **not immutable against database administrators**; external anchoring and stronger rate limits/CSRF controls remain roadmap items.
 
@@ -43,7 +45,7 @@
 ## Next mandatory gates
 
 1. Verify the security kernel and readonly device inventory in local tests, Docker and actual OAuth MCP; keep passwords/credentials out of logs.
-2. Strengthen owner policy administration (CSRF, rate limiting, precise scopes, independent security audit), then introduce *explicitly approved* restricted operations via queue.
+2. Build the owner policy administrator with CSRF/rate limits/higher OAuth scopes, then add signed payloads, agents-side sandbox and explicit execution approval. M3.6 is a persistent **intent-only** queue, not yet executable.
 3. Build Android client and verify all three device categories; reboot-test Windows/Linux autostart when approved.
 4. Proceed to M4 restricted shell, files and jobs. **Do not replace live agents until permission model, cancellation and rollback are tested.**
 

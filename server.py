@@ -21,6 +21,7 @@ from oauth_provider import SQLiteOAuthProvider
 from roadmap_engine import RoadmapError, current_manifest, organize as organize_roadmap, context as task_context
 from device_registry import DeviceRegistry, DeviceError
 from security_policy import SecurityPolicy, PolicyError
+from task_queue import TaskQueue, TaskError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -35,6 +36,7 @@ OAUTH_DB = Path(os.environ.get("LUNEX_REMOTE_OAUTH_DB", "/var/lib/lunex-remote/o
 OWNER_PASSWORD_FILE = Path(os.environ.get("LUNEX_REMOTE_OWNER_PASSWORD_FILE", "/etc/lunex-remote/owner-password-hash"))
 DEVICE_DB = Path(os.environ.get("LUNEX_REMOTE_DEVICE_DB", "/var/lib/lunex-remote/devices.sqlite3"))
 SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-remote/security.sqlite3"))
+TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -58,6 +60,7 @@ oauth_provider = (
 )
 device_registry = DeviceRegistry(DEVICE_DB) if AUTH_MODE == "oauth" else None
 security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
+task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -270,6 +273,11 @@ if device_registry:
             "<li>" + escape(e["event"]) + ": " + escape(e["outcome"]) + "</li>"
             for e in security_policy.audit(limit=12)
         )
+        tasks = "".join(
+            "<li>" + escape(t["device_id"]) + ": " + escape(t["action"]) +
+            " (" + escape(t["state"]) + ")</li>"
+            for t in task_queue.list_pending(limit=12)
+        ) or "<li>Нет ожидающих запросов.</li>"
         audit_check = "OK" if security_policy.verify_audit() else "ОШИБКА ЦЕЛОСТНОСТИ"
         return owner_device_page(
             "<h2>Ожидающие устройства</h2>" + rows +
@@ -283,6 +291,7 @@ if device_registry:
             "<label>Device ID для отзыва<input name='device_id' required></label>"
             "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
             "<button type='submit'>Отозвать устройство</button></form>"
+            "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>"
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>"
         )
