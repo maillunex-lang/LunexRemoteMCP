@@ -728,6 +728,25 @@
         "Docker gateway 12be03c healthy; публичный правильный Origin проходит проверку и отклоняется неверный пароль, чужой Origin блокируется",
         "Оба агента online, deny, аудит OK, unauthenticated MCP 401"
       ]
+    },
+    {
+      "id": "M3.17",
+      "stage": "M3",
+      "title": "Проверка реального Chromium-браузера и обновление Referrer-Policy owner-кабинета",
+      "status": "accepted_chromium_pass_pending_iqoo_browser",
+      "depends_on": [
+        "M3.16"
+      ],
+      "docs": [
+        "docs/OWNER_SECURITY.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Owner HTML Referrer-Policy: same-origin с сохранением запрета сторонних Origin и CSRF",
+        "GitHub Actions 46194817469: 3/3 success; контейнер 081703d healthy",
+        "Реальный headless Chromium с мобильным профилем: POST формы посылает Origin=https://rikagro.ru, неверный пароль проходит Origin check и отклоняется по паролю",
+        "Windows/VPS онлайн, политики deny, аудит OK; работа браузера iQOO требует физического повторного теста"
+      ]
     }
   ]
 }

@@ -137,3 +137,9 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - New realistic ASGI test confirms valid owner password, cookie Path /mcplunex/owner/devices, Secure/HttpOnly/SameSite, CSRF, successful pairing approval and logout using test credentials only. Physical owner browser login still requires user confirmation.
 - MCP without OAuth 401; unauthenticated agent work 401. Windows/VPS remain online under deny, security audit hash chain valid, Nginx and VPS agent active.
 - Six state DB backup copies: /root/lunex-backups/owner-origin-cookie-20261128T220134Z (integrity check OK).
+
+## M3.17 browser-origin verification (2026-11-29)
+
+- Commit `081703d` deployed successfully after CI [46194817469](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46194817469) 3/3 green. Public GET returns `Referrer-Policy: same-origin`.
+- Real Chromium 159 in mobile emulation submitted invalid diagnostic password via actual HTML form; request Origin matched `https://rikagro.ru`, password rejection not origin rejection. This validates desktop Chromium mobile emulation only, **not the owner's iQOO physical browser**.
+- Both existing Windows/VPS agents online under `deny`; audit chain valid; Nginx/VPS agent active. No change to VPN, Windows, Android APK or game services.

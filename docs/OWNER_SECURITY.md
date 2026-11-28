@@ -37,3 +37,10 @@ Commit `82610ad` installed, CI 46190649035 green 3/3 jobs, 95 tests. Gateway hea
 ## Browser form referrer policy follow-up
 
 Owner HTML now uses same-origin rather than no-referrer, preserving strict Origin and CSRF checks. Browser acceptance remains required.
+
+## M3.17: реальный браузер Chromium + Referrer-Policy
+
+- В публичном owner HTML заменён `Referrer-Policy: no-referrer` на `same-origin`, не меняя строгое сравнение Origin, SameSite/HttpOnly/Secure cookies или CSRF.
+- CI [46194817469](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46194817469): 3/3 success; runtime gateway `081703d` healthy.
+- Отдельный headless Chromium 159 с мобильным Pixel 7 профилем открывает именно `https://rikagro.ru/mcplunex/owner/devices`, отправляет форму с **придуманным неверным** паролем. Зафиксировано `Origin: https://rikagro.ru`, `Referer: https://rikagro.ru/mcplunex/owner/devices`, ответ `Доступ запрещён` вместо `Источник запроса отклонён`. Реальный пароль владельца не использовался, ввод/запрос не логировался.
+- Сценарий в браузере iQOO 15R должен подтвердить пользователь. При повторном отказе нужна точная версия браузера или информация о включённом in-app/VPN браузере; НЕ разрешать `Origin: null` без анализа.
