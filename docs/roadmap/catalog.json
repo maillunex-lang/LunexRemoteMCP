@@ -502,7 +502,7 @@
       "id": "M3.8",
       "stage": "M3",
       "title": "Read-only очередь и lease с привязкой к агенту",
-      "status": "implemented_pending_ci",
+      "status": "implemented_gateway_agent_optin_pending",
       "depends_on": [
         "M3.7"
       ],
@@ -513,14 +513,15 @@
       "acceptance": [
         "Фиксированный host.info без shell и файлов",
         "Доступ по readonly, отзыв при deny, ограничение времени и размера",
-        "ASGI + unit тесты, публикация только после зелёного CI"
+        "ASGI + unit тесты, публикация только после зелёного CI",
+        "110 tests + GitHub Actions 46191092892 3/3 success; live Docker 1d1aa90 healthy; both existing agents online with deny"
       ]
     },
     {
       "id": "M3.9",
       "stage": "M3",
       "title": "Ограниченный host.info исполнитель Windows/Linux",
-      "status": "implemented_pending_ci",
+      "status": "implemented_gateway_agent_optin_pending",
       "depends_on": [
         "M3.8"
       ],
@@ -531,14 +532,15 @@
       "acceptance": [
         "Фиксированный host.info без shell и файлов",
         "Доступ по readonly, отзыв при deny, ограничение времени и размера",
-        "ASGI + unit тесты, публикация только после зелёного CI"
+        "ASGI + unit тесты, публикация только после зелёного CI",
+        "110 tests + GitHub Actions 46191092892 3/3 success; live Docker 1d1aa90 healthy; both existing agents online with deny"
       ]
     },
     {
       "id": "M3.10",
       "stage": "M3",
       "title": "Отмена, повторные запросы и защита результатов",
-      "status": "implemented_pending_ci",
+      "status": "implemented_gateway_agent_optin_pending",
       "depends_on": [
         "M3.8"
       ],
@@ -549,14 +551,15 @@
       "acceptance": [
         "Фиксированный host.info без shell и файлов",
         "Доступ по readonly, отзыв при deny, ограничение времени и размера",
-        "ASGI + unit тесты, публикация только после зелёного CI"
+        "ASGI + unit тесты, публикация только после зелёного CI",
+        "110 tests + GitHub Actions 46191092892 3/3 success; live Docker 1d1aa90 healthy; both existing agents online with deny"
       ]
     },
     {
       "id": "M3.11",
       "stage": "M3",
       "title": "Интеграционные тесты, публикация и приёмка M3.8–M3.10",
-      "status": "implemented_pending_ci",
+      "status": "implemented_gateway_agent_optin_pending",
       "depends_on": [
         "M3.8"
       ],
@@ -567,7 +570,8 @@
       "acceptance": [
         "Фиксированный host.info без shell и файлов",
         "Доступ по readonly, отзыв при deny, ограничение времени и размера",
-        "ASGI + unit тесты, публикация только после зелёного CI"
+        "ASGI + unit тесты, публикация только после зелёного CI",
+        "110 tests + GitHub Actions 46191092892 3/3 success; live Docker 1d1aa90 healthy; both existing agents online with deny"
       ]
     }
   ]

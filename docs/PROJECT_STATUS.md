@@ -16,7 +16,7 @@
 | M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes remain blocked; secure limited owner policy UI is being tested |
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
-| M3.8–M3.11 | Code complete, pending CI and production acceptance | Strict host.info queue, agent opt-in, cancellation, bounded result, HTTP tests. No shell/files. |
+| M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
@@ -67,3 +67,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - LUNEX-Windows and Lunex-VPS both online with policy deny. Windows Amnezia VPN and old heartbeat-only agents were not modified.
 - New owner dashboard uses 15-minute cookie session, SameSite/HttpOnly/Secure over public HTTPS, Origin + CSRF checks, bounded login attempts, and **deny/readonly only** permissions. It does NOT run remote commands.
 - Next: owner physical UI acceptance, signed restricted agent work protocol with read-only sandbox and anti-replay, then staged execution with approval.
+
+## M3.8–M3.11 live acceptance (2026-11-29)
+
+- GitHub CI [46191092892](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46191092892): 3/3 success; 110 local tests.
+- Private integrity-checked backup copies of OAuth, device, security, task and owner-session SQLite databases taken before deployment. Live Docker SHA `1d1aa90` healthy, owner UI HTTPS 200, no-token MCP 401, unauthenticated agent work 401, no new errors in sampled logs.
+- Both real Windows and VPS agents online, policy deny, legacy heartbeat unchanged. New host.info read-only worker exists in GitHub and is **opt-in**. Physical delivery of a job to a real Windows/Linux agent has not yet been accepted.
+- No command execution, file read/write, desktop control, OAuth write scope, or Android APK.

@@ -9,3 +9,7 @@
 4. ПРИЁМКА. Unit and ASGI tests cover denied policy, CSRF, unauthenticated agent, single-use lease, concurrent claims, cancellation and timeout. Validate Docker, CI, backup databases and actual heartbeat. Production changes do not replace current Windows/VPS agent automatically.
 
 Scope limitation: only host.info, no arbitrary commands or file access. No privileged MCP tool, no Android APK in this package. Physical owner acceptance remains separate.
+
+## Live acceptance
+
+Gateway Docker commit `1d1aa90`, healthy, 110 unit/ASGI tests and CI 46191092892 all successful. Both real devices online with deny and no active job dispatch; agents not upgraded automatically. Real end-to-end optional host.info execution remains unverified pending owner-controlled enablement.
