@@ -37,7 +37,7 @@ jobs:
           mkdir -p data/secrets
           openssl rand -base64 48 > data/secrets/token
           sudo chown 10001:0 data/secrets/token
-          chmod 0400 data/secrets/token
+          sudo chmod 0400 data/secrets/token
           docker compose up -d --build
           ready=0
           for i in $(seq 1 45); do
