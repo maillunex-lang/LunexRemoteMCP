@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse, HTMLResponse, RedirectResponse
 
 from oauth_provider import SQLiteOAuthProvider
 from roadmap_engine import RoadmapError, current_manifest, organize as organize_roadmap, context as task_context
+from device_registry import DeviceRegistry, DeviceError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -31,6 +32,7 @@ if AUTH_MODE not in ("static", "oauth"):
     raise ValueError("Invalid LUNEX_REMOTE_AUTH_MODE")
 OAUTH_DB = Path(os.environ.get("LUNEX_REMOTE_OAUTH_DB", "/var/lib/lunex-remote/oauth.sqlite3"))
 OWNER_PASSWORD_FILE = Path(os.environ.get("LUNEX_REMOTE_OWNER_PASSWORD_FILE", "/etc/lunex-remote/owner-password-hash"))
+DEVICE_DB = Path(os.environ.get("LUNEX_REMOTE_DEVICE_DB", "/var/lib/lunex-remote/devices.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -52,6 +54,7 @@ class StaticBearerVerifier:
 oauth_provider = (
     SQLiteOAuthProvider(OAUTH_DB, OWNER_PASSWORD_FILE, ISSUER_URL, RESOURCE_URL) if AUTH_MODE == "oauth" else None
 )
+device_registry = DeviceRegistry(DEVICE_DB) if AUTH_MODE == "oauth" else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -174,6 +177,129 @@ if oauth_provider:
         if destination is None:
             return HTMLResponse("Authorization request was already used", status_code=400)
         return consent_result(destination, decision == "approve")
+
+
+
+if device_registry:
+    @mcp.custom_route("/agent/pair/start", methods=["POST"])
+    async def device_pair_start(request: Request) -> JSONResponse:
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            return JSONResponse({"error": "JSON body required"}, status_code=415)
+        if int(request.headers.get("content-length", "0") or "0") > 2048:
+            return JSONResponse({"error": "Request too large"}, status_code=413)
+        try:
+            data = await request.json()
+            result = device_registry.request_pairing(data["label"], data["device_type"], data["client_nonce"])
+        except (ValueError, KeyError, TypeError, DeviceError):
+            return JSONResponse({"error": "Invalid pairing request"}, status_code=400)
+        return JSONResponse(result, status_code=201, headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/pair/exchange", methods=["POST"])
+    async def device_pair_exchange(request: Request) -> JSONResponse:
+        try:
+            data = await request.json()
+            result = device_registry.exchange(data["request_id"], data["client_nonce"])
+        except (ValueError, KeyError, TypeError, DeviceError):
+            return JSONResponse({"error": "Invalid exchange"}, status_code=400)
+        if result is None:
+            return JSONResponse({"status": "pending"}, status_code=202, headers={"Cache-Control": "no-store"})
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/heartbeat", methods=["POST"])
+    async def device_heartbeat(request: Request) -> JSONResponse:
+        try:
+            credentials = request.headers.get("authorization", "")
+            if not credentials.startswith("Bearer "):
+                raise ValueError("Missing credential")
+            data = await request.json()
+            valid = device_registry.heartbeat(data["device_id"], credentials[7:])
+        except (ValueError, KeyError, TypeError, DeviceError):
+            valid = False
+        return JSONResponse({"ok": True} if valid else {"error": "Denied"},
+                            status_code=200 if valid else 401,
+                            headers={"Cache-Control": "no-store"})
+
+    def owner_device_page(body: str, *, status_code: int = 200) -> HTMLResponse:
+        return HTMLResponse(
+            "<!doctype html><html lang='ru'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<style>body{font:16px system-ui;max-width:640px;margin:2rem auto;padding:1rem}"
+            "input,button{padding:.75rem;margin:.5rem 0;width:100%;box-sizing:border-box}</style>"
+            "<h1>Lunex Remote · Устройства</h1>" + body,
+            status_code=status_code,
+            headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
+                     "Referrer-Policy": "no-referrer",
+                     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}
+        )
+
+    @mcp.custom_route("/owner/devices", methods=["GET"])
+    async def owner_devices(request: Request) -> HTMLResponse:
+        # A password here is intentionally independent from the read-only OAuth scope.
+        return owner_device_page(
+            "<p>Введите пароль владельца для просмотра заявок. Одобрение "
+            "нельзя осуществить через обычный read-only MCP.</p>"
+            "<form method='post' action='/owner/devices/login'>"
+            "<label>Пароль владельца<input type='password' name='owner_secret' "
+            "required autocomplete='off'></label>"
+            "<button type='submit'>Открыть заявки</button></form>"
+        )
+
+    @mcp.custom_route("/owner/devices/login", methods=["POST"])
+    async def owner_device_login(request: Request) -> HTMLResponse:
+        # Never put owner password into cookies or query strings.
+        form = await request.form()
+        secret = str(form.get("owner_secret", ""))
+        if not oauth_provider.check_owner_secret(secret):
+            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        items = device_registry.list_pending()
+        rows = "".join(
+            "<p>" + escape(i["label"]) + " (" + escape(i["platform"]) + ") "
+            + "ID: " + escape(i["request_id"]) + "</p>"
+            for i in items
+        ) or "<p>Новых заявок нет.</p>"
+        entries = "".join(
+            "<p>" + escape(d["name"]) + " (" + escape(d["platform"]) + ") "
+            + escape(d["status"]) + "</p>"
+            for d in device_registry.list_devices()
+        )
+        return owner_device_page(
+            "<h2>Ожидающие устройства</h2>" + rows +
+            "<form method='post' action='/owner/devices/approve'>"
+            "<label>Request ID<input name='request_id' required></label>"
+            "<label>Одноразовый код с устройства<input name='pairing_code' required></label>"
+            "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
+            "<button type='submit'>Разрешить подключение устройства</button></form>"
+            "<h2>Подключённые устройства</h2>" + entries +
+            "<form method='post' action='/owner/devices/revoke'>"
+            "<label>Device ID для отзыва<input name='device_id' required></label>"
+            "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
+            "<button type='submit'>Отозвать устройство</button></form>"
+        )
+
+    @mcp.custom_route("/owner/devices/approve", methods=["POST"])
+    async def owner_device_approve(request: Request) -> HTMLResponse:
+        form = await request.form()
+        secret = str(form.get("owner_secret", ""))
+        if not oauth_provider.check_owner_secret(secret):
+            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        ok = device_registry.approve(str(form.get("request_id", "")),
+                                     str(form.get("pairing_code", "")))
+        return owner_device_page(
+            "<p>Заявка подтверждена. Вернитесь к агенту.</p>" if ok else
+            "<p>Неверная или просроченная заявка.</p>",
+            status_code=200 if ok else 400
+        )
+
+    @mcp.custom_route("/owner/devices/revoke", methods=["POST"])
+    async def owner_device_revoke(request: Request) -> HTMLResponse:
+        form = await request.form()
+        secret = str(form.get("owner_secret", ""))
+        if not oauth_provider.check_owner_secret(secret):
+            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        ok = device_registry.revoke(str(form.get("device_id", "")))
+        return owner_device_page("<p>Доступ устройства отозван.</p>" if ok else
+                                 "<p>Устройство не найдено.</p>",
+                                 status_code=200 if ok else 400)
 
 
 ROADMAP_ROOT = Path(os.environ.get("LUNEX_REMOTE_ROADMAP_ROOT", Path(__file__).resolve().parent)).resolve()

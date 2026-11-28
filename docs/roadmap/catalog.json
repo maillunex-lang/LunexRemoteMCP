@@ -11,6 +11,7 @@
       "docs/DOMAIN_AND_OAUTH.md"
     ],
     "M3": [
+      "docs/AGENT_TRANSPORT.md",
       "docs/TERMALIN_PARITY.md"
     ],
     "M4": [
@@ -369,6 +370,80 @@
       ],
       "acceptance": [
         "Подтверждён реальными тестами, без секретов, без обращения к платному API"
+      ]
+    },
+    {
+      "id": "M3.1",
+      "stage": "M3",
+      "title": "Реестр устройств: SQLite, короткие коды, подтверждение и отзыв",
+      "status": "implemented",
+      "depends_on": [],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+      ]
+    },
+    {
+      "id": "M3.2",
+      "stage": "M3",
+      "title": "HTTPS outbound agent Windows/Linux: pairing и heartbeat",
+      "status": "in_progress",
+      "depends_on": [
+        "M3.1"
+      ],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+      ]
+    },
+    {
+      "id": "M3.3",
+      "stage": "M3",
+      "title": "Android 17: Termux прототип, затем подписанный APK",
+      "status": "planned",
+      "depends_on": [
+        "M3.2"
+      ],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+      ]
+    },
+    {
+      "id": "M3.4",
+      "stage": "M3",
+      "title": "OAuth owner scopes, аудит, политики и защищённый список хостов",
+      "status": "planned",
+      "depends_on": [
+        "M3.2"
+      ],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+      ]
+    },
+    {
+      "id": "M3.5",
+      "stage": "M3",
+      "title": "Приёмка на настоящем VPS, Windows и Android",
+      "status": "planned",
+      "depends_on": [
+        "M3.3",
+        "M3.4"
+      ],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
       ]
     }
   ]

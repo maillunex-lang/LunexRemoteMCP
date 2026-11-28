@@ -1,0 +1,122 @@
+"""Polling outbound read-only agent for Windows, Linux and Termux.
+
+Never runs commands, reads files, captures screen or changes VPN.
+Requires manual owner approval and HTTPS endpoint.
+"""
+import argparse
+import json
+import os
+import platform
+import secrets
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
+
+
+def endpoint(value):
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("A valid HTTPS gateway URL is required")
+    if parsed.path.rstrip("/") != "/mcplunex":
+        raise ValueError("Expected public gateway https://host/mcplunex")
+    return value.rstrip("/")
+
+
+def save_identity(path: Path, identity: dict):
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError("Unsafe identity file")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(path.parent, 0o700)
+    # refuse overwriting an existing identity
+    with path.open("x", encoding="utf-8") as file:
+        json.dump(identity, file)
+        file.write("\n")
+    if os.name == "posix":
+        os.chmod(path, 0o600)
+
+
+def detect_platform():
+    if os.environ.get("ANDROID_ROOT") or sys.platform == "android":
+        return "android"
+    if sys.platform == "win32":
+        return "windows"
+    return "linux"
+
+
+def call(client, method, path, **kwargs):
+    response = client.request(method, path, **kwargs)
+    response.raise_for_status()
+    return response.json()
+
+
+def enroll(client, display_name: str, kind: str, identity_path: Path):
+    if identity_path.exists():
+        raise ValueError("Identity already exists: use monitor instead")
+    nonce = secrets.token_urlsafe(36)
+    pairing = call(client, "POST", "/agent/pair/start", json={
+        "label": display_name,
+        "device_type": kind,
+        "client_nonce": nonce
+    })
+    print("Pair this agent using the owner's secure approval page.", flush=True)
+    print("Pairing request:", pairing["request_id"], flush=True)
+    print("One-time code:", pairing["pairing_code"], flush=True)
+    print("The one-time code is NOT an API key.", flush=True)
+    for _ in range(120):
+        time.sleep(5)
+        response = client.post("/agent/pair/exchange", json={
+            "request_id": pairing["request_id"],
+            "client_nonce": nonce
+        })
+        if response.status_code == 202:
+            continue
+        response.raise_for_status()
+        result = response.json()
+        save_identity(identity_path, result)
+        print("Device paired. Local credential stored privately.", flush=True)
+        return
+    raise TimeoutError("Pairing expired")
+
+
+def monitor(client, identity_path: Path, interval: int):
+    if not identity_path.is_file():
+        raise ValueError("Agent is not enrolled")
+    identity = json.loads(identity_path.read_text(encoding="utf-8"))
+    credential, device_id = identity["credential"], identity["device_id"]
+    while True:
+        response = client.post("/agent/heartbeat", json={"device_id": device_id},
+                               headers={"Authorization": "Bearer " + credential})
+        if response.status_code in (401, 403):
+            raise PermissionError("Device revoked or credential denied")
+        response.raise_for_status()
+        print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+        time.sleep(interval)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Lunex read-only outbound device agent")
+    parser.add_argument("--gateway", default="https://rikagro.ru/mcplunex")
+    parser.add_argument("--identity", type=Path, default=Path.home() / ".lunex-agent" / "identity.json")
+    sub = parser.add_subparsers(dest="action", required=True)
+    pair = sub.add_parser("pair")
+    pair.add_argument("--name", default=platform.node()[:64])
+    pair.add_argument("--type", choices=("linux", "windows", "android"), default=detect_platform())
+    watch = sub.add_parser("monitor")
+    watch.add_argument("--interval", type=int, default=30)
+    args = parser.parse_args(argv)
+    endpoint(args.gateway)
+    with httpx.Client(base_url=args.gateway.rstrip("/") + "/", follow_redirects=False, timeout=15) as client:
+        if args.action == "pair":
+            enroll(client, args.name, args.type, args.identity)
+        else:
+            if not 10 <= args.interval <= 300:
+                parser.error("Heartbeat interval must be 10–300s")
+            monitor(client, args.identity, args.interval)
+
+
+if __name__ == "__main__":
+    main()

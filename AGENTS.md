@@ -24,3 +24,5 @@ When handing off: state task ID, status, changed files, tests, blockers, commit 
 ## Mandatory roadmap reconciliation after each milestone
 
 Every completed development package MUST atomically update docs/ROADMAP.md, docs/PROJECT_STATUS.md and docs/roadmap/catalog.json; regenerate indexes via python3 scripts/roadmap.py --root . organize --apply and validate; run relevant tests; commit together. Never falsely mark unverified functionality as complete. Read docs/INTELLIGENCE_ENGINE.md only if assigned M18 work.
+
+Read docs/AGENT_TRANSPORT.md before M3 pairing/agent tasks. Never send local credentials or owners password into ChatGPT or logs.

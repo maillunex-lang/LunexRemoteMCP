@@ -1,0 +1,104 @@
+"""HTTP integration smoke with ephemeral local owner secret and in-memory-like temp DB.
+No production credentials, no persistent agents, no user data.
+"""
+import asyncio
+import importlib
+import os
+import secrets
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+from owner_auth import make_password_hash
+
+
+class DeviceHTTPTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        path = Path(self.temp.name)
+        owner = path / "owner-hash"
+        owner.write_text(make_password_hash("local-only-owner-test-password"))
+        self.env = patch.dict(os.environ, {
+            "LUNEX_REMOTE_AUTH_MODE": "oauth",
+            "LUNEX_REMOTE_OWNER_PASSWORD_FILE": str(owner),
+            "LUNEX_REMOTE_OAUTH_DB": str(path / "oauth.sqlite3"),
+            "LUNEX_REMOTE_DEVICE_DB": str(path / "devices.sqlite3"),
+            "LUNEX_REMOTE_ALLOWED_HOSTS": "127.0.0.1:*,localhost:*",
+            "LUNEX_REMOTE_ISSUER_URL": "http://127.0.0.1:18798",
+            "LUNEX_REMOTE_RESOURCE_URL": "http://127.0.0.1:18798/mcp",
+        })
+        self.env.__enter__()
+        import server
+        self.server = importlib.reload(server)
+
+    def tearDown(self):
+        self.env.__exit__(None, None, None)
+        self.temp.cleanup()
+
+    async def perform(self):
+        app = self.server.mcp.streamable_http_app()
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:18798") as client:
+            start = await client.post("/agent/pair/start", json={
+                "label": "Read Only Laptop", "device_type": "windows",
+                "client_nonce": "a" * 48,
+            })
+            assert start.status_code == 201, (start.status_code, start.text)
+            pairing = start.json()
+            pending = await client.post("/agent/pair/exchange", json={
+                "request_id": pairing["request_id"], "client_nonce": "a" * 48
+            })
+            assert pending.status_code == 202
+            wrong_password = await client.post("/owner/devices/approve", data={
+                "request_id": pairing["request_id"], "pairing_code": pairing["pairing_code"],
+                "owner_secret": "invalid",
+            })
+            assert wrong_password.status_code == 403
+            page = await client.get("/owner/devices")
+            assert page.status_code == 200 and "Пароль владельца" in page.text
+            bad = await client.post("/owner/devices/approve", data={
+                "request_id": pairing["request_id"], "pairing_code": "000000000",
+                "owner_secret": "local-only-owner-test-password",
+            })
+            assert bad.status_code == 400
+            approve = await client.post("/owner/devices/approve", data={
+                "request_id": pairing["request_id"], "pairing_code": pairing["pairing_code"],
+                "owner_secret": "local-only-owner-test-password",
+            })
+            assert approve.status_code == 200
+            exchange = await client.post("/agent/pair/exchange", json={
+                "request_id": pairing["request_id"], "client_nonce": "a" * 48
+            })
+            assert exchange.status_code == 200
+            identity = exchange.json()
+            unauthorized = await client.post("/agent/heartbeat", json={
+                "device_id": identity["device_id"]
+            })
+            assert unauthorized.status_code == 401
+            successful = await client.post("/agent/heartbeat", json={
+                "device_id": identity["device_id"]
+            }, headers={"Authorization": "Bearer " + identity["credential"]})
+            assert successful.status_code == 200
+            owner_list = await client.post("/owner/devices/login", data={
+                "owner_secret": "local-only-owner-test-password"
+            })
+            assert owner_list.status_code == 200
+            assert "Read Only Laptop" in owner_list.text
+            assert identity["credential"] not in owner_list.text
+            revoked = await client.post("/owner/devices/revoke", data={
+                "device_id": identity["device_id"], "owner_secret": "local-only-owner-test-password"
+            })
+            assert revoked.status_code == 200
+            rejected = await client.post("/agent/heartbeat", json={
+                "device_id": identity["device_id"]
+            }, headers={"Authorization": "Bearer " + identity["credential"]})
+            assert rejected.status_code == 401
+
+    def test_device_pairing_http(self):
+        asyncio.run(self.perform())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -22,6 +22,7 @@ services:
       LUNEX_REMOTE_ALLOWED_HOSTS: ${LUNEX_REMOTE_ALLOWED_HOSTS:?set allowed hosts}
       LUNEX_REMOTE_AUTH_MODE: ${LUNEX_REMOTE_AUTH_MODE:-static}
       LUNEX_REMOTE_OAUTH_DB: /state/oauth.sqlite3
+      LUNEX_REMOTE_DEVICE_DB: /state/devices.sqlite3
     volumes:
       - ./data/secrets/token:/run/lunex/token:ro
       - ./data/secrets/owner-password-hash:/run/lunex/owner-password-hash:ro

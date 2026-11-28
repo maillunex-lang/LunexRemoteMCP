@@ -108,3 +108,7 @@ MIT. This project is independent from Termalin. ChatGPT account access is govern
 The repository now includes a Python SQLite memory engine `memory_store.py`, with per-project namespaces and bounded source/record metadata. See [docs/INTELLIGENCE_ENGINE.md](docs/INTELLIGENCE_ENGINE.md). This is a local library **not yet exposed for writes or reads of private project data through the public MCP**. It requires owner-scoped authorization and audit first. No remote model or paid API required.
 
 All contributors must update roadmap, status, catalog, generated hierarchy and tests with each accepted milestone (see AGENTS.md).
+
+## M3 read-only device agents (development)
+
+Device pairing and revocable heartbeat protocol is available in `device_registry.py` and `scripts/agent.py`. Manual owner approval page: `https://rikagro.ru/mcplunex/owner/devices`. It is not a remote shell. Installing agents, pairing real Windows/VPS and Android APK acceptance are tracked in [docs/AGENT_TRANSPORT.md](docs/AGENT_TRANSPORT.md). Use only on devices you own; no VPN, firewall or game service changes are needed.

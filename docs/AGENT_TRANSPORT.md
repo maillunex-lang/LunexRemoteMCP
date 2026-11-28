@@ -1,0 +1,36 @@
+# M3: Device pairing and outbound agents
+
+**Priority P0**. Implement secure discovery and read-only inventory first, before any shell, SFTP, desktop or command-execution features. The user wants three classes: Ubuntu VPS, Windows 11 notebook and Android 17 phone.
+
+## Threat boundaries
+
+- ChatGPT is authenticated by OAuth scope remote:read. An agent is authenticated separately using a random, per-device 256-bit bearer credential, never an OAuth client token.
+- The owner explicitly approves each device with a short-lived pairing request initiated from that device. A paired agent can only submit read-only heartbeat metadata and poll. No agent can execute a command remotely in this increment.
+- Agent credential must never be shown in ChatGPT, in web query parameters, debug output or public GitHub. Store in a local 0600/Windows user file.
+- The device registry is a private SQLite database inside /state, managed by uid 10001, preserved across Docker restarts. No remote code execution or access to local filesystem through the public MCP until M3 policy/approval/audit gate is completed.
+- Agent connects **outbound HTTPS** to https://rikagro.ru/mcplunex/agent/... . No incoming port to the notebook; no changes to Amnezia VPN.
+- The gateway accepts pairing with a one-time numeric code only via owner login page with password. Code can be reused only until approved; limit retries, expiration, and table size. Agent receives its credential via the same protected TLS session from its initiated exchange, never via an unauthenticated lookup.
+- Unpaired device remains unable to call heartbeat or expose host details to ChatGPT. Owner may revoke paired devices.
+- Agent responses must be capped; do not expose IP, filenames, passwords, MAC, username, tokens, installed apps.
+
+## Staging plan
+
+| Task | Priority | Status | Acceptance |
+|---|---|---|---|
+| M3.1 | P0 | IMPLEMENTED | Device SQLite registry, expiring pairing, owner approval and revocation tests |
+| M3.2 | P0 | CODE READY, PENDING REAL DEVICE | Outbound Windows/Linux read-only agent, persistent local identity and reconnect |
+| M3.3 | P0 | PLANNED | Android 17 agent prototype, opt-in foreground constraints, battery policy |
+| M3.4 | P0 | PARTIAL OWNER WEB UI | OAuth owner-visible device inventory and audit |
+| M3.5 | P0 | PLANNED | E2E Windows and VPS, then Android with user's explicit install/approval |
+
+## Source code and future gates
+
+References: docs/ROADMAP.md, docs/DOMAIN_AND_OAUTH.md, docs/TERMALIN_PARITY.md.
+
+No reliance on Termalin once installed. For portable use, installer sets gateway URL by domain. A separate Android APK must be signed and explicitly installed by the owner; an Android app cannot be silently installed using MCP.
+
+## Реализовано в инкременте M3.1
+
+`device_registry.py`: приватная SQLite-база с отделёнными хешированными идентификаторами, one-time pairing code, client nonce binding, TTL 10 минут, пароль владельца для подтверждения, немедленный отзыв, лимит заявок и до 5 попыток неправильного кода. `scripts/agent.py`: исходящий агент для Python 3.12+ Windows/Linux/Termux, только heartbeat, без команд. HTML-кабинет: `https://rikagro.ru/mcplunex/owner/devices`, пароль вводится вручную на нашем домене. Ключи никогда не выдаются в ChatGPT.
+
+Пока **не завершено**: полноценный защищённый список в ChatGPT со scopes, rate limiting по IP на gateway, UI-сессия вместо повторного ввода пароля, Windows-автозапуск, Android APK, подписанные релизы, реальные многодневные тесты, команды и файлы, отдельное проведение ревизии аудит-логов.
