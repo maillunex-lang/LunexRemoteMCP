@@ -35,3 +35,7 @@
 4. После приёмки обновить ROADMAP и STATUS и начать M3 (Windows/Linux агенты).
 
 Полная инструкция по переносу домена: [DOMAIN_AND_OAUTH.md](DOMAIN_AND_OAUTH.md).
+
+## M9 — Unity Integration (утверждено владельцем)
+
+Добавлена интеграция в план, не установлена. Спецификация: [UNITY_INTEGRATION.md](UNITY_INTEGRATION.md).
