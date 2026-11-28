@@ -22,6 +22,7 @@ from roadmap_engine import RoadmapError, current_manifest, organize as organize_
 from device_registry import DeviceRegistry, DeviceError
 from security_policy import SecurityPolicy, PolicyError
 from task_queue import TaskQueue, TaskError
+from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -37,6 +38,7 @@ OWNER_PASSWORD_FILE = Path(os.environ.get("LUNEX_REMOTE_OWNER_PASSWORD_FILE", "/
 DEVICE_DB = Path(os.environ.get("LUNEX_REMOTE_DEVICE_DB", "/var/lib/lunex-remote/devices.sqlite3"))
 SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-remote/security.sqlite3"))
 TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
+OWNER_SESSION_DB = Path(os.environ.get("LUNEX_REMOTE_OWNER_SESSION_DB", "/var/lib/lunex-remote/owner-sessions.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -61,6 +63,7 @@ oauth_provider = (
 device_registry = DeviceRegistry(DEVICE_DB) if AUTH_MODE == "oauth" else None
 security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
 task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
+owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -226,38 +229,59 @@ if device_registry:
                             status_code=200 if valid else 401,
                             headers={"Cache-Control": "no-store"})
 
+    OWNER_URL = ISSUER_URL.rstrip("/") + "/owner/devices"
+    OWNER_PREFIX = "/owner/devices"
+    PUBLIC_TLS = ISSUER_URL.startswith("https://")
+
     def owner_device_page(body: str, *, status_code: int = 200) -> HTMLResponse:
         return HTMLResponse(
             "<!doctype html><html lang='ru'><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<style>body{font:16px system-ui;max-width:640px;margin:2rem auto;padding:1rem}"
-            "input,button{padding:.75rem;margin:.5rem 0;width:100%;box-sizing:border-box}</style>"
-            "<h1>Lunex Remote · Устройства</h1>" + body.replace("action='/owner/devices/", "action='" + escape(ISSUER_URL.rstrip("/"), quote=True) + "/owner/devices/"),
+            "input,button,select{padding:.75rem;margin:.5rem 0;width:100%;box-sizing:border-box}</style>"
+            "<h1>Lunex Remote · Устройства</h1>" +
+            body.replace("action='/owner/devices/", "action='" + escape(OWNER_URL, quote=True) + "/"),
             status_code=status_code,
             headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
-                     "Referrer-Policy": "no-referrer",
+                     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
                      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}
+        )
+
+    def owner_csrf(request: Request) -> str | None:
+        token = request.cookies.get(COOKIE_NAME, "")
+        csrf = request.cookies.get(CSRF_COOKIE_NAME, "")
+        return csrf if owner_sessions.validate(token, csrf) else None
+
+    def valid_owner_action(request: Request, form) -> bool:
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/x-www-form-urlencoded":
+            return False
+        csrf = owner_csrf(request)
+        if csrf is None or form.get("csrf") != csrf:
+            return False
+        return request.headers.get("origin", "") == ISSUER_URL.rstrip("/")
+
+    def secret_form(name: str, button: str, fields: str, csrf: str) -> str:
+        # Never put the owner's password in the HTML or URL.
+        return (
+            "<form method='post' action='/owner/devices/" + escape(name) + "'>"
+            "<input type='hidden' name='csrf' value='" + escape(csrf, quote=True) + "'>"
+            + fields + "<button type='submit'>" + escape(button) + "</button></form>"
         )
 
     @mcp.custom_route("/owner/devices", methods=["GET"])
     async def owner_devices(request: Request) -> HTMLResponse:
-        # A password here is intentionally independent from the read-only OAuth scope.
+        csrf = owner_csrf(request)
+        if csrf is not None:
+            return owner_device_dashboard(csrf)
         return owner_device_page(
-            "<p>Введите пароль владельца для просмотра заявок. Одобрение "
-            "нельзя осуществить через обычный read-only MCP.</p>"
+            "<p>Пароль владельца необходим один раз для 15-минутной защищённой сессии.</p>"
             "<form method='post' action='/owner/devices/login'>"
             "<label>Пароль владельца<input type='password' name='owner_secret' "
             "required autocomplete='off'></label>"
             "<button type='submit'>Открыть заявки</button></form>"
         )
 
-    @mcp.custom_route("/owner/devices/login", methods=["POST"])
-    async def owner_device_login(request: Request) -> HTMLResponse:
-        # Never put owner password into cookies or query strings.
-        form = await request.form()
-        secret = str(form.get("owner_secret", ""))
-        if not oauth_provider.check_owner_secret(secret):
-            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+    def owner_device_dashboard(csrf: str) -> HTMLResponse:
         items = device_registry.list_pending()
         rows = "".join(
             "<p>" + escape(i["label"]) + " (" + escape(i["platform"]) + ") "
@@ -265,8 +289,10 @@ if device_registry:
             for i in items
         ) or "<p>Новых заявок нет.</p>"
         entries = "".join(
-            "<p>" + escape(d["name"]) + " (" + escape(d["platform"]) + ") "
-            + escape(d["status"]) + "</p>"
+            "<li>" + escape(d["name"]) + " (" + escape(d["platform"]) + ") "
+            + escape(d["status"]) + " · policy: "
+            + escape(security_policy.policy(d["id"])["policy"]) + " · ID "
+            + escape(d["id"]) + "</li>"
             for d in device_registry.list_devices()
         )
         events = "".join(
@@ -279,44 +305,73 @@ if device_registry:
             for t in task_queue.list_pending(limit=12)
         ) or "<li>Нет ожидающих запросов.</li>"
         audit_check = "OK" if security_policy.verify_audit() else "ОШИБКА ЦЕЛОСТНОСТИ"
-        return owner_device_page(
-            "<h2>Ожидающие устройства</h2>" + rows +
-            "<form method='post' action='/owner/devices/approve'>"
+        approve_fields = (
             "<label>Request ID<input name='request_id' required></label>"
             "<label>Одноразовый код с устройства<input name='pairing_code' required></label>"
-            "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
-            "<button type='submit'>Разрешить подключение устройства</button></form>"
-            "<h2>Подключённые устройства</h2>" + entries +
-            "<form method='post' action='/owner/devices/revoke'>"
-            "<label>Device ID для отзыва<input name='device_id' required></label>"
-            "<label>Пароль владельца<input type='password' name='owner_secret' required></label>"
-            "<button type='submit'>Отозвать устройство</button></form>"
-            "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>"
-            "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
-            "<ul>" + events + "</ul>"
         )
+        revoke_fields = "<label>Device ID для отзыва<input name='device_id' required></label>"
+        policy_fields = (
+            "<label>Device ID<input name='device_id' required></label>"
+            "<label>Режим<select name='policy'><option value='deny'>deny</option>"
+            "<option value='readonly'>readonly</option></select></label>"
+        )
+        return owner_device_page(
+            "<h2>Ожидающие устройства</h2>" + rows +
+            secret_form("approve", "Разрешить подключение", approve_fields, csrf) +
+            "<h2>Подключённые устройства</h2><ul>" + entries + "</ul>" +
+            secret_form("policy", "Изменить политику", policy_fields, csrf) +
+            secret_form("revoke", "Отозвать устройство", revoke_fields, csrf) +
+            "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
+            "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
+            "<ul>" + events + "</ul>" +
+            secret_form("logout", "Выйти", "", csrf)
+        )
+
+    @mcp.custom_route("/owner/devices/login", methods=["POST"])
+    async def owner_device_login(request: Request) -> HTMLResponse:
+        if request.headers.get("origin", "") != ISSUER_URL.rstrip("/"):
+            return owner_device_page("<p>Источник запроса отклонён.</p>", status_code=403)
+        try:
+            body = await request.body()
+        except Exception:
+            return owner_device_page("<p>Неверный запрос.</p>", status_code=400)
+        if len(body) > 2048:
+            return owner_device_page("<p>Слишком большой запрос.</p>", status_code=413)
+        address = request.client.host if request.client else "unknown"
+        if not owner_sessions.login_allowed(address):
+            return owner_device_page("<p>Слишком много попыток. Попробуйте позже.</p>", status_code=429)
+        form = await request.form()
+        secret = str(form.get("owner_secret", ""))
+        if not oauth_provider.check_owner_secret(secret):
+            owner_sessions.failed_login(address)
+            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        token, csrf = owner_sessions.successful_login(address)
+        response = owner_device_dashboard(csrf)
+        response.set_cookie(COOKIE_NAME, token, max_age=SESSION_TTL, path=OWNER_PREFIX,
+                            secure=PUBLIC_TLS, httponly=True, samesite="strict")
+        # A separate SameSite cookie is validated together with the HTML hidden form value.
+        # It is never available to other origins, and can never authenticate by itself.
+        response.set_cookie(CSRF_COOKIE_NAME, csrf, max_age=SESSION_TTL, path=OWNER_PREFIX,
+                            secure=PUBLIC_TLS, httponly=True, samesite="strict")
+        return response
 
     @mcp.custom_route("/owner/devices/approve", methods=["POST"])
     async def owner_device_approve(request: Request) -> HTMLResponse:
         form = await request.form()
-        secret = str(form.get("owner_secret", ""))
-        if not oauth_provider.check_owner_secret(secret):
-            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Сессия или CSRF недействительны.</p>", status_code=403)
         ok = device_registry.approve(str(form.get("request_id", "")),
                                      str(form.get("pairing_code", "")))
         security_policy.record_owner_event("device.pair.approved", outcome="success" if ok else "denied")
-        return owner_device_page(
-            "<p>Заявка подтверждена. Вернитесь к агенту.</p>" if ok else
-            "<p>Неверная или просроченная заявка.</p>",
-            status_code=200 if ok else 400
-        )
+        return owner_device_page("<p>Заявка подтверждена. Вернитесь к агенту.</p>" if ok else
+                                 "<p>Неверная или просроченная заявка.</p>",
+                                 status_code=200 if ok else 400)
 
     @mcp.custom_route("/owner/devices/revoke", methods=["POST"])
     async def owner_device_revoke(request: Request) -> HTMLResponse:
         form = await request.form()
-        secret = str(form.get("owner_secret", ""))
-        if not oauth_provider.check_owner_secret(secret):
-            return owner_device_page("<p>Доступ запрещён.</p>", status_code=403)
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Сессия или CSRF недействительны.</p>", status_code=403)
         device_id = str(form.get("device_id", ""))
         ok = device_registry.revoke(device_id)
         security_policy.record_owner_event("device.revoked",
@@ -325,6 +380,34 @@ if device_registry:
         return owner_device_page("<p>Доступ устройства отозван.</p>" if ok else
                                  "<p>Устройство не найдено.</p>",
                                  status_code=200 if ok else 400)
+
+    @mcp.custom_route("/owner/devices/policy", methods=["POST"])
+    async def owner_device_policy(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Сессия или CSRF недействительны.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        mode = str(form.get("policy", ""))
+        if mode not in ("deny", "readonly"):
+            return owner_device_page("<p>Режим записи пока запрещён.</p>", status_code=403)
+        active = any(d["id"] == device_id and d["status"] == "active"
+                     for d in device_registry.list_devices())
+        if not active:
+            return owner_device_page("<p>Устройство не подключено.</p>", status_code=404)
+        security_policy.set_policy(device_id, mode, actor="owner-session")
+        return owner_device_page("<p>Политика устройства изменена на "
+                                 + escape(mode) + ".</p>")
+
+    @mcp.custom_route("/owner/devices/logout", methods=["POST"])
+    async def owner_device_logout(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Сессия или CSRF недействительны.</p>", status_code=403)
+        owner_sessions.revoke(request.cookies.get(COOKIE_NAME, ""))
+        response = owner_device_page("<p>Вы вышли из кабинета.</p>")
+        response.delete_cookie(COOKIE_NAME, path=OWNER_PREFIX)
+        response.delete_cookie(CSRF_COOKIE_NAME, path=OWNER_PREFIX)
+        return response
 
 
 ROADMAP_ROOT = Path(os.environ.get("LUNEX_REMOTE_ROADMAP_ROOT", Path(__file__).resolve().parent)).resolve()

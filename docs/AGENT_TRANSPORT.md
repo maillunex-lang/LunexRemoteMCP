@@ -23,6 +23,7 @@
 | M3.4 | P0 | SECURITY CORE + READONLY MCP, further gates open | OAuth owner-visible device inventory and audit |
 | M3.5 | P0 | PLANNED | E2E Windows and VPS, then Android with user's explicit install/approval |
 | M3.6 | P0 | CODE READY, no execution | Safe durable queue with per-device intent types, idempotency, cancellation and expiry |
+| M3.7 | P0 | CODE READY, pending CI | 15-minute owner session, origin/CSRF, rate limits and deny/readonly settings |
 
 ## Source code and future gates
 
@@ -61,3 +62,7 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 ## M3.6 intent queue
 
 [Описание очереди](TASK_QUEUE.md): SQLite intent-only request database, no execution or command transport yet. Status is visible after owner login. Real Windows and VPS agent programs unchanged.
+
+## M3.7 кабинет владельца
+
+[OWNER_SECURITY.md](OWNER_SECURITY.md) описывает короткую сессию, CSRF, rate-limit и безопасное переключение deny/readonly для зарегистрированных устройств. Обновление агентов не требуется. Веб-кабинет не даёт разрешения исполнять команды и изменять файлы.

@@ -14,7 +14,8 @@
       "docs/AGENT_TRANSPORT.md",
       "docs/TERMALIN_PARITY.md",
       "docs/SECURITY_POLICIES.md",
-      "docs/TASK_QUEUE.md"
+      "docs/TASK_QUEUE.md",
+      "docs/OWNER_SECURITY.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md"
@@ -473,6 +474,26 @@
         "Ограничение на количество pending задач, TTL и однократное подтверждение",
         "На публичный сервер пока не выданы новые полномочия; физическая приёмка после CI",
         "GitHub Actions 46190136632: 3/3 success; 89 local tests; Docker runtime ba37ae2 healthy; Windows/VPS heartbeat online; task queue empty and denies unchanged"
+      ]
+    },
+    {
+      "id": "M3.7",
+      "stage": "M3",
+      "title": "Безопасная сессия владельца, CSRF, лимиты входа, смена deny/readonly",
+      "status": "implemented_pending_ci",
+      "depends_on": [
+        "M3.4",
+        "M3.6"
+      ],
+      "docs": [
+        "docs/OWNER_SECURITY.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "acceptance": [
+        "Сессия на 15 минут; пароль не хранится и не передаётся ChatGPT",
+        "Cookie HttpOnly/SameSite, CSRF и Origin для всех управляющих форм, вход ограничен по частоте",
+        "Доступны только deny и readonly; запись и исполнение не разрешены",
+        "95 локальных тестов, включая ASGI формы; CI и работающий экземпляр пока не проверены"
       ]
     }
   ]

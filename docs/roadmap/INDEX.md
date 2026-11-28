@@ -12,7 +12,7 @@
 | [M17: Roadmap Intelligence Engine](../stages/M17/INDEX.md) | ЯДРО ГОТОВО | 7 |
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
-| [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 ЯДРО УСТАНОВЛЕНО | 6 |
+| [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 КОД ГОТОВ | 7 |
 | [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 0 |
@@ -27,4 +27,4 @@
 | [M8: выпуск и полная приёмка v1.0](../stages/M8/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M16: необязательные расширения](../stages/M16/INDEX.md) | ОЖИДАЕТ | 0 |
 
-**Этапов:** 19. **Задач:** 28.
+**Этапов:** 19. **Задач:** 29.

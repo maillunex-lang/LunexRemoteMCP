@@ -120,3 +120,7 @@ The `security_policy.py` module provides deny-by-default per-device policies and
 ## M3.6 task intentions
 
 `task_queue.py` stores typed, per-device request intentions in SQLite with default-deny policies, strict idempotency, limited pending requests, cancellation and expiry. It cannot run any command or read/write files on an agent. The owner device login dashboard can display pending requests. See [docs/TASK_QUEUE.md](docs/TASK_QUEUE.md).
+
+## Owner dashboard M3.7
+
+Owner dashboard adds short-lived cookie sessions, CSRF/Origin verification, login throttling, and deny/readonly policy administration for paired devices only. Full/write permissions are not exposed. See [docs/OWNER_SECURITY.md](docs/OWNER_SECURITY.md).

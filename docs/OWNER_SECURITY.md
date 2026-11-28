@@ -1,0 +1,21 @@
+# M3.7 · Owner session, CSRF, policy administration (security first)
+
+Priority P0. Before enabling remote actions, fix the owner browser flow: do not repeatedly transmit owner password via unrestricted POST forms; use short-lived signed cookie session bound to an owner login, strict SameSite, HttpOnly, Secure in public TLS, anti-CSRF tokens, hard request body bounds, per-IP/session login throttling, and deny-by-default policy updates scoped to paired devices.
+
+## Invariants
+
+1. Owner password never enters ChatGPT, URL, logs or plaintext storage.
+2. Successful owner login generates a random 256-bit session token and independent anti-CSRF token. Store only SHA-256 digests in private SQLite; TTL 15 minutes; session rotates after expiry; logout explicitly revokes session.
+3. All owner mutations (pairing, revoke, policies, intent accept/reject/cancel) require valid owner session, same-origin check AND matching CSRF. Owner password can be required again for high-risk policy changes. Do not rely on read-only OAuth scope as owner identity.
+4. Rate limit failed logins per short IP bucket; exact choices are not exposed in error messages. Real reverse proxy headers must not be blindly trusted from arbitrary client inputs.
+5. Support only deny and readonly in first public owner UI. Enabling full or allowlist containing writes stays disabled until hardened signed task transport, sandbox, explicit higher OAuth scopes and physical acceptance.
+6. Existing Windows and VPS agents remain heartbeat-only. No outgoing arbitrary command channel is introduced by this package.
+7. Make all mutations auditable without printing bearer strings or plaintext input.
+
+## Acceptance
+
+- Unit + ASGI integration checks for no/invalid/expired session, CSRF mismatch, wrong-origin, rate limit, policy downgrade immediately denies, existing device pairing & revoke work, read-only MCP cannot elevate rights.
+- Existing OAuth, paired device credentials, and heartbeat survive container update.
+- GitHub CI green, independent Docker smoke, backups, roadmap refreshed and accurate status.
+
+This is M3.7 security gate and must precede M4 remote execution.

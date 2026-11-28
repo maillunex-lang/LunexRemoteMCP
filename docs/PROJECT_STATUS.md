@@ -13,8 +13,9 @@
 | M18 | M18.1 library implemented | Per-project SQLite memory + tests; private memory is not yet remotely exposed through MCP |
 | M3.1 | Implemented and tested | Device SQLite registry, expiring owner-approved pairing, per-device credentials, revocation |
 | M3.2 | Paired and connected | Real LUNEX-Windows and Lunex-VPS agents send 30-second heartbeat; Windows Task Scheduler and VPS systemd autostart configured; neither has reboot acceptance yet |
-| M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes and owner policy admin UI remain blocked |
+| M3.4 | Security kernel partially implemented | Default-deny policies, readonly/allowlist/full policy evaluation, single-use approvals, hash-chained audit, owner audit summary, readonly connected_devices MCP. Public remote writes remain blocked; secure limited owner policy UI is being tested |
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
+| M3.7 | Owner dashboard code ready, pending CI/rollout | Owner session, CSRF and same-origin, login throttling, paired-device deny/readonly administration. No full rights, shell or file writes. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
