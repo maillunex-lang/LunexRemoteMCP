@@ -225,7 +225,7 @@ if device_registry:
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<style>body{font:16px system-ui;max-width:640px;margin:2rem auto;padding:1rem}"
             "input,button{padding:.75rem;margin:.5rem 0;width:100%;box-sizing:border-box}</style>"
-            "<h1>Lunex Remote · Устройства</h1>" + body,
+            "<h1>Lunex Remote · Устройства</h1>" + body.replace("action='/owner/devices/", "action='" + escape(ISSUER_URL.rstrip("/"), quote=True) + "/owner/devices/"),
             status_code=status_code,
             headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
                      "Referrer-Policy": "no-referrer",
