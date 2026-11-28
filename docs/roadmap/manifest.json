@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "9b49d5b42b61c6964c0a9b24dfcb3fba48c78c1731341a0d660cbe80b516daf2",
+    "docs/ROADMAP.md": "a0503ca187a0f97da6fe023e6cfee74201a337ea9ce4506aefea768ba654ba90",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "40dfdba1a71a5bcc7e3364d8e26bd074b4f8f474a7712cd07079e06b95779713",
+    "docs/roadmap/INDEX.md": "c7dbda3379b146f01b19881656d56442a560ed50055172b7e22eaa9c341d701f",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -45,7 +45,7 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "c479796779ef151956f4d47de42c49b02194b2a8c9ab9fba1ae8a44888ac9e21",
+    "docs/stages/M4/INDEX.md": "fce803f7f34e530083b88b309d1d31e48534d7a52bfaff9d42c8478297ff1a61",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
     "docs/stages/M4/tasks/M4.2.md": "7f1e1acfffce3a1393cd0990c38a0a04c93151088a599d2f41c023e938eda2c5",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
@@ -63,7 +63,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "327e9e0653af3727f669ec37d4edf1539360d2e43b1e06ce14d9bb986c99b1c7",
+  "source_sha256": "137c647f264bb6aa47e14f489824aa10a2d2e902c1832dedffb4ddf19544f82f",
   "stages": [
     {
       "docs": [
@@ -189,7 +189,7 @@
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "M4.1 ЛОКАЛЬНАЯ ПЕСОЧНИЦА ГОТОВА, MCP ТРАНСПОРТ ОЖИДАЕТ",
+      "status": "M4.1 ПРИНЯТА НА WINDOWS/VPS, M4.2 ТРАНСПОРТ В ПЛАНЕ",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
         "M4.1",

@@ -13,7 +13,7 @@
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
 | [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | 14 |
-| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.1 ЛОКАЛЬНАЯ ПЕСОЧНИЦА ГОТОВА, MCP ТРАНСПОРТ ОЖИДАЕТ | 2 |
+| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.1 ПРИНЯТА НА WINDOWS/VPS, M4.2 ТРАНСПОРТ В ПЛАНЕ | 2 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M9: Unity MCP](../stages/M9/INDEX.md) | УТВЕРЖДЕНО, ОЖИДАЕТ | 7 |

@@ -26,3 +26,11 @@
 ## Проверки
 
 `python -m unittest tests.test_sandbox_reader -q`: 15 локальных тестов. Полный `unittest discover -s tests`: 125 тестов.
+
+## Физическая приёмка локального ядра
+
+- CI: GitHub Actions 46192675736, все 3 job success. 125 общих / 15 специальных тестов.
+- Windows 11: `read-sandbox/probe_m41.txt` прочитан локально. Scheduled Task агента в состоянии Running; VPN не выключался.
+- VPS: `read-sandbox/probe_m41.txt` прочитан локально от имени gamedev, Nginx и Docker остаются active/healthy.
+- Никакой удалённый endpoint для файлов не включён, OAuth scope и права файловых операций неизменны.
+- После завтрашней перезагрузки Windows M3.14 проверять через родной PowerShell Termalin; политика выполнения локальных .ps1 запрещает прямой запуск файла, и мы её не меняем.

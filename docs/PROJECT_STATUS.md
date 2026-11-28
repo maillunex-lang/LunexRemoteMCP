@@ -18,7 +18,7 @@
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
 | M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
-| M4.1 | Local-only sandbox module implemented | Fixed-root flat text inventory/read, 4KiB response, traversal/symlink/reparse prevention, 15 local tests. No public remote file API or agent dispatch. |
+| M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
 ## Privacy, transport and operations
@@ -98,3 +98,11 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - `tests/test_sandbox_reader.py` adds 15 security tests; local suite has 125 tests. This is intentionally **not connected** to existing device transport, public MCP, OAuth, or live agents. Neither Windows nor VPS production files were read.
 - M3.14 Windows reboot check remains open until the user restarts tomorrow. Added `scripts/check_windows_agent.ps1` for read-only inspection after restart; it does not schedule or perform a reboot.
 - M4 remains INCOMPLETE. The 36-tool Termalin parity table must not claim any new equivalent method until physical authenticated device+owner validation.
+
+## M4.1 physical local sandbox acceptance (2026-11-29)
+
+- GitHub CI [46192675736](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46192675736): 3/3 jobs green; tests: 125 (15 new sandbox-specific).
+- Windows: downloaded exact `3c9d001` sandbox_reader and check_windows_agent script into the user's existing LunexRemoteMCP local folder. Created *only* `read-sandbox/probe_m41.txt` as a harmless sample. Local Python list and UTF-8 read succeeded; the existing scheduled Windows agent remains Running (one instance), VPN running.
+- VPS: installed identical offline sandbox_reader under `/home/gamedev/.local/share/lunex-agent/`, created `read-sandbox/probe_m41.txt` owned by gamedev with restrictive permissions. Local Python list/read succeeded. VPS agent, Nginx, Docker remain active.
+- Windows ExecutionPolicy prevented launching a downloaded `.ps1` file directly. Did **not** disable or bypass this policy; equivalent read-only checks via Termalin PowerShell succeed. Owner's reboot planned for later, not performed.
+- M4.2 is future work: typed authenticated owner-approved sandbox.list/read via agent. Current remote agent still executes only `host.info`, and both devices remain `deny` by default. No user project files were accessed by the sandbox test.
