@@ -121,3 +121,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Clean Android CI 46193911036 green; main server CI 46193911037 all 3 jobs green; 132 local Python tests. APK signed by test key, Android SDK 36 manifest min29/target36.
 - No Android deployment was attempted without owner. Mobile status remains unpaired; existing VPS, Windows and Amnezia untouched.
 - Next checkpoint M3.15: user installs test APK, confirms one-time code in owner portal, launches foreground connection, verifies 3 devices online.
+
+## M3.16 owner reverse-proxy origin hotfix (2026-11-29)
+
+- Owner observed «Источник запроса отклонён» while signing into `https://rikagro.ru/mcplunex/owner/devices`. Root cause in `server.py`: browser Origin was compared to issuer including URL path, and cookies were scoped to internal route instead of public prefix.
+- Fix and public-prefix ASGI integration test: correct browser origin, HttpOnly Secure SameSite=Strict cookie Path, rejected forged origins and CSRF, valid owner login and pairing approval. Suite: 133 tests.
+- Prior to deployment, six private SQLite DBs were backed up with `sqlite3.backup`, each `PRAGMA integrity_check=ok`, under `/root/lunex-backups/owner-origin-cookie-20261128T220134Z` on VPS. No user password or live code needed for the simulated login test.
+- Keep device access policies at default deny, leave Windows/VPS agents, Amnezia, Nginx and games unchanged.

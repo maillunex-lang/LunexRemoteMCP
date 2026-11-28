@@ -23,3 +23,11 @@ This is M3.7 security gate and must precede M4 remote execution.
 ## Live deployment evidence
 
 Commit `82610ad` installed, CI 46190649035 green 3/3 jobs, 95 tests. Gateway healthy; registered Windows and VPS heartbeat preserved, both policies deny; no remote execution or elevated OAuth scopes. Owner dashboard physical mobile acceptance not yet performed.
+
+## M3.16: reverse-proxy Origin / cookie-path regression (2026-11-29)
+
+- Public issuer: `https://rikagro.ru/mcplunex`, but the HTTP browser `Origin` is precisely `https://rikagro.ru` (scheme + authority, no path). Previous comparison with the full issuer caused a 403 even for the owner's legitimate login.
+- Browser cookie Path must be `/mcplunex/owner/devices`, not the upstream internal `/owner/devices`, otherwise the browser cannot send session/CSRF cookies back to the public owner dashboard.
+- Fixed `server.py` to derive `OWNER_ORIGIN` and `OWNER_PREFIX` from the URL parser, preserving the original same-origin and CSRF enforcement. URLs for forms remain absolute under the public prefix.
+- Added `tests/test_owner_public_proxy.py`: real public-prefix ASGI proxy simulation, login, owner-only pending device approval, strict SameSite/Secure/HttpOnly cookie path, CSRF/Origin rejection, exchange and logout. Uses only synthetic ephemeral credentials/devices.
+- All existing owner tests remain in place. No passwords, tokens, agent credentials or user files are logged or committed. Rollback uses the prior Docker image and integrity-checked copies of six state databases.

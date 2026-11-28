@@ -271,9 +271,15 @@ if device_registry:
         return JSONResponse({"ok":bool(ok)},status_code=200 if ok else 409,
                             headers={"Cache-Control":"no-store"})
 
-    OWNER_URL = ISSUER_URL.rstrip("/") + "/owner/devices"
-    OWNER_PREFIX = "/owner/devices"
-    PUBLIC_TLS = ISSUER_URL.startswith("https://")
+    # Browser Origin is scheme://host[:port], never includes the reverse-proxy path.
+    # Cookie Path, in contrast, must include the publicly visible prefix.
+    _owner_issuer = urlparse(ISSUER_URL)
+    if _owner_issuer.scheme not in ("http", "https") or not _owner_issuer.netloc:
+        raise ValueError("Invalid public owner issuer URL")
+    OWNER_ORIGIN = _owner_issuer.scheme + "://" + _owner_issuer.netloc
+    OWNER_PREFIX = _owner_issuer.path.rstrip("/") + "/owner/devices"
+    OWNER_URL = OWNER_ORIGIN + OWNER_PREFIX
+    PUBLIC_TLS = _owner_issuer.scheme == "https"
 
     def owner_device_page(body: str, *, status_code: int = 200) -> HTMLResponse:
         return HTMLResponse(
@@ -300,7 +306,7 @@ if device_registry:
         csrf = owner_csrf(request)
         if csrf is None or form.get("csrf") != csrf:
             return False
-        return request.headers.get("origin", "") == ISSUER_URL.rstrip("/")
+        return request.headers.get("origin", "") == OWNER_ORIGIN
 
     def secret_form(name: str, button: str, fields: str, csrf: str) -> str:
         # Never put the owner's password in the HTML or URL.
@@ -380,7 +386,7 @@ if device_registry:
 
     @mcp.custom_route("/owner/devices/login", methods=["POST"])
     async def owner_device_login(request: Request) -> HTMLResponse:
-        if request.headers.get("origin", "") != ISSUER_URL.rstrip("/"):
+        if request.headers.get("origin", "") != OWNER_ORIGIN:
             return owner_device_page("<p>Источник запроса отклонён.</p>", status_code=403)
         try:
             body = await request.body()

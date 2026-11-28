@@ -705,6 +705,25 @@
         "При отдельном разрешении readonly физический host.info, затем восстановление deny",
         "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO"
       ]
+    },
+    {
+      "id": "M3.16",
+      "stage": "M3",
+      "title": "Исправить Origin и cookie Path для публичного кабинета /mcplunex/owner/devices",
+      "status": "implemented_tested_pending_deploy",
+      "depends_on": [
+        "M3.7"
+      ],
+      "docs": [
+        "docs/OWNER_SECURITY.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Origin проверяется только по scheme://host[:port], а не с /mcplunex",
+        "Session и CSRF cookies scoped к публичному /mcplunex/owner/devices",
+        "Проверка с реальным публичным префиксом: login, CSRF, одобрение pairing, logout; чужие Origins rejected",
+        "133 Python tests проходят; реальная публикация и проверка HTTP должны быть выполнены отдельно"
+      ]
     }
   ]
 }
