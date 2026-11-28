@@ -31,3 +31,5 @@ Commit `82610ad` installed, CI 46190649035 green 3/3 jobs, 95 tests. Gateway hea
 - Fixed `server.py` to derive `OWNER_ORIGIN` and `OWNER_PREFIX` from the URL parser, preserving the original same-origin and CSRF enforcement. URLs for forms remain absolute under the public prefix.
 - Added `tests/test_owner_public_proxy.py`: real public-prefix ASGI proxy simulation, login, owner-only pending device approval, strict SameSite/Secure/HttpOnly cookie path, CSRF/Origin rejection, exchange and logout. Uses only synthetic ephemeral credentials/devices.
 - All existing owner tests remain in place. No passwords, tokens, agent credentials or user files are logged or committed. Rollback uses the prior Docker image and integrity-checked copies of six state databases.
+
+**M3.16 публичная приёмка:** CI 46194559975 успешно (3/3). Gateway Docker обновлён до `12be03c` и healthy. Правильный Origin `https://rikagro.ru` проходит precheck; неправильный пароль возвращает отказ по паролю, не по источнику. Чужой Origin отклоняется. Все политики устройств `deny`, MCP без OAuth возвращает 401. Физический вход владельца пока не выполнялся.

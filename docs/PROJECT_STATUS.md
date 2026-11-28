@@ -128,3 +128,12 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Fix and public-prefix ASGI integration test: correct browser origin, HttpOnly Secure SameSite=Strict cookie Path, rejected forged origins and CSRF, valid owner login and pairing approval. Suite: 133 tests.
 - Prior to deployment, six private SQLite DBs were backed up with `sqlite3.backup`, each `PRAGMA integrity_check=ok`, under `/root/lunex-backups/owner-origin-cookie-20261128T220134Z` on VPS. No user password or live code needed for the simulated login test.
 - Keep device access policies at default deny, leave Windows/VPS agents, Amnezia, Nginx and games unchanged.
+
+## M3.16 public owner portal hotfix deployed (2026-11-29)
+
+- GitHub Actions [46194559975](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46194559975): 3/3 green.
+- Deploy repository at /opt/lunex-remote-m2-check updated to commit `12be03c`; Docker gateway healthy. No Nginx or game service changes.
+- Public HTTPS: GET owner 200; form action contains /mcplunex/owner/devices/login. POST with correct Origin and deliberately invalid password reaches **password denial**, not Origin denial; foreign Origin still rejected 403. No real owner password entered or stored in diagnostics.
+- New realistic ASGI test confirms valid owner password, cookie Path /mcplunex/owner/devices, Secure/HttpOnly/SameSite, CSRF, successful pairing approval and logout using test credentials only. Physical owner browser login still requires user confirmation.
+- MCP without OAuth 401; unauthenticated agent work 401. Windows/VPS remain online under deny, security audit hash chain valid, Nginx and VPS agent active.
+- Six state DB backup copies: /root/lunex-backups/owner-origin-cookie-20261128T220134Z (integrity check OK).

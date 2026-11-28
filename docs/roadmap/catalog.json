@@ -710,7 +710,7 @@
       "id": "M3.16",
       "stage": "M3",
       "title": "Исправить Origin и cookie Path для публичного кабинета /mcplunex/owner/devices",
-      "status": "implemented_tested_pending_deploy",
+      "status": "accepted_gateway_public_origin_tested",
       "depends_on": [
         "M3.7"
       ],
@@ -722,7 +722,11 @@
         "Origin проверяется только по scheme://host[:port], а не с /mcplunex",
         "Session и CSRF cookies scoped к публичному /mcplunex/owner/devices",
         "Проверка с реальным публичным префиксом: login, CSRF, одобрение pairing, logout; чужие Origins rejected",
-        "133 Python tests проходят; реальная публикация и проверка HTTP должны быть выполнены отдельно"
+        "133 Python tests проходят; реальная публикация и проверка HTTP должны быть выполнены отдельно",
+        "GitHub Actions 46194559975: 3/3 success",
+        "Шесть SQLite резервных копий integrity_check=ok",
+        "Docker gateway 12be03c healthy; публичный правильный Origin проходит проверку и отклоняется неверный пароль, чужой Origin блокируется",
+        "Оба агента online, deny, аудит OK, unauthenticated MCP 401"
       ]
     }
   ]
