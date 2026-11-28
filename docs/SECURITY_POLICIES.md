@@ -25,3 +25,7 @@
 - Unit tests cover wrong device ID, blocked actions, readonly vs full, exact allowlist, policy persistence, approval expiry, device/action binding, concurrent single-use, revoked policies, denied approval and tamper detection.
 - HTTP integration tests exercise pairing, owner approval, heartbeat, revocation and read-only inventory. OAuth/static smoke tests check tool-list parity and mandatory 401 without auth.
 - Only publish and restart the isolated `lunex-remote-m2-check` MCP Docker container after tests and secure database backup. Verify both registered host heartbeats remain fresh afterward.
+
+## Deployment evidence
+
+GitHub Actions run 46189533596: green across all three jobs. Live Docker version `845d076` confirmed healthy; Windows/VPS heartbeat preserved; read-only inventory shows two active devices, both denied remote operations by default. MCP read-only tool discovery inside Docker confirms seven tools; ChatGPT plugin discovery may remain cached until refreshed and has **not** yet proved the new tool call.

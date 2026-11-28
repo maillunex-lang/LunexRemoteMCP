@@ -32,6 +32,14 @@
 - All priorities and dependencies are indexed by `docs/roadmap/catalog.json` and generated `docs/roadmap/INDEX.md`.
 - For each accepted package, executor must update this status, catalog, main roadmap, regenerated indexes, relevant tests and commit them together.
 
+## M3.4 deployment acceptance (2026-11-29)
+
+- Implementation commit: `845d076`; [CI run 46189533596](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46189533596) **3/3 success**, 74 Python tests. `docs/roadmap` validation: 19 stages, 27 tasks, 0 warnings.
+- Private, integrity-checked backup copies of both OAuth and device SQLite databases made before rollout. Gateway updated in isolated Docker runtime `/opt/lunex-remote-m2-check`, version `845d076`, health **healthy**.
+- After deploy: `connected_devices` returns LUNEX-Windows and Lunex-VPS both **online** with effective policy **deny**; owner devices page HTTPS 200, unauthorized MCP request 401, Nginx and old diagnostic MCP active, no fresh application errors in the sampled window.
+- The connected ChatGPT plugin discovery still lists the earlier **six** tools. The seventh `connected_devices` was verified in the Docker runtime but **not yet exercised through the ChatGPT client**; reconnect/refresh may be required.
+- Windows and VPS agents remain unchanged and only send heartbeat. No file write or shell execution is possible from this release. Reboot verification remains open.
+
 ## Next mandatory gates
 
 1. Verify the security kernel and readonly device inventory in local tests, Docker and actual OAuth MCP; keep passwords/credentials out of logs.
