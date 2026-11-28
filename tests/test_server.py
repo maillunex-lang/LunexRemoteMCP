@@ -11,7 +11,21 @@ import server
 class ServerTests(unittest.TestCase):
     def test_registered_tools(self):
         names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
-        self.assertEqual(names, ["ping", "vps_info", "list_files"])
+        self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "ping", "vps_info", "list_files"])
+
+    def test_roadmap_read_only_tools(self):
+        summary = server.roadmap_overview()
+        self.assertGreaterEqual(summary.get("stage_count", 0), 18)
+        self.assertGreaterEqual(summary.get("task_count", 0), 14)
+        self.assertTrue(summary["read_only"])
+        preview = server.roadmap_organize_preview()
+        self.assertEqual(preview.get("changes"), [])
+        self.assertTrue(preview["read_only"])
+        response = server.roadmap_task_context("M17.3", 1000, True)
+        self.assertEqual(response.get("task_id"), "M17.3")
+        self.assertTrue(all("text" not in item for item in response["documents"]))
+        denied = server.roadmap_task_context("../etc")
+        self.assertIn("error", denied)
 
     def test_ping(self):
         self.assertTrue(server.ping()["ok"])

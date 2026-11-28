@@ -64,6 +64,22 @@ Expected: service healthy, public health endpoint on loopback HTTP 200, unauthen
 - Five failed password checks per consent ticket; authorization codes expire after five minutes. Credentials are excluded from Git and Docker build context.
 - Full desktop and command access will require additional device permissions, explicit approvals and audit logging in later stages.
 
+## Roadmap Intelligence Engine (M17, offline)
+
+The repository includes a deterministic, project-local hierarchical roadmap generator. It links master roadmap -> stages -> tasks -> references, provides a minimal AI context router, validates dependencies and links, and never invokes an external LLM.
+
+```bash
+python3 scripts/roadmap.py --root . plan              # dry-run, no changes
+python3 scripts/roadmap.py --root . organize --apply  # explicit managed writes
+python3 scripts/roadmap.py --root . validate          # drift and broken links
+python3 scripts/roadmap.py --root . context --task M17.3 --paths-only
+python3 scripts/roadmap.py --root . context --task M17.3 --budget 6000
+```
+
+The public read-only MCP tools `roadmap_overview`, `roadmap_organize_preview` and `roadmap_task_context` expose the packaged project index. **They never write to the VPS or a Windows host.** Actual remote write access will be implemented only with scoped, authenticated agents and approval/audit protections in M3/M4.
+
+The generator supports existing docs/ROADMAP.md or root ROADMAP.md, stages M17, WP-25, AL-02 and related task IDs. A user-editable docs/roadmap/catalog.json owns task dependencies and source references; an optional tasks.json can be imported for projects without a catalog. Unmanaged files are never overwritten. More: [docs/ROADMAP_ENGINE.md](docs/ROADMAP_ENGINE.md) and [docs/roadmap/INDEX.md](docs/roadmap/INDEX.md).
+
 ## Updating
 
 ```bash

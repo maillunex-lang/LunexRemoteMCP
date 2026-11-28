@@ -17,21 +17,22 @@
 |---:|---|---|---|---|
 | 0 | **M0: диагностический MCP** | P0 | **ЗАВЕРШЕНО** | HTTPS, auth, ping/vps_info/list_files в закрытой папке; 401 без токена и отрицательные тесты |
 | 0 | **M1: автономное развёртывание** | P0 | **ЗАВЕРШЕНО (Ubuntu)** | Публичный GitHub, Docker, установщик одной командой, CI на чистом Ubuntu; Debian и публичный ACME на другом VPS ещё не проверены |
-| 1 | **M2: ChatGPT OAuth** | P0 | **ЧАСТИЧНО** | OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; **не завершено**, пока личный ChatGPT не вызовет ping с подтверждением владельца |
-| 2 | **M3: защищённые агенты + permissions** | P0 | ОЖИДАЕТ | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
-| 3 | **M4: команды, файлы и фоновые задания** | P0 | ОЖИДАЕТ | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
-| 4 | **M6: большие файлы и сборки** | P1 | ОЖИДАЕТ | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
-| 5 | **M7: backup/update/restore** | P1 | ОЖИДАЕТ | **backup_create/list/job_create**, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. **Минимальный rollback и backup-gate должны появиться уже в M3/M4** перед рискованными записями |
-| 6 | **M9: Unity MCP** | P1 | УТВЕРЖДЕНО, ОЖИДАЕТ | CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018 |
-| 7 | **M5: удалённый рабочий стол** | P1 | ОЖИДАЕТ | **desktop_list/open/screenshot/click/move/type/key/scroll/wait**, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture |
-| 8 | **M10: мониторинг и безопасность хостов** | P1 | ОЖИДАЕТ | **server_metrics, alerts_list, updates_list**; CPU/GPU/temp/battery/disk/network/SMART, процессы, сервисы, контейнеры, CVE/TLS, PSI, уведомления, 1–90 дней истории |
-| 9 | **M11: базы данных и внутренние сайты** | P1 | ОЖИДАЕТ | **data_query/tables/schema** PostgreSQL/MySQL/MariaDB/SQLite/Redis/MongoDB; **web_link_create/list/update/delete** с частным HTTP proxy, защитой SSRF и отзывом ссылок |
-| 10 | **M12: системное администрирование и DevOps** | P2 | ОЖИДАЕТ | ОС/сервисы, пакеты, PowerShell/Bash, Git/gh/CI, Nginx/TLS/DNS, Docker/K8s, безопасные миграции, архивы, локализация и инструменты разработки из backlog |
-| 11 | **M13: координация ИИ-исполнителей** | P2 | ОЖИДАЕТ | Project Manager/Memory, Roadmap Manager, handoff, director/executor/auditor, очереди, checkpoints, Task Recovery, locks, аудит и безопасное автопродолжение |
-| 12 | **M14: управление игровыми серверами** | P2 | ОЖИДАЕТ | Миры, GM, серверные логи, аккаунты, тестовые боты, патчи, ресурсы, нагрузочные тесты, совместимость и контролируемые миграции БД |
-| 13 | **M15: desktop/web-клиент Termalin parity** | P2/P3 | ОЖИДАЕТ | Live terminal, persistent SSH, session recording/replay, watch grid, port forwarding/SOCKS, SFTP/FTP/S3 dual-pane, snippets, terminal history, key agent, импорт хостов, Web UI, 2FA/passkeys, командная работа |
-| 14 | **M8: выпуск и полная приёмка v1.0** | P0-gate | ОЖИДАЕТ | **36/36** прямых сценариев из матрицы проверены на настоящих Windows/Linux, Unity и GUI проверены, живой ChatGPT MCP, чистая установка и восстановление на другом VPS, security audit, backup/rollback, CI зелёный, релиз закреплён по версии |
-| 15 | **M16: необязательные расширения** | P3 | ОЖИДАЕТ | Доп. ОС (macOS/FreeBSD/ARM/OpenWrt), плагин SDK/marketplace, local AI bridge, build farm, оптимизаторы и остальные перспективные пункты backlog; не блокируют v1.0, если не влияют на безопасность |
+| 1 | **M17: Roadmap Intelligence Engine** | **P0, первый приоритет** | **РЕАЛИЗУЕТСЯ** | Автоматическая иерархия этап→задача→источники, выборочный контекст и экономия токенов, каталог, проверки зависимостей, CLI и read-only MCP. [Спецификация](ROADMAP_ENGINE.md) |
+| 2 | **M2: ChatGPT OAuth** | P0 | **ЧАСТИЧНО** | OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; **не завершено**, пока личный ChatGPT не вызовет ping с подтверждением владельца |
+| 3 | **M3: защищённые агенты + permissions** | P0 | ОЖИДАЕТ | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
+| 4 | **M4: команды, файлы и фоновые задания** | P0 | ОЖИДАЕТ | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
+| 5 | **M6: большие файлы и сборки** | P1 | ОЖИДАЕТ | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
+| 6 | **M7: backup/update/restore** | P1 | ОЖИДАЕТ | **backup_create/list/job_create**, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. **Минимальный rollback и backup-gate должны появиться уже в M3/M4** перед рискованными записями |
+| 7 | **M9: Unity MCP** | P1 | УТВЕРЖДЕНО, ОЖИДАЕТ | CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018 |
+| 8 | **M5: удалённый рабочий стол** | P1 | ОЖИДАЕТ | **desktop_list/open/screenshot/click/move/type/key/scroll/wait**, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture |
+| 9 | **M10: мониторинг и безопасность хостов** | P1 | ОЖИДАЕТ | **server_metrics, alerts_list, updates_list**; CPU/GPU/temp/battery/disk/network/SMART, процессы, сервисы, контейнеры, CVE/TLS, PSI, уведомления, 1–90 дней истории |
+| 10 | **M11: базы данных и внутренние сайты** | P1 | ОЖИДАЕТ | **data_query/tables/schema** PostgreSQL/MySQL/MariaDB/SQLite/Redis/MongoDB; **web_link_create/list/update/delete** с частным HTTP proxy, защитой SSRF и отзывом ссылок |
+| 11 | **M12: системное администрирование и DevOps** | P2 | ОЖИДАЕТ | ОС/сервисы, пакеты, PowerShell/Bash, Git/gh/CI, Nginx/TLS/DNS, Docker/K8s, безопасные миграции, архивы, локализация и инструменты разработки из backlog |
+| 12 | **M13: координация ИИ-исполнителей** | P2 | ОЖИДАЕТ | Project Manager/Memory, Roadmap Manager, handoff, director/executor/auditor, очереди, checkpoints, Task Recovery, locks, аудит и безопасное автопродолжение |
+| 13 | **M14: управление игровыми серверами** | P2 | ОЖИДАЕТ | Миры, GM, серверные логи, аккаунты, тестовые боты, патчи, ресурсы, нагрузочные тесты, совместимость и контролируемые миграции БД |
+| 14 | **M15: desktop/web-клиент Termalin parity** | P2/P3 | ОЖИДАЕТ | Live terminal, persistent SSH, session recording/replay, watch grid, port forwarding/SOCKS, SFTP/FTP/S3 dual-pane, snippets, terminal history, key agent, импорт хостов, Web UI, 2FA/passkeys, командная работа |
+| 15 | **M8: выпуск и полная приёмка v1.0** | P0-gate | ОЖИДАЕТ | **36/36** прямых сценариев из матрицы проверены на настоящих Windows/Linux, Unity и GUI проверены, живой ChatGPT MCP, чистая установка и восстановление на другом VPS, security audit, backup/rollback, CI зелёный, релиз закреплён по версии |
+| 16 | **M16: необязательные расширения** | P3 | ОЖИДАЕТ | Доп. ОС (macOS/FreeBSD/ARM/OpenWrt), плагин SDK/marketplace, local AI bridge, build farm, оптимизаторы и остальные перспективные пункты backlog; не блокируют v1.0, если не влияют на безопасность |
 
 **Порядок важнее номера этапа:** номера M0–M9 сохранены для совместимости с предыдущей историей проекта, а последовательность указана в колонке «Очередь». Дополнительные пункты могут выполняться внутри других этапов по зависимости; общую архитектуру, разрешения и аудит нельзя отложить.
 
@@ -64,3 +65,32 @@
 - Каталог владельца `Termalin_Complete_Functionality_Catalog.md` (2026-11-29), все его 18 разделов и оговорки.
 - https://termal.in/docs/mcp-tools/ (локальный и hosted MCP могут различаться по количеству и версии).
 - https://termal.in/features/, https://termal.in/docs/ и https://termal.in/changelog/.
+
+<!-- LUNEX_ROADMAP_NAV_START -->
+## Навигатор по этапам (Lunex Roadmap Engine)
+
+Читайте только нужный этап и задачу. [Правила для ИИ](roadmap/AGENT_ROUTER.md).
+
+| Этап | Статус | Документация |
+|---|---|---|
+| M0 | ЗАВЕРШЕНО | [Документы M0](stages/M0/INDEX.md) |
+| M1 | ЗАВЕРШЕНО (Ubuntu) | [Документы M1](stages/M1/INDEX.md) |
+| M17 | РЕАЛИЗУЕТСЯ | [Документы M17](stages/M17/INDEX.md) |
+| M2 | ЧАСТИЧНО | [Документы M2](stages/M2/INDEX.md) |
+| M3 | ОЖИДАЕТ | [Документы M3](stages/M3/INDEX.md) |
+| M4 | ОЖИДАЕТ | [Документы M4](stages/M4/INDEX.md) |
+| M6 | ОЖИДАЕТ | [Документы M6](stages/M6/INDEX.md) |
+| M7 | ОЖИДАЕТ | [Документы M7](stages/M7/INDEX.md) |
+| M9 | УТВЕРЖДЕНО, ОЖИДАЕТ | [Документы M9](stages/M9/INDEX.md) |
+| M5 | ОЖИДАЕТ | [Документы M5](stages/M5/INDEX.md) |
+| M10 | ОЖИДАЕТ | [Документы M10](stages/M10/INDEX.md) |
+| M11 | ОЖИДАЕТ | [Документы M11](stages/M11/INDEX.md) |
+| M12 | ОЖИДАЕТ | [Документы M12](stages/M12/INDEX.md) |
+| M13 | ОЖИДАЕТ | [Документы M13](stages/M13/INDEX.md) |
+| M14 | ОЖИДАЕТ | [Документы M14](stages/M14/INDEX.md) |
+| M15 | ОЖИДАЕТ | [Документы M15](stages/M15/INDEX.md) |
+| M8 | ОЖИДАЕТ | [Документы M8](stages/M8/INDEX.md) |
+| M16 | ОЖИДАЕТ | [Документы M16](stages/M16/INDEX.md) |
+
+Остальной текст дорожной карты сохраняется без изменений.
+<!-- LUNEX_ROADMAP_NAV_END -->

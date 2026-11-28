@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "stage_docs": {
+    "M0": [
+      "docs/OPERATIONS.md"
+    ],
+    "M1": [
+      "docs/OPERATIONS.md"
+    ],
+    "M2": [
+      "docs/DOMAIN_AND_OAUTH.md"
+    ],
+    "M3": [
+      "docs/TERMALIN_PARITY.md"
+    ],
+    "M4": [
+      "docs/TERMALIN_PARITY.md"
+    ],
+    "M6": [
+      "docs/FEATURE_BACKLOG.md"
+    ],
+    "M7": [
+      "docs/DOMAIN_AND_OAUTH.md"
+    ],
+    "M9": [
+      "docs/UNITY_INTEGRATION.md"
+    ],
+    "M10": [
+      "docs/FEATURE_BACKLOG.md"
+    ],
+    "M11": [
+      "docs/TERMALIN_PARITY.md"
+    ],
+    "M12": [
+      "docs/FEATURE_BACKLOG.md"
+    ],
+    "M13": [
+      "docs/FEATURE_BACKLOG.md"
+    ],
+    "M17": [
+      "docs/ROADMAP_ENGINE.md"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "M17.1",
+      "stage": "M17",
+      "title": "Аудит существующей дорожной карты и каталогизация источников",
+      "status": "implemented",
+      "depends_on": [],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Распознаёт этапы и задачи без чтения секретов"
+      ]
+    },
+    {
+      "id": "M17.2",
+      "stage": "M17",
+      "title": "Генератор этапов, задач, относительных ссылок и manifest",
+      "status": "implemented",
+      "depends_on": [
+        "M17.1"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Применяется только по --apply; повторный запуск идемпотентен"
+      ]
+    },
+    {
+      "id": "M17.3",
+      "stage": "M17",
+      "title": "Context Router: минимальные документы и бюджет токенов",
+      "status": "implemented",
+      "depends_on": [
+        "M17.2"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Не загружает несвязанные файлы; бюджет ограничен"
+      ]
+    },
+    {
+      "id": "M17.4",
+      "stage": "M17",
+      "title": "Валидация зависимостей, ссылок и защита документации",
+      "status": "implemented",
+      "depends_on": [
+        "M17.2"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Циклы, неизвестные задачи и unsafe-path отклоняются"
+      ]
+    },
+    {
+      "id": "M17.5",
+      "stage": "M17",
+      "title": "MCP-инструменты просмотра и контекстного маршрутизатора",
+      "status": "implemented",
+      "depends_on": [
+        "M17.3"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Сервер предоставляет readonly overview/preview/context; запись не экспонируется"
+      ]
+    },
+    {
+      "id": "M17.6",
+      "stage": "M17",
+      "title": "Автотесты, CI и фактическая генерация иерархии Lunex Remote",
+      "status": "awaiting_ci",
+      "depends_on": [
+        "M17.5"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "acceptance": [
+        "Unit/CI green и validate без дрейфа"
+      ]
+    },
+    {
+      "id": "M17.7",
+      "stage": "M17",
+      "title": "Подключение личного ChatGPT и контрольная проверка",
+      "status": "awaiting_user",
+      "depends_on": [
+        "M17.6"
+      ],
+      "docs": [
+        "docs/DOMAIN_AND_OAUTH.md"
+      ],
+      "acceptance": [
+        "Вызов инструмента из ChatGPT по OAuth; пользователь подтвердил"
+      ]
+    },
+    {
+      "id": "M9.1",
+      "stage": "M9",
+      "title": "Аудит upstream CoplayDev Unity MCP",
+      "status": "planned",
+      "depends_on": [],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.2",
+      "stage": "M9",
+      "title": "Подключение локального Unity MCP через Windows-агент",
+      "status": "planned",
+      "depends_on": [
+        "M9.1"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.3",
+      "stage": "M9",
+      "title": "Поиск редакторов и выбор Unity-проекта",
+      "status": "planned",
+      "depends_on": [
+        "M9.2"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.4",
+      "stage": "M9",
+      "title": "Работа со сценами, GameObjects, ассетами и C#",
+      "status": "planned",
+      "depends_on": [
+        "M9.3"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.5",
+      "stage": "M9",
+      "title": "Тестирование, профилирование и APK-сборки",
+      "status": "planned",
+      "depends_on": [
+        "M9.4"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.6",
+      "stage": "M9",
+      "title": "Unity Lock и синхронизация исполнителей",
+      "status": "planned",
+      "depends_on": [
+        "M9.5"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    },
+    {
+      "id": "M9.7",
+      "stage": "M9",
+      "title": "Проверка работы из ChatGPT на телефоне",
+      "status": "planned",
+      "depends_on": [
+        "M9.6"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ]
+    }
+  ]
+}

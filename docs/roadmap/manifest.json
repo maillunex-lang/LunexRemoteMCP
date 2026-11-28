@@ -1,0 +1,507 @@
+{
+  "managed_sha256": {
+    "docs/ROADMAP.md": "52b10aa7a6be3a2f3caa2668fd1d668f0cc787bf9f58dc346a62c28cbb5a2729",
+    "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
+    "docs/roadmap/INDEX.md": "b7f7fd713b4130e4e30755e0af14170d6050f265ac2d22a323c5779af183b64f",
+    "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
+    "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
+    "docs/stages/M10/INDEX.md": "30dace0c8cf71cf4ec946b4bc1a34571a54816a0c7355cf95532bd10b818ee59",
+    "docs/stages/M11/INDEX.md": "81fbca3edfb1db42d20d7dcdcdae23577c4ff308de7305435dd904764b057a66",
+    "docs/stages/M12/INDEX.md": "1e3c930d2a19924e4cc259135e01fd1892841fb289f83f3743bea377eb637ea8",
+    "docs/stages/M13/INDEX.md": "c53bea1f1d087525c3c74926e55edb0a01ab5d47ae7b509b4d7619d3365cf085",
+    "docs/stages/M14/INDEX.md": "3db3735185b7ce6da1f8263229379d2dfe8e00f9beec0e1841bb35779579b4bb",
+    "docs/stages/M15/INDEX.md": "c6a4f4fd1b611e4966ec80f8668f86b67fb93ed412aafc07ed2d2df14715dc1b",
+    "docs/stages/M16/INDEX.md": "905cd90ae67f8ed004506214a289481926e82c5998509c24af44486877c8955a",
+    "docs/stages/M17/INDEX.md": "26151ade4179d2cb5c7292c37b48b1232e5cb6d9bb4499d0dcb4fe6f4fa57ff1",
+    "docs/stages/M17/tasks/M17.1.md": "9b42c91f0203237d3b96d9453062d12db79337e7d3662549f3f130f32342b631",
+    "docs/stages/M17/tasks/M17.2.md": "f1206e149ca3a963ac06a1f52114442303bb866f7f3f5249bb26c4453a4a763d",
+    "docs/stages/M17/tasks/M17.3.md": "4d0bbe9d2f152c617c625fd28cc479771e5be60cf38f1577704117007454cd45",
+    "docs/stages/M17/tasks/M17.4.md": "7d400424d10a0e422fa967675d22c8246dd2969afe6bdb92894107d1b1c30cf6",
+    "docs/stages/M17/tasks/M17.5.md": "f8cdd3002126f24d8a6bee25e657ad2d95749487895c113ea96b2faacbdd38c4",
+    "docs/stages/M17/tasks/M17.6.md": "688b409533da69f95e6f19241e4887fb5cd0759c7b159a1cd7630e4c402b9484",
+    "docs/stages/M17/tasks/M17.7.md": "87cdb7ee5b86dfbe2033b78151f947941946b481f38d0560a55001935fd3704b",
+    "docs/stages/M2/INDEX.md": "42563ac5d64f173685e1f01cc9921f2723b8c8fd89f9031f82adc792951cbf9c",
+    "docs/stages/M3/INDEX.md": "36ea7f4dfd63548b43a611bd7aa710f484d47274ff93cdd75d91a75cfe0fca94",
+    "docs/stages/M4/INDEX.md": "e800bbe39697509523cb88e580193084973fd9e7b78f7068b42b4c6110af54cd",
+    "docs/stages/M5/INDEX.md": "de54446e0ea7b4fe1746573a910f92e8b8336f42368b6f99899139da7a5e047f",
+    "docs/stages/M6/INDEX.md": "606fb68a1ca27c07becd7cfe266a0fc0fae488e89f1becc58299440181183f3f",
+    "docs/stages/M7/INDEX.md": "8ff0cab976823a74bf5fc46d382174bd6cf30c5a16c4ba31d84bf78cd5086ca0",
+    "docs/stages/M8/INDEX.md": "a459e598f652d1150d6889eaa641ead0c5f2878b015c745b71f97d42b1b052d1",
+    "docs/stages/M9/INDEX.md": "282062651df7bf30b6eea2676abc18bf82ca6d2ff317fbeea5f0abf56cee8bbc",
+    "docs/stages/M9/tasks/M9.1.md": "2770101f2f64bb3c2482f86f3b469ebe083470c582fa6bcfc2444f8f3a4196e8",
+    "docs/stages/M9/tasks/M9.2.md": "58ccde533f10eb54ce01283162f69476fd17de0fba81e0b2f8513f724338d067",
+    "docs/stages/M9/tasks/M9.3.md": "e6491e40f69d424a00b436382d5dc88b398165da1cda243f45f9520e95a29149",
+    "docs/stages/M9/tasks/M9.4.md": "fb7e59a431d17c2048d061cdc1b2f280ca987c709a607762b05de4cfb61ed74f",
+    "docs/stages/M9/tasks/M9.5.md": "2ac729204b15b3f868ccc628a73396a39343202bd96fea537d61337e2c63f86a",
+    "docs/stages/M9/tasks/M9.6.md": "fb8013b95d985eb014864250e4d5bbb1ad8cd1b5e365ed871c60e799360a00e8",
+    "docs/stages/M9/tasks/M9.7.md": "caf7f2b62bd50d79db8bb128f2b10ce3b9af0c6b130ee6f4c54aa789523396e7"
+  },
+  "master_path": "docs/ROADMAP.md",
+  "schema_version": 1,
+  "source_sha256": "a62a93c544f75f0bcbed5dead03574f8de0a364c40a59ddac89aadb7ecfc8217",
+  "stages": [
+    {
+      "docs": [
+        "docs/OPERATIONS.md"
+      ],
+      "id": "M0",
+      "order": 0,
+      "path": "docs/stages/M0/INDEX.md",
+      "priority": "P0",
+      "status": "ЗАВЕРШЕНО",
+      "summary": "HTTPS, auth, ping/vps_info/list_files в закрытой папке; 401 без токена и отрицательные тесты",
+      "tasks": [],
+      "title": "M0: диагностический MCP"
+    },
+    {
+      "docs": [
+        "docs/OPERATIONS.md"
+      ],
+      "id": "M1",
+      "order": 0,
+      "path": "docs/stages/M1/INDEX.md",
+      "priority": "P0",
+      "status": "ЗАВЕРШЕНО (Ubuntu)",
+      "summary": "Публичный GitHub, Docker, установщик одной командой, CI на чистом Ubuntu; Debian и публичный ACME на другом VPS ещё не проверены",
+      "tasks": [],
+      "title": "M1: автономное развёртывание"
+    },
+    {
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17",
+      "order": 1,
+      "path": "docs/stages/M17/INDEX.md",
+      "priority": "P0, первый приоритет",
+      "status": "РЕАЛИЗУЕТСЯ",
+      "summary": "Автоматическая иерархия этап→задача→источники, выборочный контекст и экономия токенов, каталог, проверки зависимостей, CLI и read-only MCP. [Спецификация](ROADMAP_ENGINE.md)",
+      "tasks": [
+        "M17.1",
+        "M17.2",
+        "M17.3",
+        "M17.4",
+        "M17.5",
+        "M17.6",
+        "M17.7"
+      ],
+      "title": "M17: Roadmap Intelligence Engine"
+    },
+    {
+      "docs": [
+        "docs/DOMAIN_AND_OAUTH.md"
+      ],
+      "id": "M2",
+      "order": 2,
+      "path": "docs/stages/M2/INDEX.md",
+      "priority": "P0",
+      "status": "ЧАСТИЧНО",
+      "summary": "OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; не завершено, пока личный ChatGPT не вызовет ping с подтверждением владельца",
+      "tasks": [],
+      "title": "M2: ChatGPT OAuth"
+    },
+    {
+      "docs": [
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M3",
+      "order": 3,
+      "path": "docs/stages/M3/INDEX.md",
+      "priority": "P0",
+      "status": "ОЖИДАЕТ",
+      "summary": "Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск",
+      "tasks": [],
+      "title": "M3: защищённые агенты + permissions"
+    },
+    {
+      "docs": [
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M4",
+      "order": 4,
+      "path": "docs/stages/M4/INDEX.md",
+      "priority": "P0",
+      "status": "ОЖИДАЕТ",
+      "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
+      "tasks": [],
+      "title": "M4: команды, файлы и фоновые задания"
+    },
+    {
+      "docs": [
+        "docs/FEATURE_BACKLOG.md"
+      ],
+      "id": "M6",
+      "order": 5,
+      "path": "docs/stages/M6/INDEX.md",
+      "priority": "P1",
+      "status": "ОЖИДАЕТ",
+      "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
+      "tasks": [],
+      "title": "M6: большие файлы и сборки"
+    },
+    {
+      "docs": [
+        "docs/DOMAIN_AND_OAUTH.md"
+      ],
+      "id": "M7",
+      "order": 6,
+      "path": "docs/stages/M7/INDEX.md",
+      "priority": "P1",
+      "status": "ОЖИДАЕТ",
+      "summary": "backup_create/list/job_create, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. Минимальный rollback и backup-gate должны появиться уже в M3/M4 перед рискованными записями",
+      "tasks": [],
+      "title": "M7: backup/update/restore"
+    },
+    {
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9",
+      "order": 7,
+      "path": "docs/stages/M9/INDEX.md",
+      "priority": "P1",
+      "status": "УТВЕРЖДЕНО, ОЖИДАЕТ",
+      "summary": "CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018",
+      "tasks": [
+        "M9.1",
+        "M9.2",
+        "M9.3",
+        "M9.4",
+        "M9.5",
+        "M9.6",
+        "M9.7"
+      ],
+      "title": "M9: Unity MCP"
+    },
+    {
+      "docs": [],
+      "id": "M5",
+      "order": 8,
+      "path": "docs/stages/M5/INDEX.md",
+      "priority": "P1",
+      "status": "ОЖИДАЕТ",
+      "summary": "desktop_list/open/screenshot/click/move/type/key/scroll/wait, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture",
+      "tasks": [],
+      "title": "M5: удалённый рабочий стол"
+    },
+    {
+      "docs": [
+        "docs/FEATURE_BACKLOG.md"
+      ],
+      "id": "M10",
+      "order": 9,
+      "path": "docs/stages/M10/INDEX.md",
+      "priority": "P1",
+      "status": "ОЖИДАЕТ",
+      "summary": "server_metrics, alerts_list, updates_list; CPU/GPU/temp/battery/disk/network/SMART, процессы, сервисы, контейнеры, CVE/TLS, PSI, уведомления, 1–90 дней истории",
+      "tasks": [],
+      "title": "M10: мониторинг и безопасность хостов"
+    },
+    {
+      "docs": [
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M11",
+      "order": 10,
+      "path": "docs/stages/M11/INDEX.md",
+      "priority": "P1",
+      "status": "ОЖИДАЕТ",
+      "summary": "data_query/tables/schema PostgreSQL/MySQL/MariaDB/SQLite/Redis/MongoDB; web_link_create/list/update/delete с частным HTTP proxy, защитой SSRF и отзывом ссылок",
+      "tasks": [],
+      "title": "M11: базы данных и внутренние сайты"
+    },
+    {
+      "docs": [
+        "docs/FEATURE_BACKLOG.md"
+      ],
+      "id": "M12",
+      "order": 11,
+      "path": "docs/stages/M12/INDEX.md",
+      "priority": "P2",
+      "status": "ОЖИДАЕТ",
+      "summary": "ОС/сервисы, пакеты, PowerShell/Bash, Git/gh/CI, Nginx/TLS/DNS, Docker/K8s, безопасные миграции, архивы, локализация и инструменты разработки из backlog",
+      "tasks": [],
+      "title": "M12: системное администрирование и DevOps"
+    },
+    {
+      "docs": [
+        "docs/FEATURE_BACKLOG.md"
+      ],
+      "id": "M13",
+      "order": 12,
+      "path": "docs/stages/M13/INDEX.md",
+      "priority": "P2",
+      "status": "ОЖИДАЕТ",
+      "summary": "Project Manager/Memory, Roadmap Manager, handoff, director/executor/auditor, очереди, checkpoints, Task Recovery, locks, аудит и безопасное автопродолжение",
+      "tasks": [],
+      "title": "M13: координация ИИ-исполнителей"
+    },
+    {
+      "docs": [],
+      "id": "M14",
+      "order": 13,
+      "path": "docs/stages/M14/INDEX.md",
+      "priority": "P2",
+      "status": "ОЖИДАЕТ",
+      "summary": "Миры, GM, серверные логи, аккаунты, тестовые боты, патчи, ресурсы, нагрузочные тесты, совместимость и контролируемые миграции БД",
+      "tasks": [],
+      "title": "M14: управление игровыми серверами"
+    },
+    {
+      "docs": [],
+      "id": "M15",
+      "order": 14,
+      "path": "docs/stages/M15/INDEX.md",
+      "priority": "P2/P3",
+      "status": "ОЖИДАЕТ",
+      "summary": "Live terminal, persistent SSH, session recording/replay, watch grid, port forwarding/SOCKS, SFTP/FTP/S3 dual-pane, snippets, terminal history, key agent, импорт хостов, Web UI, 2FA/passkeys, командная работа",
+      "tasks": [],
+      "title": "M15: desktop/web-клиент Termalin parity"
+    },
+    {
+      "docs": [],
+      "id": "M8",
+      "order": 15,
+      "path": "docs/stages/M8/INDEX.md",
+      "priority": "P0-gate",
+      "status": "ОЖИДАЕТ",
+      "summary": "36/36 прямых сценариев из матрицы проверены на настоящих Windows/Linux, Unity и GUI проверены, живой ChatGPT MCP, чистая установка и восстановление на другом VPS, security audit, backup/rollback, CI зелёный, релиз закреплён по версии",
+      "tasks": [],
+      "title": "M8: выпуск и полная приёмка v1.0"
+    },
+    {
+      "docs": [],
+      "id": "M16",
+      "order": 16,
+      "path": "docs/stages/M16/INDEX.md",
+      "priority": "P3",
+      "status": "ОЖИДАЕТ",
+      "summary": "Доп. ОС (macOS/FreeBSD/ARM/OpenWrt), плагин SDK/marketplace, local AI bridge, build farm, оптимизаторы и остальные перспективные пункты backlog; не блокируют v1.0, если не влияют на безопасность",
+      "tasks": [],
+      "title": "M16: необязательные расширения"
+    }
+  ],
+  "tasks": [
+    {
+      "acceptance": [
+        "Распознаёт этапы и задачи без чтения секретов"
+      ],
+      "depends_on": [],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.1",
+      "path": "docs/stages/M17/tasks/M17.1.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "Аудит существующей дорожной карты и каталогизация источников"
+    },
+    {
+      "acceptance": [
+        "Применяется только по --apply; повторный запуск идемпотентен"
+      ],
+      "depends_on": [
+        "M17.1"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.2",
+      "path": "docs/stages/M17/tasks/M17.2.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "Генератор этапов, задач, относительных ссылок и manifest"
+    },
+    {
+      "acceptance": [
+        "Не загружает несвязанные файлы; бюджет ограничен"
+      ],
+      "depends_on": [
+        "M17.2"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.3",
+      "path": "docs/stages/M17/tasks/M17.3.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "Context Router: минимальные документы и бюджет токенов"
+    },
+    {
+      "acceptance": [
+        "Циклы, неизвестные задачи и unsafe-path отклоняются"
+      ],
+      "depends_on": [
+        "M17.2"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.4",
+      "path": "docs/stages/M17/tasks/M17.4.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "Валидация зависимостей, ссылок и защита документации"
+    },
+    {
+      "acceptance": [
+        "Сервер предоставляет readonly overview/preview/context; запись не экспонируется"
+      ],
+      "depends_on": [
+        "M17.3"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.5",
+      "path": "docs/stages/M17/tasks/M17.5.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "MCP-инструменты просмотра и контекстного маршрутизатора"
+    },
+    {
+      "acceptance": [
+        "Unit/CI green и validate без дрейфа"
+      ],
+      "depends_on": [
+        "M17.5"
+      ],
+      "docs": [
+        "docs/ROADMAP_ENGINE.md"
+      ],
+      "id": "M17.6",
+      "path": "docs/stages/M17/tasks/M17.6.md",
+      "stage": "M17",
+      "status": "awaiting_ci",
+      "title": "Автотесты, CI и фактическая генерация иерархии Lunex Remote"
+    },
+    {
+      "acceptance": [
+        "Вызов инструмента из ChatGPT по OAuth; пользователь подтвердил"
+      ],
+      "depends_on": [
+        "M17.6"
+      ],
+      "docs": [
+        "docs/DOMAIN_AND_OAUTH.md"
+      ],
+      "id": "M17.7",
+      "path": "docs/stages/M17/tasks/M17.7.md",
+      "stage": "M17",
+      "status": "awaiting_user",
+      "title": "Подключение личного ChatGPT и контрольная проверка"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.1",
+      "path": "docs/stages/M9/tasks/M9.1.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Аудит upstream CoplayDev Unity MCP"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.1"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.2",
+      "path": "docs/stages/M9/tasks/M9.2.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Подключение локального Unity MCP через Windows-агент"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.2"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.3",
+      "path": "docs/stages/M9/tasks/M9.3.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Поиск редакторов и выбор Unity-проекта"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.3"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.4",
+      "path": "docs/stages/M9/tasks/M9.4.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Работа со сценами, GameObjects, ассетами и C#"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.4"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.5",
+      "path": "docs/stages/M9/tasks/M9.5.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Тестирование, профилирование и APK-сборки"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.5"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.6",
+      "path": "docs/stages/M9/tasks/M9.6.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Unity Lock и синхронизация исполнителей"
+    },
+    {
+      "acceptance": [
+        "Подтверждён реальный Unity MCP вызов и отсутствие конфликтов исполнителей"
+      ],
+      "depends_on": [
+        "M9.6"
+      ],
+      "docs": [
+        "docs/UNITY_INTEGRATION.md"
+      ],
+      "id": "M9.7",
+      "path": "docs/stages/M9/tasks/M9.7.md",
+      "stage": "M9",
+      "status": "planned",
+      "title": "Проверка работы из ChatGPT на телефоне"
+    }
+  ],
+  "warnings": []
+}

@@ -18,6 +18,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse, RedirectResponse
 
 from oauth_provider import SQLiteOAuthProvider
+from roadmap_engine import RoadmapError, current_manifest, organize as organize_roadmap, context as task_context
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -145,6 +146,45 @@ if oauth_provider:
         if destination is None:
             return HTMLResponse("Authorization request was already used", status_code=400)
         return RedirectResponse(destination, status_code=303, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+ROADMAP_ROOT = Path(os.environ.get("LUNEX_REMOTE_ROADMAP_ROOT", Path(__file__).resolve().parent)).resolve()
+
+
+@mcp.tool()
+def roadmap_overview() -> dict:
+    """List project stages and available task IDs without reading unrelated documents."""
+    try:
+        data = current_manifest(ROADMAP_ROOT)
+        return {
+            "stage_count": len(data.get("stages", [])),
+            "task_count": len(data.get("tasks", [])),
+            "stages": [{"id": stage["id"], "status": stage["status"],
+                        "path": stage["path"], "task_ids": stage["tasks"]}
+                       for stage in data.get("stages", [])],
+            "read_only": True,
+        }
+    except (RoadmapError, OSError, ValueError) as exc:
+        return {"error": str(exc), "read_only": True}
+
+
+@mcp.tool()
+def roadmap_organize_preview() -> dict:
+    """Dry-run an organizational roadmap update; NEVER writes files (use approved local CLI for apply)."""
+    try:
+        return {**organize_roadmap(ROADMAP_ROOT, apply=False), "read_only": True,
+                "note": "Preview only. Applying edits requires an authorized project-local agent."}
+    except (RoadmapError, OSError, ValueError) as exc:
+        return {"error": str(exc), "read_only": True}
+
+
+@mcp.tool()
+def roadmap_task_context(task_id: str, budget_chars: int = 6000, paths_only: bool = True) -> dict:
+    """Select only documents needed for one roadmap task; default returns paths, not full text."""
+    try:
+        return task_context(ROADMAP_ROOT, task_id, budget_chars, content=not paths_only)
+    except (RoadmapError, OSError, ValueError) as exc:
+        return {"error": str(exc), "read_only": True}
 
 
 @mcp.tool()

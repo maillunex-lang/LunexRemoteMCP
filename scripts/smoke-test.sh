@@ -35,9 +35,13 @@ async def main():
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = [tool.name for tool in (await session.list_tools()).tools]
-            assert tools == ["ping", "vps_info", "list_files"], tools
+            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "ping", "vps_info", "list_files"], tools
             ping = await session.call_tool("ping", {})
             assert not ping.isError and '"ok": true' in str(ping.content)
+            roadmap = await session.call_tool("roadmap_overview", {})
+            assert not roadmap.isError and "stage_count" in str(roadmap.content)
+            small_context = await session.call_tool("roadmap_task_context", {"task_id": "M17.3", "paths_only": True})
+            assert not small_context.isError and "AGENTS.md" in str(small_context.content)
             traversal = await session.call_tool("list_files", {"relative_path": "../"})
             assert not traversal.isError and "Path forbidden" in str(traversal.content)
     print("MCP_AUTHORIZED_SMOKE_OK ping/tools/list/traversal")
