@@ -80,6 +80,8 @@ This fast-forwards the repository, rebuilds the container and runs smoke tests; 
 - `scripts/`: installer, updater, password setup and integration tests.
 - `tests/` and `.github/workflows/ci.yml`: repeatable unit and HTTP tests.
 - `docs/ROADMAP.md` and `docs/PROJECT_STATUS.md`: progress updated after each accepted milestone.
+- `docs/TERMALIN_PARITY.md`: all 36 confirmed Termalin hosted MCP methods, grouped by priority and target milestone.
+- `docs/FEATURE_BACKLOG.md`: 232 supplementary requirements from the owner catalog, plus official desktop/local-MCP additions.
 
 ## License
 
