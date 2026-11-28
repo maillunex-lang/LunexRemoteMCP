@@ -102,7 +102,7 @@ if oauth_provider:
         headers = {
             "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
             "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
         }
         app_name = escape(str(details["client_name"]))
         destination = escape(str(details["redirect_uri"]))
@@ -121,13 +121,16 @@ if oauth_provider:
             f"<p>Redirect destination: <code>{destination}</code></p>"
             f"<p>Requested scopes: <code>{scopes}</code></p>"
             "<p>Only approve if you initiated a plugin connection. This does not grant shell or desktop control.</p>"
-            f"<form method='post' action='{action}'>"
+            f"<form method='post' action='{action}' id='owner-consent'>"
             f"<input type='hidden' name='ticket' value='{ticket_html}'>"
             "<label>Пароль владельца (не передаётся MCP-клиенту):"
             "<input type='password' name='owner_secret' required autocomplete='off'></label>"
-            "<button type='submit' name='decision' value='approve'>Approve access</button>"
-            "<button type='submit' name='decision' value='deny' formnovalidate>Deny</button>"
-            "</form></html>"
+            "<button type='submit' name='decision' value='approve'>Разрешить доступ</button>"
+            "<button type='submit' name='decision' value='deny' formnovalidate>Отказать</button>"
+            "</form><script>document.getElementById('owner-consent').addEventListener('submit',"
+            "function(e){let btn=e.submitter;if(!btn)return;"
+            "setTimeout(function(){document.querySelectorAll('#owner-consent button').forEach(function(b){b.disabled=true;});},0);"
+            "});</script></html>"
         )
         return HTMLResponse(html, headers=headers)
 
@@ -136,8 +139,17 @@ if oauth_provider:
         form = await request.form()
         ticket = str(form.get("ticket", ""))
         decision = str(form.get("decision", ""))
-        if decision not in ("approve", "deny") or oauth_provider.pending_details(ticket) is None:
-            return HTMLResponse("Invalid or expired authorization request", status_code=400)
+        if decision not in ("approve", "deny"):
+            return HTMLResponse("<h1>Недопустимый запрос</h1>", status_code=400)
+        if oauth_provider.pending_details(ticket) is None:
+            if decision == "approve":
+                destination = oauth_provider.replay_redirect(ticket)
+                if destination:
+                    return RedirectResponse(destination, status_code=303,
+                                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+            return HTMLResponse("<h1>Запрос уже использован или истёк</h1>"
+                                "<p>Вернитесь в ChatGPT и начните подключение заново.</p>",
+                                status_code=400, headers={"Cache-Control": "no-store"})
         if decision == "approve":
             owner_secret = str(form.get("owner_secret", ""))
             if not oauth_provider.authenticate_owner(ticket, owner_secret):

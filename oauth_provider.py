@@ -25,11 +25,14 @@ from mcp.server.auth.provider import (
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl
 from owner_auth import verify_password
+from oauth_redirect import make_cipher, valid_redirect_destination
+from cryptography.fernet import InvalidToken
 
 ACCESS_TTL = 3600
 REFRESH_TTL = 30 * 24 * 3600
 CODE_TTL = 300
 TICKET_TTL = 300
+RETRY_TTL = 90
 
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -66,6 +69,11 @@ class SQLiteOAuthProvider:
               redirect_explicit INTEGER NOT NULL, scopes TEXT NOT NULL,
               challenge TEXT NOT NULL, resource TEXT, expires INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS consent_retries (
+              key_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL,
+              encrypted_redirect TEXT NOT NULL, expires INTEGER NOT NULL,
+              used INTEGER NOT NULL DEFAULT 0
+            );
             CREATE TABLE IF NOT EXISTS access_tokens (
               key_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, scopes TEXT NOT NULL,
               family TEXT NOT NULL, resource TEXT, expires INTEGER NOT NULL
@@ -99,7 +107,7 @@ class SQLiteOAuthProvider:
 
     def _purge(self, con):
         now = int(time.time())
-        for table in ("pending", "codes", "access_tokens", "refresh_tokens"):
+        for table in ("pending", "codes", "access_tokens", "refresh_tokens", "consent_retries"):
             con.execute(f"DELETE FROM {table} WHERE expires < ?", (now,))
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
@@ -211,12 +219,63 @@ class SQLiteOAuthProvider:
                         row["scopes"], row["challenge"], row["resource"], int(time.time()) + CODE_TTL,
                     ),
                 )
+            if approved:
+                target = construct_redirect_uri(row["redirect_uri"], code=code, state=row["state"], iss=self.issuer_url)
+                if valid_redirect_destination(target):
+                    cipher = make_cipher(self._redirect_secret())
+                    encrypted = cipher.encrypt(target.encode("utf-8")).decode("ascii")
+                    con.execute(
+                        "INSERT INTO consent_retries (key_hash,client_id,encrypted_redirect,expires) VALUES (?,?,?,?)",
+                        (digest(ticket), row["client_id"], encrypted, min(int(time.time()) + RETRY_TTL, int(time.time()) + CODE_TTL)),
+                    )
             con.commit()
         if approved:
-            return construct_redirect_uri(row["redirect_uri"], code=code, state=row["state"], iss=self.issuer_url)
+            return target
         return construct_redirect_uri(
             row["redirect_uri"], error="access_denied", state=row["state"], iss=self.issuer_url,
         )
+
+    def replay_redirect(self, ticket: str) -> str | None:
+        """Return the same already-issued redirect only before code exchange.
+
+        Stored encrypted, never issue a second code or bypass owner approval.
+        An expired or consumed code cannot be replayed.
+        """
+        if not ticket or len(ticket) > 256:
+            return None
+        with self.lock, self._connect() as con:
+            row = con.execute(
+                "SELECT encrypted_redirect,expires,client_id FROM consent_retries "
+                "WHERE key_hash=? AND expires>=? AND used=0",
+                (digest(ticket), int(time.time())),
+            ).fetchone()
+            if row is None:
+                return None
+            try:
+                destination = make_cipher(self._redirect_secret()).decrypt(row["encrypted_redirect"].encode()).decode()
+            except (InvalidToken, UnicodeDecodeError):
+                return None
+            if not valid_redirect_destination(destination):
+                return None
+            # The short-lived OAuth authorization code must still exist.
+            from urllib.parse import parse_qs
+            params = parse_qs(urlsplit(destination).query)
+            code = params.get("code", [None])[0]
+            if code is None:
+                return None
+            allowed = con.execute(
+                "SELECT 1 FROM codes WHERE key_hash=? AND client_id=? AND expires>=?",
+                (digest(code), row["client_id"], int(time.time())),
+            ).fetchone()
+            return destination if allowed else None
+
+    def _redirect_secret(self) -> bytes:
+        import os
+        supplied = os.environ.get("LUNEX_REMOTE_REDIRECT_KEY_FILE")
+        if supplied:
+            return Path(supplied).read_bytes().strip()
+        # Derive only from private owner-password verifier to avoid plaintext keys.
+        return self.owner_secret_file.read_bytes().strip()
 
     async def load_authorization_code(
         self, client: OAuthClientInformationFull, authorization_code: str
@@ -265,6 +324,18 @@ class SQLiteOAuthProvider:
                 con.rollback()
                 raise TokenError("invalid_grant", "Authorization code invalid or already used")
             con.execute("DELETE FROM codes WHERE key_hash=?", (found["key_hash"],))
+            # Revoke any matching duplicate-form redirect result after exchange.
+            rows = con.execute("SELECT key_hash, encrypted_redirect FROM consent_retries WHERE client_id=? AND used=0",
+                               (client.client_id,)).fetchall()
+            for retry in rows:
+                try:
+                    dest = make_cipher(self._redirect_secret()).decrypt(retry["encrypted_redirect"].encode()).decode()
+                    from urllib.parse import parse_qs
+                    token_code = parse_qs(urlsplit(dest).query).get("code", [None])[0]
+                    if token_code and digest(token_code) == found["key_hash"]:
+                        con.execute("UPDATE consent_retries SET used=1 WHERE key_hash=?", (retry["key_hash"],))
+                except (InvalidToken, UnicodeDecodeError):
+                    continue
             token = self._issue_tokens(con, client.client_id, authorization_code.scopes, secrets.token_urlsafe(16))
             con.commit()
             return token

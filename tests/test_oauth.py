@@ -85,6 +85,50 @@ class OAuthTests(unittest.TestCase):
         with self.assertRaises(TokenError):
             asyncio.run(self.provider.exchange_authorization_code(self.client, record))
 
+    def test_duplicate_approval_reuses_same_code_until_exchange(self):
+        ticket = self.authorize()
+        self.assertTrue(self.provider.authenticate_owner(ticket, "owner-only-test-secret"))
+        initial = self.provider.complete_authorization(ticket, approved=True)
+        retry = self.provider.replay_redirect(ticket)
+        self.assertEqual(retry, initial)
+        self.assertEqual(retry, self.provider.replay_redirect(ticket))
+        self.assertFalse(self.provider.pending_details(ticket))
+        code = parse_qs(urlsplit(initial).query)["code"][0]
+        record = asyncio.run(self.provider.load_authorization_code(self.client, code))
+        asyncio.run(self.provider.exchange_authorization_code(self.client, record))
+        self.assertIsNone(self.provider.replay_redirect(ticket))
+        self.assertIsNone(self.provider.complete_authorization(ticket, approved=True))
+        self.assertIsNone(asyncio.run(self.provider.load_authorization_code(self.client, code)))
+
+    def test_duplicate_approval_concurrent_single_code(self):
+        from concurrent.futures import ThreadPoolExecutor
+        ticket = self.authorize()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            redirects = list(pool.map(lambda unused: self.provider.complete_authorization(ticket, approved=True), range(2)))
+        self.assertEqual(len([redirect for redirect in redirects if redirect is not None]), 1)
+        self.assertEqual(self.provider.replay_redirect(ticket), next(r for r in redirects if r is not None))
+
+    def test_retry_expiry(self):
+        from unittest.mock import patch
+        ticket = self.authorize()
+        redirect = self.provider.complete_authorization(ticket, approved=True)
+        self.assertEqual(self.provider.replay_redirect(ticket), redirect)
+        with patch("oauth_provider.time.time", return_value=__import__("time").time() + 120):
+            self.assertIsNone(self.provider.replay_redirect(ticket))
+
+    def test_denial_never_replayable(self):
+        ticket = self.authorize()
+        self.provider.complete_authorization(ticket, approved=False)
+        self.assertIsNone(self.provider.replay_redirect(ticket))
+
+    def test_redirect_retry_survives_restart(self):
+        ticket = self.authorize()
+        approved = self.provider.complete_authorization(ticket, approved=True)
+        second = SQLiteOAuthProvider(self.provider.path, self.secret_file, self.issuer, self.resource)
+        self.assertEqual(second.replay_redirect(ticket), approved)
+        self.secret_file.write_text(make_password_hash("changed-owner-password"))
+        self.assertIsNone(second.replay_redirect(ticket))
+
     def test_owner_password_attempt_limit(self):
         ticket = self.authorize()
         for _ in range(5):

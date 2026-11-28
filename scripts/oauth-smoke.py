@@ -52,7 +52,7 @@ async def run(base: str, secret_path: Path):
         next_url = authorize.headers["location"]
         assert next_url.startswith(base + "/?ticket=")
         page = await client.get(next_url)
-        assert page.status_code == 200 and "Approve access" in page.text
+        assert page.status_code == 200 and "Разрешить доступ" in page.text
         ticket = parse_qs(urlsplit(next_url).query)["ticket"][0]
         bad = await client.post("/owner/approve", data={
             "ticket": ticket, "decision": "approve", "owner_secret": "invalid-test-secret",
@@ -62,6 +62,11 @@ async def run(base: str, secret_path: Path):
             "ticket": ticket, "decision": "approve", "owner_secret": secret,
         })
         assert approved.status_code == 303, (approved.status_code, approved.text[:300])
+        repeated = await client.post("/owner/approve", data={
+            "ticket": ticket, "decision": "approve", "owner_secret": "invalid-test-secret",
+        })
+        assert repeated.status_code == 303, (repeated.status_code, repeated.text[:250])
+        assert repeated.headers["location"] == approved.headers["location"]
         target = urlsplit(approved.headers["location"])
         assert target.scheme == "http" and target.netloc == "127.0.0.1:39191"
         parsed = parse_qs(target.query)
@@ -78,6 +83,10 @@ async def run(base: str, secret_path: Path):
             "redirect_uri": redirect_uri, "code_verifier": verifier,
         })
         assert token.status_code == 200, (token.status_code, token.text[:300])
+        after_exchange = await client.post("/owner/approve", data={
+            "ticket": ticket, "decision": "approve", "owner_secret": "invalid-test-secret",
+        })
+        assert after_exchange.status_code == 400
         tokens = token.json()
         assert tokens["access_token"] and tokens["refresh_token"]
         reused = await client.post("/token", data={

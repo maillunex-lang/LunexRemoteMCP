@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin lunex
-COPY --chown=10001:10001 server.py oauth_provider.py owner_auth.py README.md ./
+COPY --chown=10001:10001 server.py oauth_provider.py oauth_redirect.py owner_auth.py README.md ./
 COPY --chown=10001:10001 roadmap_engine.py AGENTS.md ./
 COPY --chown=10001:10001 docs docs/
 COPY --chown=10001:10001 scripts/roadmap.py scripts/roadmap.py
