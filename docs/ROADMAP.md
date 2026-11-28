@@ -1,13 +1,23 @@
-# Lunex Remote MCP roadmap
+# Lunex Remote MCP — дорожная карта
+Дата: 2026-11-29. Цель: независимая от Termalin замена для Windows и Linux, публичный полный исходный код, установка одной командой на поддерживаемом чистом VPS. Без платных API. Доступность инструментов ChatGPT зависит от аккаунта.
 
-- **M0**: Public repository, official MCP SDK, loopback-only read-only VPS diagnostics, static bearer token, scoped file listing, smoke tests.
-- **M1**: Real OAuth 2.1 / PKCE resource authorization, dynamic registration if required by the ChatGPT client, token revocation, per-tool scopes, TLS and redirect validation.
-- **M2**: Outbound Windows agent compatible with VPN; Windows system diagnostics and read-only file listing; identity and host trust.
-- **M3**: SSH/SFTP and PowerShell with per-host authorization, command policy, confirmation prompts, audit trail and timeouts.
-- **M4**: Screenshots, mouse/keyboard, consent prompts, session state and pause/stop.
-- **M5**: Long-running jobs and APK downloads with integrity checks, resumable transfer, per-project permissions.
-- **M6**: CI, unit/integration/security tests, clean install on a new VPS, emergency revocation, backup/export.
+| Этап | Статус | Результат и критерий приёмки |
+|---|---|---|
+| M0 — Диагностический MVP | Частично выполнен | Репозиторий, SDK, ping/vps_info/list_files, systemd, HTTPS, 401 без токена и блокировка выхода из каталога подтверждены; авторизованный HTTP smoke test ещё не подтверждён. База 83d1b78. |
+| M1 — Переносимость | Следующий | Убрать обязательную привязку к домену, IP и путям владельца; конфигурация через параметры, Docker Compose, install.sh, автоматическая генерация секретов, HTTPS с пользовательским доменом, проверки зависимостей, идемпотентность, CI. Проверить чистую установку на Ubuntu/Debian. |
+| M2 — OAuth и ChatGPT | Ожидает | OAuth 2.1/PKCE, согласие владельца, регистрация клиента при необходимости, отзыв и срок действия токенов, scopes, тесты отрицательных сценариев; подключение реального ChatGPT и вызов ping. |
+| M3 — Агенты Windows/Linux | Ожидает | Полные исходники и установщики, исходящее защищённое подключение Windows при включённом VPN, регистрация и отзыв устройств, диагностика, автозапуск, несколько хостов. |
+| M4 — SSH/SFTP/PowerShell | Ожидает | Разрешения по хостам и проектам, подтверждение опасных действий, аудит, ограничения времени и вывода, безопасная работа с файлами. |
+| M5 — Рабочий стол | Ожидает | Скриншоты, мышь, клавиатура, окна, согласие на сеанс, остановка управления; проверка Windows. |
+| M6 — Задания и артефакты | Ожидает | Долгие сборки, журналы, статус, отмена, APK и большие файлы, контроль целостности и защищённые ссылки. |
+| M7 — Обслуживание | Ожидает | update.sh, backup.sh, restore.sh, перенос состояния, откат, документация на русском, аварийный отзыв доступа, минимизация ресурсов. |
+| M8 — Приёмка v1.0 | Ожидает | Независимое развёртывание из GitHub на чистом VPS без Termalin, подключение Windows и Linux, реальные вызовы ChatGPT, тесты безопасности, релиз с версионированными установщиками. |
 
-## Acceptance checks
-
-For each milestone: verify no secrets in Git; verify unauthorized HTTP request fails; verify all diagnostic tools cannot mutate files or traverse protected directories; avoid breaking existing Nginx services or VPN; test connection independently before treating ChatGPT plugin integration as done.
+## Обязательный регламент
+- Выполнять этапы последовательно. M0: закрыть оставшийся smoke test до приёмки M1.
+- После каждого этапа обновлять этот файл и docs/PROJECT_STATUS.md в GitHub; фиксировать дату, статус, результаты тестов, SHA коммита реализации, ограничения и следующий шаг.
+- Не отмечать этап выполненным без проверок. При блокере записывать причину и условия продолжения.
+- Публиковать весь необходимый исходный код, зависимости, шаблоны, миграции и инструкции; никогда не публиковать реальные токены, ключи, пароли или пользовательские файлы.
+- Не менять VPN, игровые сервисы, firewall или существующие маршруты без согласования. Не открывать неавторизованное управление.
+- Для каждой версии проверять отказ неавторизованным запросам, разграничение прав и отсутствие секретов в Git. 
+- Поддерживаемые ОС сначала Ubuntu/Debian с документированными требованиями. Другие ОС — после проверки. Домен, DNS и доступ администратора являются предварительными условиями HTTPS-развёртывания.
