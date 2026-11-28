@@ -38,6 +38,9 @@ jobs:
           openssl rand -base64 48 > data/secrets/token
           sudo chown 10001:0 data/secrets/token
           sudo chmod 0400 data/secrets/token
+          printf 'disabled\n' > data/secrets/owner-password-hash
+          sudo chown 10001:0 data/secrets/owner-password-hash
+          sudo chmod 0400 data/secrets/owner-password-hash
           docker compose up -d --build
           ready=0
           for i in $(seq 1 45); do
@@ -75,3 +78,50 @@ jobs:
             cd /opt/lunex-remote-ci
             sudo docker compose down -v || true
           fi
+  oauth-http:
+    runs-on: ubuntu-latest
+    env:
+      LUNEX_REMOTE_AUTH_MODE: oauth
+      LUNEX_REMOTE_RESOURCE_URL: http://127.0.0.1:18799/mcp
+      LUNEX_REMOTE_ISSUER_URL: http://127.0.0.1:18799
+      LUNEX_REMOTE_ALLOWED_HOSTS: "127.0.0.1:*,localhost:*"
+      LUNEX_REMOTE_DOMAIN: localhost
+      LUNEX_REMOTE_EMAIL: noreply@example.invalid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SDK and test OAuth provider
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Prepare temporary credentials
+        run: |
+          mkdir -p data/secrets data/state
+          python - <<'PY'
+          from pathlib import Path
+          from owner_auth import make_password_hash
+          import secrets
+          plain = secrets.token_urlsafe(32)
+          Path('data/secrets/ci-test-password').write_text(plain)
+          Path('data/secrets/owner-password-hash').write_text(make_password_hash(plain)+'\n')
+          Path('data/secrets/token').write_text(secrets.token_urlsafe(48)+'\n')
+          PY
+          sudo chown 10001:0 data/secrets/token data/secrets/owner-password-hash data/state
+          sudo chmod 0400 data/secrets/token data/secrets/owner-password-hash
+          chmod 0700 data/state
+      - name: Build and verify full HTTP OAuth
+        run: |
+          docker compose up -d --build
+          ready=0
+          for i in $(seq 1 50); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18799/healthz || true)"
+            if [ "$code" = 200 ]; then ready=1; break; fi
+            sleep 2
+          done
+          [ "$ready" = 1 ] || { docker compose logs --tail=80 mcp; exit 1; }
+          python scripts/oauth-smoke.py --base-url http://127.0.0.1:18799 --owner-secret-file data/secrets/ci-test-password
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v || true

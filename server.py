@@ -1,5 +1,6 @@
 """Lunex Remote MCP: authenticated, read-only diagnostic gateway."""
 import hmac
+from html import escape
 import os
 import platform
 import shutil
@@ -9,12 +10,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from mcp.server.auth.provider import AccessToken
-from mcp.server.auth.settings import AuthSettings
+from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, HTMLResponse, RedirectResponse
+
+from oauth_provider import SQLiteOAuthProvider
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -22,6 +25,11 @@ HOST = os.environ.get("LUNEX_REMOTE_BIND", "127.0.0.1")
 PORT = int(os.environ.get("LUNEX_REMOTE_PORT", "18798"))
 RESOURCE_URL = os.environ.get("LUNEX_REMOTE_RESOURCE_URL", "http://127.0.0.1:18798/mcp")
 ISSUER_URL = os.environ.get("LUNEX_REMOTE_ISSUER_URL", "http://127.0.0.1:18798")
+AUTH_MODE = os.environ.get("LUNEX_REMOTE_AUTH_MODE", "static")
+if AUTH_MODE not in ("static", "oauth"):
+    raise ValueError("Invalid LUNEX_REMOTE_AUTH_MODE")
+OAUTH_DB = Path(os.environ.get("LUNEX_REMOTE_OAUTH_DB", "/var/lib/lunex-remote/oauth.sqlite3"))
+OWNER_PASSWORD_FILE = Path(os.environ.get("LUNEX_REMOTE_OWNER_PASSWORD_FILE", "/etc/lunex-remote/owner-password-hash"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -40,6 +48,10 @@ class StaticBearerVerifier:
             return None
         return AccessToken(token=token, client_id="lunex-owner", scopes=["remote:read"])
 
+oauth_provider = (
+    SQLiteOAuthProvider(OAUTH_DB, OWNER_PASSWORD_FILE, ISSUER_URL, RESOURCE_URL) if AUTH_MODE == "oauth" else None
+)
+
 mcp = FastMCP(
     "Lunex Remote",
     instructions="Read-only diagnostics. Cannot run shell commands, write files or control a desktop.",
@@ -48,11 +60,17 @@ mcp = FastMCP(
     streamable_http_path="/mcp",
     stateless_http=True,
     json_response=True,
-    token_verifier=StaticBearerVerifier(),
+    token_verifier=None if oauth_provider else StaticBearerVerifier(),
+    auth_server_provider=oauth_provider,
     auth=AuthSettings(
         issuer_url=AnyHttpUrl(ISSUER_URL),
         resource_server_url=AnyHttpUrl(RESOURCE_URL),
         required_scopes=["remote:read"],
+        client_registration_options=ClientRegistrationOptions(
+            enabled=bool(oauth_provider), valid_scopes=["remote:read", "offline_access"],
+            default_scopes=["remote:read", "offline_access"],
+        ),
+        revocation_options=RevocationOptions(enabled=bool(oauth_provider)),
     ),
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
@@ -63,6 +81,71 @@ mcp = FastMCP(
 @mcp.custom_route("/healthz", methods=["GET"])
 async def healthz(request: Request) -> JSONResponse:
     return JSONResponse({"ok": True, "service": "Lunex Remote", "mode": "read-only"})
+
+if oauth_provider:
+    @mcp.custom_route("/", methods=["GET"])
+    async def consent_view(request: Request) -> HTMLResponse:
+        ticket = request.query_params.get("ticket", "")
+        details = oauth_provider.pending_details(ticket)
+        if details is None:
+            if not ticket:
+                return HTMLResponse(
+                    "<!doctype html><html lang='ru'><meta charset='utf-8'>"
+                    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    "<title>Lunex Remote</title><h1>Lunex Remote MCP</h1>"
+                    "<p>Для подтверждения доступа начните подключение MCP в ChatGPT.</p>"
+                    "<p>Ожидание OAuth-запроса. На этой странице нет доступа к файлам или терминалу.</p></html>",
+                    headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"},
+                )
+            return HTMLResponse("<h1>Authorization request expired or invalid</h1>", status_code=400)
+        headers = {
+            "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+            "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+        }
+        app_name = escape(str(details["client_name"]))
+        destination = escape(str(details["redirect_uri"]))
+        scopes = escape(", ".join(details["scopes"]))
+        action = escape(ISSUER_URL.rstrip("/") + "/owner/approve", quote=True)
+        ticket_html = escape(ticket, quote=True)
+        html = (
+            "<!doctype html><html lang='en'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Lunex Remote access request</title>"
+            "<style>body{font:16px system-ui;max-width:620px;margin:3rem auto;padding:1rem;}"
+            "input{font-size:1rem;width:100%;padding:.7rem;box-sizing:border-box;}"
+            "button{font-size:1rem;padding:.7rem;margin:.5rem 1rem .5rem 0;}</style>"
+            "<h1>Authorize Lunex Remote</h1>"
+            f"<p><b>{app_name}</b> requests access to this read-only MCP service.</p>"
+            f"<p>Redirect destination: <code>{destination}</code></p>"
+            f"<p>Requested scopes: <code>{scopes}</code></p>"
+            "<p>Only approve if you initiated a plugin connection. This does not grant shell or desktop control.</p>"
+            f"<form method='post' action='{action}'>"
+            f"<input type='hidden' name='ticket' value='{ticket_html}'>"
+            "<label>Пароль владельца (не передаётся MCP-клиенту):"
+            "<input type='password' name='owner_secret' required autocomplete='off'></label>"
+            "<button type='submit' name='decision' value='approve'>Approve access</button>"
+            "<button type='submit' name='decision' value='deny' formnovalidate>Deny</button>"
+            "</form></html>"
+        )
+        return HTMLResponse(html, headers=headers)
+
+    @mcp.custom_route("/owner/approve", methods=["POST"])
+    async def consent_submit(request: Request):
+        form = await request.form()
+        ticket = str(form.get("ticket", ""))
+        decision = str(form.get("decision", ""))
+        if decision not in ("approve", "deny") or oauth_provider.pending_details(ticket) is None:
+            return HTMLResponse("Invalid or expired authorization request", status_code=400)
+        if decision == "approve":
+            owner_secret = str(form.get("owner_secret", ""))
+            if not oauth_provider.authenticate_owner(ticket, owner_secret):
+                return HTMLResponse("Owner authentication failed", status_code=403, headers={"Cache-Control": "no-store"})
+        destination = oauth_provider.complete_authorization(ticket, approved=(decision == "approve"))
+        if destination is None:
+            return HTMLResponse("Authorization request was already used", status_code=400)
+        return RedirectResponse(destination, status_code=303, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
 
 @mcp.tool()
 def ping() -> dict:

@@ -2,8 +2,19 @@
     email {$LUNEX_REMOTE_EMAIL}
 }
 {$LUNEX_REMOTE_DOMAIN} {
-    @mcp path /mcp
-    handle @mcp {
+    @oauth_metadata path /.well-known/oauth-authorization-server/mcplunex
+    handle @oauth_metadata {
+        rewrite * /.well-known/oauth-authorization-server
+        reverse_proxy mcp:8000
+    }
+    @resource_metadata path /.well-known/oauth-protected-resource/mcplunex/mcp
+    handle @resource_metadata {
+        reverse_proxy mcp:8000
+    }
+    handle /mcplunex {
+        redir /mcplunex/ 308
+    }
+    handle_path /mcplunex/* {
         reverse_proxy mcp:8000
     }
     respond "Not Found" 404

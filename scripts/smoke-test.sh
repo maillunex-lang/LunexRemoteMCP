@@ -14,6 +14,15 @@ done
 [[ "$ready" == 1 ]] || { echo "MCP health endpoint did not become ready"; exit 1; }
 code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/mcp")"
 [[ "$code" == "401" ]] || { echo "Unauthorized request unexpectedly returned HTTP $code"; exit 1; }
+AUTH_MODE="$(sed -n 's/^LUNEX_REMOTE_AUTH_MODE=//p' .env | head -1)"
+if [[ "$AUTH_MODE" == oauth ]]; then
+  metadata_http="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/.well-known/oauth-authorization-server")"
+  [[ "$metadata_http" == 200 ]] || { echo "OAuth discovery HTTP $metadata_http"; exit 1; }
+  registration_http="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/register")"
+  [[ "$registration_http" == 405 ]] || { echo "OAuth registration route HTTP $registration_http"; exit 1; }
+  echo "MCP_SMOKE_PASS health/401/oauth_discovery"
+  exit 0
+fi
 docker compose exec -T mcp python - <<'PY'
 import asyncio
 from pathlib import Path

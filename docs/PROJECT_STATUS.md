@@ -1,32 +1,35 @@
-# Lunex Remote MCP: текущий статус
+# Lunex Remote MCP: текущее состояние
 
-Актуализировано: **2026-11-29**.
+Актуализировано: **2026-11-29**
 
-## Завершено
+## Завершённые этапы
 
-**M0 — ПРИНЯТ.** Начальный commit `83d1b78`. Авторизованный MCP Streamable HTTP через HTTPS: initialize, tools/list, ping. Без токена 401; непредусмотренный путь не проходит.
+**M0 — ПРИНЯТ:** HTTP MCP authorize, initialize, tools/list, ping, отклонение path traversal, HTTP 401 без токена; базовый коммит `83d1b78`.
 
-**M1 — ПРИНЯТ в проверенной Ubuntu-конфигурации.** Исходники и установщик доступны в публичном `maillunex-lang/LunexRemoteMCP`. Последний проверенный коммит развёртывателя и CI до актуализации документов: `548e838`.
+**M1 — ПРИНЯТ для проверенного Ubuntu окружения:** installer, Docker Compose, Caddy, обновления, CI на чистом Ubuntu runner. Отчёт GitHub Actions: https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46181040052 (success).
 
-### Верификация M1
+## M2 — В РАБОТЕ (серверная часть проверена)
 
-1. **На действующем VPS:** запущен инсталлятор из публичного GitHub в изолированном каталоге `/opt/lunex-remote-m1-check` и на loopback порту `18810`. Docker image успешно собран, контейнер healthy.
-2. **Авторизованный SDK:** initialize, tools/list, ping успешно; list_files(../) отклонён, HTTP без токена 401.
-3. **Повторная установка:** exit 0; SHA .env и токена не изменились.
-4. **Тест изоляции:** read-only filesystem true, privileged false, cap_drop ALL. Сканирование всех Git-tracked файлов не нашло токен.
-5. **Caddy HTTPS в отдельном контейнере:** запрос `https://localhost:18443/mcp` с локальным тестовым сертификатом дал 401. Это **не** проверка публичного Let's Encrypt ACME.
-6. **GitHub Actions `46181040052`: SUCCESS.** Job `test` проверил Python-тесты, сборку и запуск контейнера, health/401, авторизованный MCP smoke. Job `fresh-install` на свежем GitHub-hosted Ubuntu runner установил плагин публичной однострочной командой, повторил установку, запустил updater и получил успешный health.
-7. **Существующая инфраструктура:** основной `lunex-remote.service` и Nginx active. Тестовые Caddy и новый MCP-контейнер остановлены после приёмки. VPN и игровые проекты не изменялись.
+**Утверждённые адреса независимо от VPS:**
+- Страница владельца: https://rikagro.ru/mcplunex/
+- MCP: https://rikagro.ru/mcplunex/mcp
+- OAuth issuer: https://rikagro.ru/mcplunex
+- Discovery: https://rikagro.ru/.well-known/oauth-authorization-server/mcplunex
+- Resource metadata: https://rikagro.ru/.well-known/oauth-protected-resource/mcplunex/mcp
 
-### Ограничения
+**Реализовано:** собственный OAuth2/PKCE, SQLite state, DCR, consent, scrypt owner password, ограничения на попытки, refresh token rotation, revocation. Исходники не содержат секретов, файловая запись/SSH/PowerShell/GUI не экспонируются.
 
-- M1 проверен на Ubuntu runner и VPS с уже установленным Docker. Debian и публичную выдачу HTTPS-сертификата на отдельном чистом VPS ещё необходимо проверить.
-- Автоматический OAuth-вход ChatGPT, Windows-агент, VPS удалённый shell, GUI и передача APK пока отсутствуют.
-- `install.sh` выполняет локальную установку одной командой, а для публичного HTTPS требует домен, DNS, свободные 80/443 и email; при занятом Nginx используйте только локальный режим, без изменения действующих маршрутов.
-- При запуске с Интернетом без OAuth это всё ещё только ограниченный read-only MCP, не готовая замена Termalin.
+**Физическая проверка:** на нынешнем VPS отдельно запущен тестовый MCP `/opt/lunex-remote-m2-check` на `127.0.0.1:18820`; Nginx проксирует только `/mcplunex/` и два well-known URL. Публичный HTTPS выдаёт HTTP 200 странице, HTTP 401 MCP без токена, HTTP 200 OAuth metadata. Полный OAuth integration smoke через внешний URL прошёл: регистрация, запрос согласия, неверный/верный тестовый пароль, PKCE, вызов MCP ping, обновление и отзыв токенов. Caddy HTTPS-конфигурация локально проверена и тестовый Caddy остановлен.
 
-## Следующая работа
+**Что ещё не проверено:** непосредственное создание/подключение плагина в ChatGPT с авторизацией владельца, зелёный GitHub CI после добавления кода OAuth и установщика пароля, публичный сертификат на новом чистом VPS. M2 **не завершён**, пока эти проверки не пройдены.
 
-**M2: защищённая авторизация OAuth / PKCE и реальный тест подключения личного MCP-плагина к ChatGPT.** После M2 снова обновить эти два документа и CI.
+**Действующие службы:** старый диагностический MCP на loopback порту 18798 и Nginx остаются active. Windows, VPN и игровые сервисы не изменены.
 
-Ссылка на CI: https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46181040052
+## Следующий шаг
+
+1. Опубликовать новый OAuth код и пройти CI.
+2. Активировать пароль владельца **в интерактивном SSH**, не передавая пароль в чат.
+3. Подключить URL `https://rikagro.ru/mcplunex/mcp` в ChatGPT как пользовательский MCP и проверить вызов `ping`.
+4. После приёмки обновить ROADMAP и STATUS и начать M3 (Windows/Linux агенты).
+
+Полная инструкция по переносу домена: [DOMAIN_AND_OAUTH.md](DOMAIN_AND_OAUTH.md).

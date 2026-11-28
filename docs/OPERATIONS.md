@@ -3,7 +3,7 @@
 ## Hosting modes
 
 1. **Local**: default port `18799` on 127.0.0.1. No public ingress. Useful on a VPS already hosting games via Nginx.
-2. **HTTPS**: Caddy listens on 80/443. Use only a **fresh** VPS or a host where those ports are free. The DNS record for the configured domain must point at this machine, and inbound TCP 80/443 must be reachable for the ACME challenge. ChatGPT authorization still requires M2 OAuth.
+2. **HTTPS**: Caddy listens on 80/443. Use only a **fresh** VPS or a host where those ports are free. The DNS record for the configured domain must point at this machine, and inbound TCP 80/443 must be reachable for the ACME challenge. OAuth server is implemented; actual ChatGPT client connection remains to be verified.
 
 ## Config and credentials
 
@@ -11,9 +11,13 @@ Installation stores `.env` at the working directory and token at `data/secrets/t
 
 The Caddy HTTPS data/config are Docker named volumes. These are not backed up by this MVP. Before migrating a live instance, preserve `.env`, the token and the Caddy volumes securely.
 
+## Owner consent password
+
+When OAuth mode is enabled, run `sudo python3 scripts/set-owner-password.py` from an interactive SSH terminal. It writes only a salted scrypt hash and recreates the MCP container to activate the new password. Never send the password to a chatbot. Until the password is configured, owner approval is disabled.
+
 ## Existing Nginx
 
-For an existing web server, use local mode on an unused port, then point **your existing** HTTPS reverse proxy to it. Rewrite any path prefixes consistently. The bundled legacy snippet is *not* installed by the portable installer.
+For an existing web server, use local mode on an unused port, then point **your existing** HTTPS reverse proxy to it. Rewrite any path prefixes consistently. For the permanent `https://rikagro.ru/mcplunex/` endpoint use `deploy/nginx-mcplunex.conf` with the correct local port. The portable local-only installer does not alter Nginx or any other website.
 
 ## Isolation
 
@@ -29,4 +33,4 @@ A 401 response without token is correct. If Caddy fails to obtain TLS, inspect p
 
 ## Safety gates before later milestones
 
-M2: OAuth with PKCE, consent, revocation and tests. M3-M5: per-device authentication, approval of dangerous operations and immutable audit. M7: back up/restore/migration tests. Full remote management must not be enabled without these gates.
+M2: OAuth with PKCE, consent, revocation and tests implemented; ChatGPT acceptance remains outstanding. M3-M5: per-device authentication, approval of dangerous operations and immutable audit. M7: back up/restore/migration tests. Full remote management must not be enabled without these gates.

@@ -1,41 +1,68 @@
 # Lunex Remote MCP
 
-**Open-source, self-hosted MCP remote-management gateway for Linux and Windows.**
+Self-hosted, open-source MCP gateway for diagnostics today and Windows/Linux management in future releases. No Termalin dependency in deployed code.
 
-**Current version:** read-only Linux MCP diagnostic MVP. The Windows agent, SSH, PowerShell, desktop control, OAuth and jobs are planned, **not available**. This repository contains the complete source code and unattended installer for the current MVP.
+**Status (2026-11-29):** M0 and M1 accepted. M2 OAuth server and the fixed domain namespace implemented and tested over HTTPS; **actual ChatGPT account connection still awaiting manual verification**. Windows agent, terminal, mouse/keyboard, SFTP and APK transfer are not implemented. All tools remain **read-only**.
 
-## One-command deployment (Ubuntu/Debian)
+## Permanent public URLs
 
-On a **clean VPS** with a domain pointing to its public IP and free TCP 80/443 (plus UDP 443), run as an administrator:
+- **Owner consent and landing page:** `https://rikagro.ru/mcplunex/`
+- **MCP server:** `https://rikagro.ru/mcplunex/mcp`
+- **OAuth issuer:** `https://rikagro.ru/mcplunex`
+- **OAuth discovery:** `https://rikagro.ru/.well-known/oauth-authorization-server/mcplunex`
+- **Protected resource metadata:** `https://rikagro.ru/.well-known/oauth-protected-resource/mcplunex/mcp`
+
+The domain is an operator setting, **not an IP address compiled into the software**. If the VPS changes, update the DNS A/AAAA record for `rikagro.ru`, provision HTTPS on the new VPS, and transfer the private OAuth database and credential files. The URLs above remain unchanged.
+
+## One-command deployment on a clean VPS
+
+Ubuntu is tested. Debian support is planned but has not yet been independently verified. Provide DNS pointing to the VPS, free TCP 80/443 (and UDP 443 for HTTP/3), and an email for certificate issuance:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maillunex-lang/LunexRemoteMCP/main/scripts/install.sh | sudo bash -s -- --domain mcp.example.com --email admin@example.com
+curl -fsSL https://raw.githubusercontent.com/maillunex-lang/LunexRemoteMCP/main/scripts/install.sh | sudo bash -s -- --domain rikagro.ru --email you@example.com --auth oauth
 ```
 
-Replace the example domain and email. The installer uses Docker Compose, starts Caddy for automatic Let's Encrypt HTTPS, creates a strong random bearer token **locally**, and starts a read-only MCP service. The endpoint becomes `https://mcp.example.com/mcp`. It never uploads the token to GitHub or prints it.
+Replace the email. Caddy handles HTTPS and routes `/mcplunex/`. Docker runs the MCP service as UID 10001, with a read-only filesystem and a loopback-only host port. No host SSH keys, Docker socket or Windows desktop are exposed.
 
-**Existing website on 80/443?** Do not run HTTPS mode. Install in **local-only mode**, which does not touch current Nginx or public ports:
+**After the install**, set the owner's consent password in your interactive SSH terminal (not in ChatGPT and not as a CLI argument):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maillunex-lang/LunexRemoteMCP/main/scripts/install.sh | sudo bash
+sudo python3 /opt/lunex-remote/scripts/set-owner-password.py
 ```
 
-This listens only on `127.0.0.1:18799` and **is not exposed to the Internet**. To use it remotely, provide a secured HTTPS reverse proxy and update the `.env` resource URL, issuer and allowed hosts accordingly. A working existing Nginx proxy example is in `deploy/nginx-snippet.conf` (adapt domain, port and path for your setup).
+Enter a unique 14–128 character password twice. The server stores only a salted scrypt hash in a private file and recreates the container to activate it. Until this action, OAuth owner approval remains disabled. **Never send the password to ChatGPT.**
 
-Installing an arbitrary remote script with sudo carries risk. Review `scripts/install.sh` before using it. Future releases will publish pinned install artifacts.
+Review a shell script before running `curl | sudo bash`; it executes downloaded code with administrator privileges. For higher assurance, review and pin a release commit before deployment.
 
-## First-run checks
+## Already running other sites on Nginx?
+
+**Do not install Caddy on occupied ports 80/443.** Use local-only mode:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maillunex-lang/LunexRemoteMCP/main/scripts/install.sh | sudo bash -s -- --auth oauth
+```
+
+This binds to `127.0.0.1:18799` and intentionally does not expose a public route. Configure `.env` with the public issuer and resource URLs shown above, and `LUNEX_REMOTE_ALLOWED_HOSTS=rikagro.ru,localhost:*,127.0.0.1:*`. Then recreate the MCP container and mount a reviewed version of `deploy/nginx-mcplunex.conf` inside the existing site's HTTPS server block, replacing `__MCP_LOCAL_PORT__` with the actual local port. Run `nginx -t` before reloading. Set your owner password afterwards.
+
+The current VPS uses a separate isolated instance and its existing Nginx. Legacy `/remote/mcp` and game routes were kept unchanged.
+
+## Confirm installation
 
 ```bash
 cd /opt/lunex-remote
 docker compose ps
-curl -i http://127.0.0.1:18799/healthz  # only when installed locally
-curl -i http://127.0.0.1:18799/mcp      # must be HTTP 401 without authorization
+bash scripts/smoke-test.sh
 ```
 
-The token is stored at `/opt/lunex-remote/data/secrets/token` (host UID 10001, mode 0400). Handle it as a password. Docker runs as an unprivileged user with a read-only filesystem and a loopback-only host port. No host files, SSH socket or Docker socket are mounted.
+Expected: service healthy, public health endpoint on loopback HTTP 200, unauthenticated MCP HTTP 401, and valid OAuth metadata. Full integration tests are in `scripts/oauth-smoke.py`, with synthetic credentials only.
 
-For manual MCP clients that support bearer auth, read the token securely **on the server** and provide it only to your trusted client. Do not copy it into chat or public logs. The server currently uses a static bearer token; OAuth/PKCE interactive authorization for ChatGPT **is not yet implemented**.
+## Security model
+
+- Owner approval requires a personal password on `/mcplunex/` during an OAuth flow; approval is **never automatic**.
+- Supports OAuth authorization code + PKCE S256, dynamic client registration with a strict redirect allowlist, refresh token rotation, revocation and scopes.
+- OAuth state is in a persistent SQLite database under `data/state/`; code and access token values are stored as SHA-256 digests, not plaintext.
+- Five failed password checks per consent ticket; authorization codes expire after five minutes. Credentials are excluded from Git and Docker build context.
+- Full desktop and command access will require additional device permissions, explicit approvals and audit logging in later stages.
 
 ## Updating
 
@@ -43,21 +70,17 @@ For manual MCP clients that support bearer auth, read the token securely **on th
 sudo bash /opt/lunex-remote/scripts/update.sh
 ```
 
-This fast-forwards the Git repository and rebuilds/restarts containers. It keeps existing token and `.env`; if tracked files have local edits it refuses to overwrite them. Back up your token, local settings and Caddy volumes before migration.
+This fast-forwards the repository, rebuilds the container and runs smoke tests; local `.env`, the password hash, bearer token and OAuth state remain outside Git. There is **no automatic backup/restore yet**: follow the manual migration guidance in [docs/DOMAIN_AND_OAUTH.md](docs/DOMAIN_AND_OAUTH.md).
 
-## Code layout
+## Repository contents
 
-- `server.py`: official MCP SDK; read-only tools `ping`, `vps_info`, `list_files`; bearer verification.
-- `compose.yaml`, `Dockerfile`: isolated server; opt-in Caddy HTTPS profile.
-- `scripts/install.sh`, `scripts/update.sh`: unattended deployment and update.
-- `tests/` and `.github/workflows/ci.yml`: repeatable tests.
-- `docs/ROADMAP.md`, `docs/PROJECT_STATUS.md`: mandatory milestone status.
-- `deploy/`: Caddyfile and legacy systemd/Nginx examples.
-
-## Design constraints
-
-We do not publish secrets, hard-code a production IP or require Termalin. Only the SSH access or console needed to initiate installation comes from the operator. Do not expose unauthenticated remote command execution. VPN, existing game servers and current Nginx configurations are not changed by the local-only installer.
+- `server.py`, `oauth_provider.py`, `owner_auth.py`: full Python MCP and OAuth sources.
+- `compose.yaml`, `Dockerfile`, `deploy/Caddyfile`: isolated deployment with optional HTTPS.
+- `deploy/nginx-mcplunex.conf`: coexistence with a running Nginx instance.
+- `scripts/`: installer, updater, password setup and integration tests.
+- `tests/` and `.github/workflows/ci.yml`: repeatable unit and HTTP tests.
+- `docs/ROADMAP.md` and `docs/PROJECT_STATUS.md`: progress updated after each accepted milestone.
 
 ## License
 
-MIT. This project is independent of Termalin.
+MIT. This project is independent from Termalin. ChatGPT account access is governed by OpenAI's own plan and plugin settings.

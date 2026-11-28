@@ -8,11 +8,12 @@ LOCAL_PORT="18799"
 DOMAIN=""
 EMAIL=""
 MODE="local"
+AUTH_MODE="static"
 usage() {
   cat <<'HELP'
 Lunex Remote MCP: Run as root on Ubuntu/Debian.
   bash scripts/install.sh [--dir /opt/lunex-remote] [--port 18799]
-  bash scripts/install.sh --domain mcp.example.com --email admin@example.com
+  bash scripts/install.sh --domain mcp.example.com --email admin@example.com --auth oauth
 Local mode binds only 127.0.0.1:PORT (no public access).
 With --domain, Caddy requires public TCP 80/443 and UDP 443.
 DNS must point to the VPS; ports 80/443 must be free.
@@ -25,10 +26,12 @@ while [[ $# -gt 0 ]]; do
     --port) [[ $# -ge 2 ]] || fail "Missing --port"; LOCAL_PORT="$2"; shift 2 ;;
     --domain) [[ $# -ge 2 ]] || fail "Missing --domain"; DOMAIN="$2"; shift 2 ;;
     --email) [[ $# -ge 2 ]] || fail "Missing --email"; EMAIL="$2"; shift 2 ;;
+    --auth) [[ $# -ge 2 ]] || fail "Missing --auth"; AUTH_MODE="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) fail "Unknown parameter: $1" ;;
   esac
 done
+[[ "$AUTH_MODE" == static || "$AUTH_MODE" == oauth ]] || fail "--auth must be static or oauth"
 [[ "$EUID" -eq 0 ]] || fail "Run as root (sudo)."
 [[ -f /etc/os-release ]] || fail "Unknown operating system"
 . /etc/os-release
@@ -43,12 +46,12 @@ if [[ -n "$DOMAIN" ]]; then
 elif [[ -n "$EMAIL" ]]; then
   fail "--email requires --domain"
 fi
-for name in git docker openssl curl; do
+for name in git docker openssl curl python3; do
   if ! command -v "$name" >/dev/null 2>&1; then
     echo "Installing required OS packages..."
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
-    apt-get install -y -qq git docker.io openssl curl ca-certificates
+    apt-get install -y -qq git docker.io openssl curl python3 ca-certificates
     break
   fi
 done
@@ -83,35 +86,48 @@ else
   git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"
 fi
 cd "$INSTALL_DIR"
-mkdir -p data/secrets
-chmod 0700 data data/secrets
+mkdir -p data/secrets data/state
+chmod 0700 data data/secrets data/state
+chown 10001:root data/state
 if [[ ! -e data/secrets/token ]]; then
   openssl rand -base64 48 | tr -d '\n' > data/secrets/token
   printf '\n' >> data/secrets/token
 fi
 chown 10001:root data/secrets/token
 chmod 0400 data/secrets/token
+if [[ ! -e data/secrets/owner-password-hash ]]; then
+  printf 'disabled\n' > data/secrets/owner-password-hash
+fi
+chown 10001:root data/secrets/owner-password-hash
+chmod 0400 data/secrets/owner-password-hash
 if [[ "$MODE" == https ]]; then
   PUBLIC="https://$DOMAIN"
   REMOTE_HOSTS="$DOMAIN"
   MAIL="$EMAIL"
   DOM="$DOMAIN"
+  RESOURCE_URL="$PUBLIC/mcplunex/mcp"
+  ISSUER_URL="$PUBLIC/mcplunex"
 else
   PUBLIC="http://127.0.0.1:$LOCAL_PORT"
   REMOTE_HOSTS="127.0.0.1:*,localhost:*"
   MAIL="no-reply@example.invalid"
   DOM="localhost"
+  RESOURCE_URL="$PUBLIC/mcp"
+  ISSUER_URL="$PUBLIC"
 fi
 if [[ -f .env ]]; then
   previous_public="$(grep "^LUNEX_REMOTE_ISSUER_URL=" .env | cut -d= -f2-)"
-  [[ "$PUBLIC" == "$previous_public" ]] || fail "Existing endpoint differs; refusing to change the installation"
+  [[ "$ISSUER_URL" == "$previous_public" ]] || fail "Existing endpoint differs; refusing to change the installation"
+  prior_auth="$(sed -n 's/^LUNEX_REMOTE_AUTH_MODE=//p' .env | head -1)"
+  [[ "${prior_auth:-static}" == "$AUTH_MODE" ]] || fail "Existing auth mode differs; manually migrate credentials"
   echo "Existing .env retained; reconfiguration is manual."
 else
   cat > .env <<EOF
 COMPOSE_PROJECT_NAME=lunex-remote-$LOCAL_PORT
+LUNEX_REMOTE_AUTH_MODE=$AUTH_MODE
 LUNEX_REMOTE_LOCAL_PORT=$LOCAL_PORT
-LUNEX_REMOTE_RESOURCE_URL=$PUBLIC/mcp
-LUNEX_REMOTE_ISSUER_URL=$PUBLIC
+LUNEX_REMOTE_RESOURCE_URL=$RESOURCE_URL
+LUNEX_REMOTE_ISSUER_URL=$ISSUER_URL
 LUNEX_REMOTE_ALLOWED_HOSTS=$REMOTE_HOSTS
 LUNEX_REMOTE_DOMAIN=$DOM
 LUNEX_REMOTE_EMAIL=$MAIL
@@ -127,8 +143,12 @@ fi
 bash scripts/smoke-test.sh
 
 echo "Lunex Remote installed at $INSTALL_DIR"
-echo "Endpoint: $PUBLIC/mcp"
-echo "Authentication: bearer only (OAuth/ChatGPT automatic login NOT implemented yet)."
+echo "Endpoint: $RESOURCE_URL"
+echo "Owner consent: $ISSUER_URL/ (OAuth mode only)"
+if [[ "$AUTH_MODE" == oauth ]]; then
+  echo "Set owner password securely with: sudo python3 $INSTALL_DIR/scripts/set-owner-password.py"
+fi
+echo "Authentication mode: $AUTH_MODE (owner confirmation is required for OAuth)."
 echo "Token stored privately in $INSTALL_DIR/data/secrets/token; do not share it."
 echo "Health: docker compose ps"
 echo "Update: cd $INSTALL_DIR && bash scripts/update.sh"
