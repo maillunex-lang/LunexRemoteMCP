@@ -10,7 +10,7 @@
 - OAuth metadata: **https://rikagro.ru/.well-known/oauth-authorization-server/mcplunex**
 - Resource metadata: **https://rikagro.ru/.well-known/oauth-protected-resource/mcplunex/mcp**
 
-Адреса привязаны к домену, не к IP текущего VPS. Все приложения должны использовать только HTTPS-URL, а не адрес 195.216.188.80.
+Адреса привязаны к домену, не к IP текущего VPS. Все приложения должны использовать только HTTPS-URL, а не конкретный IP-адрес.
 
 ## Чистый VPS
 

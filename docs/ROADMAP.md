@@ -27,6 +27,7 @@
 - Утверждён единый публичный endpoint `https://rikagro.ru/mcplunex/mcp`; вход владельца/согласие `https://rikagro.ru/mcplunex/`. При переносе VPS обновляется DNS домена, IP в исходники не зашивается.
 - Реализован SQLite OAuth backend, динамическая регистрация, PKCE, одноразовые коды, consent ticket, refresh token rotation, revocation, scope remote:read, пароль владельца через scrypt, ограничение попыток входа.
 - Полный интеграционный тест **через публичный HTTPS** прошёл: discovery, registration, consent, неверный пароль, правильный пароль, PKCE, MCP ping, refresh, revoke, 401.
+- GitHub Actions [46183215921](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46183215921): **success**, задания OAuth HTTP, test и fresh-install. Отсутствие интеграции с личным аккаунтом ChatGPT остаётся блокером приёмки.
 - Дополнительно проверен Caddy с HTTPS на локальном тестовом сертификате для `/mcplunex/` и metadata endpoints. Публичный Caddy ACME на новом VPS не проверен.
 - Реальное подключение личного MCP-плагина в ChatGPT ещё **не подтверждено**. Пока это не сделано, M2 не может быть принят.
 - Подробности: [DOMAIN_AND_OAUTH.md](DOMAIN_AND_OAUTH.md), [PROJECT_STATUS.md](PROJECT_STATUS.md).
