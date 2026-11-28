@@ -32,7 +32,7 @@
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
     "docs/stages/M3/INDEX.md": "3341107c6f2e58f4b59c48afb1349accc2929f01c7501aa30f1e91b3fbd62434",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
-    "docs/stages/M3/tasks/M3.2.md": "4262701e22b0194700a863d6d12c50117095f54e59e790e800c1a7680f411394",
+    "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
     "docs/stages/M3/tasks/M3.3.md": "3a0bb4c638a867c0e898f4a22a1ba7e467558f77b5db06b8da5b35a95f5c561b",
     "docs/stages/M3/tasks/M3.4.md": "93911558bd4ad41d05ef754f6af9cf17c42ce280f55e2f3d8ea6aeeeb0e4d040",
     "docs/stages/M3/tasks/M3.5.md": "9296200e58ee60dd88ddecf80f2c22803aeb79169d8160c0a7b15221a6158ab6",
@@ -691,7 +691,8 @@
       "acceptance": [
         "Windows read-only agent реально подключён; heartbeat подтверждён шлюзом",
         "Windows автозапуск через пользовательский Task Scheduler зарегистрирован; перезагрузка для физической приёмки пока не проводилась",
-        "VPS agent установлен и service enabled; pairing ожидает ручного подтверждения владельца"
+        "VPS agent установлен и service enabled; pairing ожидает ручного подтверждения владельца",
+        "VPS pairing подтверждён владельцем; systemd service active; heartbeat обоих устройств подтверждён"
       ],
       "depends_on": [
         "M3.1"

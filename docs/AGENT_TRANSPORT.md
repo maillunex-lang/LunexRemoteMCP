@@ -49,3 +49,6 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 - Windows: добавлена задача Планировщика `LunexRemoteAgent` по событию входа `maill`, no interactive elevation; запуск после reboot пока не проверен.
 - VPS Ubuntu: исходящий скрипт установлен в `/home/gamedev/.local/share/lunex-agent/agent.py`, системный юнит `lunex-vps-agent.service` включён, но ещё не запущен, пока владелец не подтвердит VPS-pairing (код действует 10 минут). Приёмку считать выполненной только после фактического heartbeat.
 - Не меняли VPN, firewall, Nginx и существующие игровые службы. Текущий агент не управляет файлами/командами/экраном.
+
+### M3: подтверждение VPS
+Владелец подтвердил VPS pairing. Служба lunex-vps-agent.service запущена; heartbeat Windows и VPS подтверждён. Автозапуск после реальной перезагрузки ещё не проверен. Следующий шаг: политики разрешений и аудит.
