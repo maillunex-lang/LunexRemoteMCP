@@ -11,4 +11,5 @@ if docker compose ps --format json 2>/dev/null | grep -q '"Service":"https"'; th
 else
   docker compose up -d --build
 fi
+bash scripts/smoke-test.sh
 echo "Update complete. Review git log -1 and docker compose ps."

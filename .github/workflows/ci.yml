@@ -26,7 +26,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python -m py_compile server.py
-          bash -n scripts/install.sh scripts/update.sh
+          bash -n scripts/install.sh scripts/update.sh scripts/smoke-test.sh
 
       - name: Compose configuration
         run: docker compose config --quiet
@@ -48,6 +48,8 @@ jobs:
           [[ "$ready" == 1 ]] || { docker compose logs --tail=80 mcp; exit 1; }
           unauthorized="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18799/mcp)"
           [[ "$unauthorized" == 401 ]] || exit 1
+          printf "LUNEX_REMOTE_LOCAL_PORT=18799\n" > .env
+          bash scripts/smoke-test.sh
           docker compose ps
 
       - name: Cleanup

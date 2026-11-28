@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# End-to-end smoke check, does not print bearer credentials.
+set -Eeuo pipefail
+cd "$(dirname "$0")/.."
+[[ -f .env && -f data/secrets/token ]] || { echo "Install data missing"; exit 1; }
+PORT="$(sed -n 's/^LUNEX_REMOTE_LOCAL_PORT=//p' .env | head -1)"
+[[ "$PORT" =~ ^[0-9]+$ ]] || { echo "Invalid local port"; exit 1; }
+ready=0
+for i in $(seq 1 40); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz" || true)"
+  if [[ "$code" == "200" ]]; then ready=1; break; fi
+  sleep 1
+done
+[[ "$ready" == 1 ]] || { echo "MCP health endpoint did not become ready"; exit 1; }
+code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/mcp")"
+[[ "$code" == "401" ]] || { echo "Unauthorized request unexpectedly returned HTTP $code"; exit 1; }
+docker compose exec -T mcp python - <<'PY'
+import asyncio
+from pathlib import Path
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+
+async def main():
+    token = Path("/run/lunex/token").read_text().strip()
+    async with streamablehttp_client("http://127.0.0.1:8000/mcp", headers={"Authorization": "Bearer " + token}, timeout=15.0) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = [tool.name for tool in (await session.list_tools()).tools]
+            assert tools == ["ping", "vps_info", "list_files"], tools
+            ping = await session.call_tool("ping", {})
+            assert not ping.isError and '"ok": true' in str(ping.content)
+            traversal = await session.call_tool("list_files", {"relative_path": "../"})
+            assert not traversal.isError and "Path forbidden" in str(traversal.content)
+    print("MCP_AUTHORIZED_SMOKE_OK ping/tools/list/traversal")
+asyncio.run(main())
+PY
+echo "MCP_SMOKE_PASS health/401/auth"

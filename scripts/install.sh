@@ -124,6 +124,8 @@ if [[ "$MODE" == https ]]; then
 else
   docker compose up -d --build
 fi
+bash scripts/smoke-test.sh
+
 echo "Lunex Remote installed at $INSTALL_DIR"
 echo "Endpoint: $PUBLIC/mcp"
 echo "Authentication: bearer only (OAuth/ChatGPT automatic login NOT implemented yet)."
