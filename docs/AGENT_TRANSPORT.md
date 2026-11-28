@@ -70,3 +70,7 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 ## M3.8–M3.11: четыре read-only задачи
 
 [READONLY_WORK.md](READONLY_WORK.md): строгая очередь host.info, отдельный opt-in worker, anti-replay + cancellation, тесты. Старые агенты и VPN не изменяются.
+
+## Windows scheduler recovery
+
+Windows-агент использует S4U для неинтерактивного запуска под существующей учётной записью `maill`. Старый код 267011 означает «ещё не запускался», а не ошибку Python. Подтверждены Running/267009, один процесс, heartbeat и настоящий ответ host.info. VPN не меняли; физический reboot-тест будет M3.14.

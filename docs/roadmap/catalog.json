@@ -597,7 +597,7 @@
       "id": "M3.13",
       "stage": "M3",
       "title": "Windows agent service / Task Scheduler восстановление и реальная приёмка host.info",
-      "status": "blocked_by_windows_scheduler",
+      "status": "accepted_pending_reboot",
       "depends_on": [
         "M3.12"
       ],
@@ -606,9 +606,27 @@
         "docs/AGENT_TRANSPORT.md"
       ],
       "acceptance": [
-        "Подготовлен Windows agent.py и readonly_worker.py, backup старого агента и экспорта задачи сделаны",
-        "Task Scheduler LastTaskResult 267011, не запускает агент при Start-ScheduledTask; процесс из Termalin не переживает окончание SSH сессии",
-        "Требуется независимый надёжный Windows startup без вмешательства в VPN и проверка физического host.info, затем подтвердить права"
+        "Windows Task Scheduler switched from Interactive to S4U, avoiding absent maill interactive session; Running, 267009",
+        "Windows agent persists outside Termalin command and emits current heartbeat over HTTPS, Amnezia VPN left active",
+        "Physical Windows host.info completed: Windows 11 / 16 logical processors; policy restored to deny, audit intact",
+        "No reboot performed, startup survival after Windows reboot still unverified"
+      ]
+    },
+    {
+      "id": "M3.14",
+      "stage": "M3",
+      "title": "Проверить Windows S4U автозапуск после реального перезапуска без отключения VPN",
+      "status": "pending_physical_reboot",
+      "depends_on": [
+        "M3.13"
+      ],
+      "docs": [
+        "docs/AGENT_TRANSPORT.md",
+        "docs/READONLY_WORK.md"
+      ],
+      "acceptance": [
+        "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
+        "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN"
       ]
     }
   ]

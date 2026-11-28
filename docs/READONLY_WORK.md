@@ -19,3 +19,7 @@ Gateway Docker commit `1d1aa90`, healthy, 110 unit/ASGI tests and CI 46191092892
 - VPS accepted: saved agent/service backups, enabled --readonly-work on gamedev systemd agent, received real host.info response Linux 7.0.0-42-generic, CPU 4. Owner policy returned to deny after test.
 - Windows prepared: new agent and worker downloaded, backed up earlier agent and task XML. Task Scheduler code 267011 means the attempted task did not start; direct Python process via remote command does not persist after disconnect. Scheduler restored to heartbeat-only configuration, though startup requires separate diagnosis.
 - Outstanding: durable Windows agent service/run-at-logon physical verification, then Windows HTTPS host.info with readonly policy, restored deny.
+
+## Windows real host.info acceptance (2026-11-29)
+
+The scheduler blocker is resolved. It stemmed from an InteractiveToken task running as `maill` while the active desktop was under `lunexrdp`. Changed only the LunexRemoteAgent task to S4U, then started the opted-in readonly agent. Windows Task Scheduler reports Running/267009 and the server receives heartbeat. Physical host.info returned Windows 11 and 16 logical processors. Policy was restored to deny and audit verified; Amnezia remained running. Reboot acceptance remains open and is tracked under M3.14.
