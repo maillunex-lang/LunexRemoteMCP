@@ -1,0 +1,32 @@
+[Unit]
+Description=Lunex Remote MCP (read-only MVP)
+After=network.target
+
+[Service]
+Type=simple
+User=lunexremote
+Group=lunexremote
+WorkingDirectory=/opt/lunex-remote
+Environment=LUNEX_REMOTE_TOKEN_FILE=/etc/lunex-remote/token
+Environment=LUNEX_REMOTE_READ_ROOT=/opt/lunex-remote
+Environment=LUNEX_REMOTE_BIND=127.0.0.1
+Environment=LUNEX_REMOTE_PORT=18798
+Environment=LUNEX_REMOTE_RESOURCE_URL=https://rikagro.ru/remote/mcp
+Environment=LUNEX_REMOTE_ISSUER_URL=https://rikagro.ru
+ExecStart=/opt/lunex-remote/.venv/bin/python /opt/lunex-remote/server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadOnlyPaths=/opt/lunex-remote /etc/lunex-remote
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target
