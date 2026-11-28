@@ -55,3 +55,23 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker compose down -v || true
+  fresh-install:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install using the public one-command entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/maillunex-lang/LunexRemoteMCP/main/scripts/install.sh | sudo bash -s -- --dir /opt/lunex-remote-ci --port 18812
+          sudo bash /opt/lunex-remote-ci/scripts/install.sh --dir /opt/lunex-remote-ci --port 18812
+          sudo bash /opt/lunex-remote-ci/scripts/update.sh
+          curl -fsS http://127.0.0.1:18812/healthz >/dev/null
+          echo CLEAN_HOST_INSTALL_REINSTALL_UPDATE_PASS
+      - name: Cleanup test installation
+        if: always()
+        run: |
+          if [ -f /opt/lunex-remote-ci/compose.yaml ]; then
+            cd /opt/lunex-remote-ci
+            sudo docker compose down -v || true
+          fi
