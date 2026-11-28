@@ -17,7 +17,8 @@
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
-| M3.3, M3.5 | Outstanding | Android APK and acceptance across all devices |
+| M3.3 | Test APK built on VPS; owner pairing pending | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
+| M3.5, M3.15 | Pending | Three-device physical validation requires installing and pairing iQOO 15R; Windows reboot check remains separate. |
 | M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
@@ -25,7 +26,7 @@
 
 - Public OAuth gateway: https://rikagro.ru/mcplunex/mcp; owner device page: https://rikagro.ru/mcplunex/owner/devices.
 - Both outbound agents are authenticated separately from ChatGPT; no inbound Windows port or VPN changes.
-- Current agent sends heartbeat only. **No remote shell/PowerShell execution, filesystem write, screen access or Android APK.**
+- Current agent sends heartbeat only. **No remote shell/PowerShell execution, filesystem write or screen access. Android test APK exists but is not yet installed/accepted.**
 - Task intents persist in `/state/tasks.sqlite3` and contain only action types, device IDs and status. No shell text, file paths or environment variables can be submitted. See [TASK_QUEUE.md](TASK_QUEUE.md).
 - The new security DB is private `/state/security.sqlite3`. Device policies default to `deny`; the active read-only heartbeat protocol is unchanged. The owner controls pairing via a password form. OAuth still permits `remote:read` only.
 - Audit is hash-chained for tamper detection, but **not immutable against database administrators**; external anchoring and stronger rate limits/CSRF controls remain roadmap items.
@@ -106,3 +107,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - VPS: installed identical offline sandbox_reader under `/home/gamedev/.local/share/lunex-agent/`, created `read-sandbox/probe_m41.txt` owned by gamedev with restrictive permissions. Local Python list/read succeeded. VPS agent, Nginx, Docker remain active.
 - Windows ExecutionPolicy prevented launching a downloaded `.ps1` file directly. Did **not** disable or bypass this policy; equivalent read-only checks via Termalin PowerShell succeed. Owner's reboot planned for later, not performed.
 - M4.2 is future work: typed authenticated owner-approved sandbox.list/read via agent. Current remote agent still executes only `host.info`, and both devices remain `deny` by default. No user project files were accessed by the sandbox test.
+
+## M3.3 Android test APK built (2026-11-29)
+
+- GitHub research: MeshCentralAndroidAgent (Apache-2.0), PocketMCP (MIT), Termux:API (GPLv3, referenced only) were evaluated; original Android Java app has no third-party runtime dependencies.
+- Native `ru.rikagro.lunexagent` package: SDK 29–36, target 36; explicit owner pairing with a 10-minute code; HTTPS outgoing to the existing gateway; Android Keystore AES-256-GCM for the device bearer credential; user-started foreground dataSync with notification/stop and 30-second heartbeat. No phone-side shell/ADB/file/Accessibility access.
+- SDK Build Tools 36.0.0 on VPS built a **test-signed APK**; zipalign and apksigner verified. Exact artifact recorded in [ANDROID_AGENT.md](ANDROID_AGENT.md). The server and running Windows/VPS agents were **not** modified for this build.
+- Android 17 physical installation, owner pairing and heartbeat remain unverified until owner installs. Android 15+ dataSync time limit and OEM background throttling must be tested before persistent claims.

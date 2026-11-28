@@ -19,7 +19,7 @@
 |---|---|---|---|
 | M3.1 | P0 | IMPLEMENTED | Device SQLite registry, expiring pairing, owner approval and revocation tests |
 | M3.2 | P0 | PAIRED Windows+VPS, reboot check open | Outbound Windows/Linux read-only agent, persistent local identity and reconnect |
-| M3.3 | P0 | PLANNED | Android 17 agent prototype, opt-in foreground constraints, battery policy |
+| M3.3 | P0 | TEST APK BUILT; DEVICE PAIRING PENDING | Native Android 17 agent, owner pairing, Keystore, foreground dataSync with platform time limits |
 | M3.4 | P0 | SECURITY CORE + READONLY MCP, further gates open | OAuth owner-visible device inventory and audit |
 | M3.5 | P0 | PLANNED | E2E Windows and VPS, then Android with user's explicit install/approval |
 | M3.6 | P0 | CODE READY, no execution | Safe durable queue with per-device intent types, idempotency, cancellation and expiry |
@@ -74,3 +74,7 @@ No reliance on Termalin once installed. For portable use, installer sets gateway
 ## Windows scheduler recovery
 
 Windows-агент использует S4U для неинтерактивного запуска под существующей учётной записью `maill`. Старый код 267011 означает «ещё не запускался», а не ошибку Python. Подтверждены Running/267009, один процесс, heartbeat и настоящий ответ host.info. VPN не меняли; физический reboot-тест будет M3.14.
+
+## Android Agent 0.1.0 built
+
+Добавлен собственный Android APK (Java, SDK 36) без зависимости от Termux и платных SDK. Исходники и тесты описаны в [ANDROID_AGENT.md](ANDROID_AGENT.md). Обмен ключом использует существующие endpoints /agent/pair/start и /agent/pair/exchange, owner password остаётся только в браузере. Тестовый APK собран, но ещё **не установлен и не сопряжён** с реальным iQOO 15R. Android 15+ ограничивает длительность работы dataSync foreground-сервиса; 24/7 соединение не обещаем. Файлы, экран и shell недоступны.

@@ -1,0 +1,40 @@
+name: Android Agent test APK
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - "scripts/build_android_test.sh"
+      - "tests/test_android_agent.py"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-android-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK Platform 36 and Build Tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Check Android security contract
+        run: python3 -m unittest tests.test_android_agent -v
+      - name: Compile and sign disposable debug APK
+        env:
+          LUNEX_TEST_KEY_DIR: ${{ runner.temp }}/lunex-agent-test-keys
+        run: bash scripts/build_android_test.sh
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lunex-Agent-Android-0.1.0-test
+          path: android/build/Lunex-Agent-0.1.0-test.apk
+          if-no-files-found: error
+          retention-days: 7

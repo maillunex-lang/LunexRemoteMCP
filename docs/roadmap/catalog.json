@@ -16,7 +16,8 @@
       "docs/SECURITY_POLICIES.md",
       "docs/TASK_QUEUE.md",
       "docs/OWNER_SECURITY.md",
-      "docs/READONLY_WORK.md"
+      "docs/READONLY_WORK.md",
+      "docs/ANDROID_AGENT.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md",
@@ -411,16 +412,21 @@
     {
       "id": "M3.3",
       "stage": "M3",
-      "title": "Android 17: Termux прототип, затем подписанный APK",
-      "status": "planned",
+      "title": "Android 17: нативный Lunex Agent APK, без Termux",
+      "status": "test_apk_built_pending_owner_install",
       "depends_on": [
         "M3.2"
       ],
       "docs": [
+        "docs/ANDROID_AGENT.md",
         "docs/AGENT_TRANSPORT.md"
       ],
       "acceptance": [
-        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+        "Нативный Android 29–36 Java клиент, одноразовое owner-approved pairing, Keystore AES-256-GCM",
+        "Foreground dataSync сервис, heartbeat каждые 30 секунд и только host.info; без shell/Accessibility",
+        "Подписанная тестовым ключом APK собрана на VPS из Android SDK 36, apksigner verify и zipalign PASS",
+        "Семь Android contract tests PASS; физическая установка на iQOO 15R ожидает владельца",
+        "Не заявлять непрерывную работу 24/7 из-за Android 15+ dataSync quota"
       ]
     },
     {
@@ -675,6 +681,27 @@
         "Типизированные задания sandbox.list/read с фиксированным локальным корнем и безопасным basename; никакого arbitrary path",
         "Взаимная авторизация агента, лимиты размеров ответа и TTL, отмена, отзыв прав, anti-replay, независимый аудит",
         "Отрицательные тесты безопасности + реальные Windows/Linux результаты перед публикацией"
+      ]
+    },
+    {
+      "id": "M3.15",
+      "stage": "M3",
+      "title": "Физическое подключение iQOO 15R Android 17, owner pairing, heartbeat и host.info",
+      "status": "pending_owner_install",
+      "depends_on": [
+        "M3.3",
+        "M3.4"
+      ],
+      "docs": [
+        "docs/ANDROID_AGENT.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Владелец устанавливает тестовый APK, видит код pairing и одобряет в защищённом кабинете",
+        "Сервер фиксирует третье устройство android с новым heartbeat при включённом VPN",
+        "Проверка безопасной остановки службы, повторного подключения и работы после блокировки экрана",
+        "При отдельном разрешении readonly физический host.info, затем восстановление deny",
+        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO"
       ]
     }
   ]

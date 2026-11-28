@@ -5,3 +5,6 @@ __pycache__/
 *.token
 secrets/
 data/
+
+# Generated Android APK and intermediates. Publish through GitHub Releases.
+android/build/

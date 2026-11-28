@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "a0503ca187a0f97da6fe023e6cfee74201a337ea9ce4506aefea768ba654ba90",
+    "docs/ROADMAP.md": "aad026024883e069edea34c717a151759a4293061a8aebf5048d71664801c44c",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "c7dbda3379b146f01b19881656d56442a560ed50055172b7e22eaa9c341d701f",
+    "docs/roadmap/INDEX.md": "62ac658d2510e7ebd884729eca0649be952c9cc129ea9423fd5a42e0a7c4a49c",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -30,15 +30,16 @@
     "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
     "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
-    "docs/stages/M3/INDEX.md": "f604305e791ccbfd5cd8b84b81b66a5199e5e42f1572410e937cec440b8f9f33",
+    "docs/stages/M3/INDEX.md": "333150362ef7e8427e428149f957db2f0d6ebcf5b14b1c3bd28097371ee8bd54",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
     "docs/stages/M3/tasks/M3.10.md": "550b0c6adee2120013f57bb66b6044f5b2082851a8608b03aabe692a6195a1ed",
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
     "docs/stages/M3/tasks/M3.12.md": "4af613a265629729a38e62f96fd6371da8bd09c4a34255c8f9c08ca623bfe459",
     "docs/stages/M3/tasks/M3.13.md": "b61b456de12953940db7135d648746a24f94f0e9e8186b7793f2f5f4245dc38b",
     "docs/stages/M3/tasks/M3.14.md": "d375adbabbdece862a63da157fabaebf40ceca937a0d8aec67dfc8daa447f54c",
+    "docs/stages/M3/tasks/M3.15.md": "49b5820bbc6ab5be80077cc99a7335fabc182525c4d3d7c030ee8b02c632c27f",
     "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
-    "docs/stages/M3/tasks/M3.3.md": "3a0bb4c638a867c0e898f4a22a1ba7e467558f77b5db06b8da5b35a95f5c561b",
+    "docs/stages/M3/tasks/M3.3.md": "8e86b58c587c77e6241893f5484c3abc2c6f99848138f06d0a63686cf58f6e46",
     "docs/stages/M3/tasks/M3.4.md": "f751f426275bfda74a8b6454a0d6cb12076eafdc9a5855c7bf2f34f448bff774",
     "docs/stages/M3/tasks/M3.5.md": "9296200e58ee60dd88ddecf80f2c22803aeb79169d8160c0a7b15221a6158ab6",
     "docs/stages/M3/tasks/M3.6.md": "4542c7be0f6fb184708eeb00731bd8c51a58a30adc0d83949b5860847e2a8c5e",
@@ -63,7 +64,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "137c647f264bb6aa47e14f489824aa10a2d2e902c1832dedffb4ddf19544f82f",
+  "source_sha256": "4857055a2d2bf83cce6e0a087c7a64458ea01a8922cf9dde1b14a1117762f3b3",
   "stages": [
     {
       "docs": [
@@ -154,13 +155,14 @@
         "docs/SECURITY_POLICIES.md",
         "docs/TASK_QUEUE.md",
         "docs/OWNER_SECURITY.md",
-        "docs/READONLY_WORK.md"
+        "docs/READONLY_WORK.md",
+        "docs/ANDROID_AGENT.md"
       ],
       "id": "M3",
       "order": 4,
       "path": "docs/stages/M3/INDEX.md",
       "priority": "P0",
-      "status": "M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
+      "status": "M3.3 ТЕСТОВЫЙ ANDROID APK СОБРАН (PAIRING ОЖИДАЕТ), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
       "summary": "Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск",
       "tasks": [
         "M3.1",
@@ -176,7 +178,8 @@
         "M3.11",
         "M3.12",
         "M3.13",
-        "M3.14"
+        "M3.14",
+        "M3.15"
       ],
       "title": "M3: защищённые агенты + permissions"
     },
@@ -736,19 +739,24 @@
     },
     {
       "acceptance": [
-        "Подтверждена проверяемыми тестами, нет разрешения выполнять команды без владельца"
+        "Нативный Android 29–36 Java клиент, одноразовое owner-approved pairing, Keystore AES-256-GCM",
+        "Foreground dataSync сервис, heartbeat каждые 30 секунд и только host.info; без shell/Accessibility",
+        "Подписанная тестовым ключом APK собрана на VPS из Android SDK 36, apksigner verify и zipalign PASS",
+        "Семь Android contract tests PASS; физическая установка на iQOO 15R ожидает владельца",
+        "Не заявлять непрерывную работу 24/7 из-за Android 15+ dataSync quota"
       ],
       "depends_on": [
         "M3.2"
       ],
       "docs": [
+        "docs/ANDROID_AGENT.md",
         "docs/AGENT_TRANSPORT.md"
       ],
       "id": "M3.3",
       "path": "docs/stages/M3/tasks/M3.3.md",
       "stage": "M3",
-      "status": "planned",
-      "title": "Android 17: Termux прототип, затем подписанный APK"
+      "status": "test_apk_built_pending_owner_install",
+      "title": "Android 17: нативный Lunex Agent APK, без Termux"
     },
     {
       "acceptance": [
@@ -1016,6 +1024,28 @@
       "stage": "M4",
       "status": "planned",
       "title": "Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей"
+    },
+    {
+      "acceptance": [
+        "Владелец устанавливает тестовый APK, видит код pairing и одобряет в защищённом кабинете",
+        "Сервер фиксирует третье устройство android с новым heartbeat при включённом VPN",
+        "Проверка безопасной остановки службы, повторного подключения и работы после блокировки экрана",
+        "При отдельном разрешении readonly физический host.info, затем восстановление deny",
+        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO"
+      ],
+      "depends_on": [
+        "M3.3",
+        "M3.4"
+      ],
+      "docs": [
+        "docs/ANDROID_AGENT.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "id": "M3.15",
+      "path": "docs/stages/M3/tasks/M3.15.md",
+      "stage": "M3",
+      "status": "pending_owner_install",
+      "title": "Физическое подключение iQOO 15R Android 17, owner pairing, heartbeat и host.info"
     }
   ],
   "warnings": []
