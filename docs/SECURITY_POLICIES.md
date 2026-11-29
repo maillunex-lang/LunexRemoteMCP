@@ -1,6 +1,6 @@
 # M3.4 · Policies, owner approval and audit
 
-**Status 2026-11-29:** security kernel and readonly inventory implemented; remote command execution and owner policy management via MCP are **not enabled**.
+**Status 2026-11-29:** security kernel and readonly inventory implemented. M4.4 adds typed diagnostics + Linux one-shot owner-approved exec **in PR only** (not production). Standing shell and MCP-driven command approval remain **not enabled**. See [SAFE_COMMAND.md](SAFE_COMMAND.md).
 
 ## Data flow and trust boundary
 

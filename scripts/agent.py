@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 import urllib.error
 import urllib.request
 from readonly_worker import run_readonly_job
+from typed_worker import run_typed_job
+from approved_worker import run_approved_job, ApprovedWorkerError
 from sandbox_reader import default_root, read_text_file, SandboxError
 from binary_source import BinarySourceError, read_bounded_chunk
 import base64
@@ -201,27 +203,14 @@ def binary_once(client, device_id: str, credential: str,
         print("Binary fragment not accepted",flush=True)
 
 
-def poll_once(client, device_id: str, credential: str, readonly_work: bool,
-              *, relay_source: bool = False, binary_source_root: Path | None = None) -> None:
-    headers = {"Authorization": "Bearer " + credential}
-    status, _ = client.request("POST", "/agent/heartbeat",
-                               json_data={"device_id": device_id}, headers=headers)
-    _status_ok(status, "Heartbeat")
-    print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
-    if relay_source:
-        relay_once(client, device_id, credential)
-    if binary_source_root is not None:
-        binary_once(client, device_id, credential, source_root=binary_source_root)
-    if not readonly_work:
-        return
+def _poll_readonly(client, device_id: str, headers: dict) -> None:
     status, response = client.request("POST", "/agent/work/lease",
                                       json_data={"device_id": device_id}, headers=headers)
     _status_ok(status, "Readonly work lease")
     job = response.get("job")
     if job is None:
         return
-    # The agent executes one built-in host.info function only.
-    # No shell commands, input payloads or file paths are supported.
+    # Built-in host.info only — no shell, payloads or paths.
     result = run_readonly_job(job)
     complete_status, _ = client.request("POST", "/agent/work/result",
                                         json_data={"device_id": device_id,
@@ -234,8 +223,78 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
         print("Read-only host.info result acknowledged", flush=True)
 
 
+def _poll_typed_diag(client, device_id: str, headers: dict) -> None:
+    status, response = client.request("POST", "/agent/diag/lease",
+                                      json_data={"device_id": device_id}, headers=headers)
+    if status in (404, 405):
+        return
+    _status_ok(status, "Typed diagnostics lease")
+    job = response.get("job")
+    if job is None:
+        return
+    # Fixed operation ID only; worker uses stdlib / kernel interfaces.
+    result = run_typed_job(job)
+    complete_status, _ = client.request(
+        "POST", "/agent/diag/result",
+        json_data={"device_id": device_id, "job_id": job["id"],
+                   "lease": job["lease"], "result": result},
+        headers=headers)
+    if complete_status != 200:
+        print("Typed diagnostics result rejected or expired", flush=True)
+    else:
+        print("Typed diagnostics acknowledged", flush=True)
+
+
+def _poll_approved_exec(client, device_id: str, headers: dict, platform_kind: str) -> None:
+    status, response = client.request(
+        "POST", "/agent/exec/lease",
+        json_data={"device_id": device_id, "platform": platform_kind}, headers=headers)
+    if status in (404, 405):
+        return
+    _status_ok(status, "Approved exec lease")
+    job = response.get("job")
+    if job is None:
+        return
+    try:
+        result = run_approved_job(job)
+    except ApprovedWorkerError:
+        # Never log command text. Fail closed without completing a forged job.
+        print("Approved exec refused by local worker policy", flush=True)
+        return
+    complete_status, _ = client.request(
+        "POST", "/agent/exec/result",
+        json_data={"device_id": device_id, "job_id": job["id"], "lease": job["lease"],
+                   "command_sha256": job["command_sha256"], "result": result},
+        headers=headers)
+    if complete_status != 200:
+        print("Approved exec result rejected or expired", flush=True)
+    else:
+        print("Approved exec result acknowledged", flush=True)
+
+
+def poll_once(client, device_id: str, credential: str, readonly_work: bool,
+              *, relay_source: bool = False, binary_source_root: Path | None = None,
+              typed_diagnostics: bool = False, approved_exec: bool = False) -> None:
+    headers = {"Authorization": "Bearer " + credential}
+    status, _ = client.request("POST", "/agent/heartbeat",
+                               json_data={"device_id": device_id}, headers=headers)
+    _status_ok(status, "Heartbeat")
+    print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+    if relay_source:
+        relay_once(client, device_id, credential)
+    if binary_source_root is not None:
+        binary_once(client, device_id, credential, source_root=binary_source_root)
+    if readonly_work:
+        _poll_readonly(client, device_id, headers)
+    if typed_diagnostics:
+        _poll_typed_diag(client, device_id, headers)
+    if approved_exec:
+        _poll_approved_exec(client, device_id, headers, detect_platform())
+
+
 def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False,
-            *, relay_source: bool = False, binary_source_root: Path | None = None):
+            *, relay_source: bool = False, binary_source_root: Path | None = None,
+            typed_diagnostics: bool = False, approved_exec: bool = False):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -245,7 +304,9 @@ def monitor(client, identity_path: Path, interval: int, readonly_work: bool = Fa
         try:
             poll_once(client, device_id, credential, readonly_work,
                       relay_source=relay_source,
-                      binary_source_root=binary_source_root)
+                      binary_source_root=binary_source_root,
+                      typed_diagnostics=typed_diagnostics,
+                      approved_exec=approved_exec)
             retry_delay = interval
         except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
             # Never log URL, Authorization header, device credential or exception text.
@@ -266,6 +327,10 @@ def main(argv=None):
     watch = sub.add_parser("monitor")
     watch.add_argument("--interval", type=int, default=30)
     watch.add_argument("--readonly-work", action="store_true", help="Opt-in fixed host.info worker only")
+    watch.add_argument("--typed-diagnostics", action="store_true",
+                       help="Opt-in M4.4 Gate A fixed diagnostics (os.identity/uptime/disk.free)")
+    watch.add_argument("--approved-exec", action="store_true",
+                       help="Opt-in M4.4 Gate B Linux one-shot owner-approved commands only")
     watch.add_argument("--relay-source", action="store_true",
                        help="Opt-in source-only fixed text sandbox relay, no writes")
     watch.add_argument("--binary-source-root", type=Path, default=None,
@@ -280,9 +345,13 @@ def main(argv=None):
             parser.error("Heartbeat interval must be 10–300s")
         if args.binary_source_root is not None and not args.binary_source_root.is_absolute():
             parser.error("Binary source root must be an absolute operator path")
+        if args.approved_exec and detect_platform() == "windows":
+            parser.error("Windows Gate B is disabled (no reliable unprivileged isolation)")
         monitor(client, args.identity, args.interval,
                 readonly_work=args.readonly_work, relay_source=args.relay_source,
-                binary_source_root=args.binary_source_root)
+                binary_source_root=args.binary_source_root,
+                typed_diagnostics=args.typed_diagnostics,
+                approved_exec=args.approved_exec)
 
 
 if __name__ == "__main__":

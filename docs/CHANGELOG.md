@@ -1,5 +1,10 @@
 # История изменений
 
+## 2026-11-29 · M4.4 PR (код, не деплой)
+- Gate A: typed diagnostics `os.identity` / `host.uptime` / `disk.free` через outbound agent.
+- Gate B: one-shot owner HTTPS approval (exact text+SHA-256+device+TTL); Linux unprivileged `shell=False`; Windows Gate B отключён (blocker).
+- 241 локальных unittest; docs/SAFE_COMMAND.md + отчёт; production не трогали.
+
 ## 2026-11-29 · Директорский приоритет Termalin Independence
 - M4.4 safe commands → M4.5 file operations → M4.6 jobs → M7.1 recovery → M4.7 live no-Termalin acceptance.
 - Cursor один активный исполнитель, второй ChatGPT агент свободен; M6.5+ отложены.
