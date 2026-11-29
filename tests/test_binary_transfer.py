@@ -70,6 +70,8 @@ class ChunkTests(unittest.TestCase):
         source=self.relay.source_claim(self.source)
         self.assertEqual(source["max_bytes"],CHUNK_BYTES)
         self.assertEqual(source["offset"],0)
+        self.assertEqual(source["total_bytes"],len(self.data))
+        self.assertEqual(source["file_sha256"],self.sha)
         self.assertIsNone(self.relay.destination_claim(self.destination))
         self.assertFalse(self.relay.source_submit("c"*32,job_id,source["lease"],0,self.data[:CHUNK_BYTES]))
         self.assertFalse(self.relay.source_submit(self.source,job_id,"bad",0,self.data[:CHUNK_BYTES]))

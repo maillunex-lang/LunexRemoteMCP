@@ -145,6 +145,8 @@ class BinaryChunkRelay:
                 job.state="source_leased"
                 return {"id":job.id, "lease":token,"offset":job.offset,
                         "max_bytes":min(CHUNK_BYTES,job.total_bytes-job.offset),
+                        "total_bytes":job.total_bytes,
+                        "file_sha256":job.sha256,
                         "source_path":job.source_path,
                         "deadline_epoch":min(job.expires,job.lease_expires)}
             return None
@@ -244,6 +246,14 @@ class BinaryChunkRelay:
             else:
                 job.state="queued"
             return True
+
+    def list_receipts(self, *, owner_confirmed: bool=False) -> list[dict]:
+        if owner_confirmed is not True:
+            return []
+        with self._lock:
+            self._clean(int(time.time()))
+            return [self.receipt(key,owner_confirmed=True)
+                    for key in list(self._jobs)[-12:]]
 
     def cancel(self,job_id: str,*,owner_confirmed: bool=False) -> bool:
         if owner_confirmed is not True or not isinstance(job_id,str):

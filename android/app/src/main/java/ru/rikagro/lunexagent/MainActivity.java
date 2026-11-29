@@ -245,7 +245,7 @@ public class MainActivity extends Activity {
             health.addView(text("Доступная ОЗУ: " + (memory.availMem / (1024 * 1024)) + " МБ", 15, FOREGROUND, false));
         }
         health.addView(text("Показатели здесь остаются на устройстве.", 12, SECONDARY, false));
-        content.addView(text("Lunex Agent 0.1.2 · тестовая версия", 12, SECONDARY, false));
+        content.addView(text("Lunex Agent 0.1.3 · тестовая версия", 12, SECONDARY, false));
     }
 
     private void browser() {

@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "5c151927a1e42d87ab336515347edf30aae699cedf1b380a8260acc1c7edd80b",
+    "docs/ROADMAP.md": "7d347bf721e95762bec7d4777b82860702d2c73886e40efe14b53b33033d9c5f",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "c7af14a30d4ec59fe6695f0d4f9c5ec2e0d61d7ed42714248075987d23ed982d",
+    "docs/roadmap/INDEX.md": "204dfc7cb6190f61dcddd0250da92d8088c4651afe078b6af6833d57a9e2711a",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -55,10 +55,10 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "8953093d431d26de21c7a224ba656eb93cea7115aaf24d7a7ca87763b0f35c30",
+    "docs/stages/M6/INDEX.md": "12ad192048f0e47c1dbbe18734042b22afe236d4259311acb363a43646b21c60",
     "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
     "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
-    "docs/stages/M6/tasks/M6.3.md": "5b2519ac295b6aa84fb3912376ae27becca938fc897e04fd4c7f09f4b758c7df",
+    "docs/stages/M6/tasks/M6.3.md": "82a8b66758819ca112e9927a0c562124f282dc1a6d0359c365ef869559e3ec15",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -72,7 +72,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "5abafd4145e55b659e2d4da309fbf7ad446345c87dbb4ca572c2042dcab8f577",
+  "source_sha256": "9dd5cb55c4e92684a8214706315337e5db52128d5262420993bd04a5e1ea6c68",
   "stages": [
     {
       "docs": [
@@ -224,7 +224,7 @@
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.1 GRANT-КОД ГОТОВ, M6.2 ЯДРО ГОТОВО, M6.3 E2E ОЖИДАЕТ",
+      "status": "M6.1/2 ПРИНЯТЫ, M6.3 БИНАРНЫЙ HTTPS И APK 0.1.3 СОБРАНЫ, E2E ОЖИДАЕТ",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
@@ -1259,7 +1259,14 @@
         "Hardened Windows/Linux reader and Android stream writer/SAF, chunks/resume/bounded usage",
         "End-to-end authorized Windows→Android real binary APK and SHA match",
         "App-private/SAF destination not accessed outside consent, no shell/delete/desktop rights",
-        "Full negative security regression and restore device policies deny"
+        "Full negative security regression and restore device policies deny",
+        "Three device-bound binary HTTPS routes plus ACK, 64 KiB chunks, bounded body, exact JSON fields and owner+CSRF form",
+        "Existing remote:read OAuth stays read-only; opt-in files:transfer scope requires owner consent and existing file-specific grants",
+        "Windows/Linux operator-root-only binary sender rejects symlink, hardlink, traversal, changed size/hash, out of-scope path",
+        "Android 0.1.3 private binary inbox validates per-chunk/full SHA, atomic completion and duplicate retry, no external storage access",
+        "207 local Python tests PASS including synthetic HTTP 2-chunk binary transfer, no-token/revoke/CSRF failures; physical Android E2E pending",
+        "Binary transfer volatile memory loses resume progress on gateway reboot; 30-second source/target polling and repeated hashing slow for large APKs",
+        "No Android storage outside app-private inbox until separate SAF opt-in"
       ],
       "depends_on": [
         "M6.2",
@@ -1272,7 +1279,7 @@
       "id": "M6.3",
       "path": "docs/stages/M6/tasks/M6.3.md",
       "stage": "M6",
-      "status": "planned_not_online",
+      "status": "code_e2e_synthetic_pass_pending_ci_owner_apk_real_devices",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
     }
   ],

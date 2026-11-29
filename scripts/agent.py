@@ -17,6 +17,8 @@ import urllib.error
 import urllib.request
 from readonly_worker import run_readonly_job
 from sandbox_reader import default_root, read_text_file, SandboxError
+from binary_source import BinarySourceError, read_bounded_chunk
+import base64
 
 
 
@@ -157,8 +159,50 @@ def relay_once(client, device_id: str, credential: str, *, root=None) -> None:
         print("Relay submission refused", flush=True)
 
 
+def binary_once(client, device_id: str, credential: str,
+                *, source_root: Path) -> None:
+    """One exact-path, owner-granted source chunk from a locally approved folder.
+
+    It does not execute remote commands or receive arbitrary filesystem read
+    access. The operator must explicitly enable this poller and its root.
+    """
+    headers={"Authorization":"Bearer "+credential}
+    status,payload=client.request("POST","/agent/binary/source",
+                                  json_data={"device_id":device_id},headers=headers)
+    if status in (404,405):
+        return
+    _status_ok(status,"Binary source")
+    job=payload.get("job")
+    if job is None:
+        return
+    required={"id","lease","offset","max_bytes","total_bytes","file_sha256",
+              "source_path","deadline_epoch"}
+    if not isinstance(job,dict) or set(job)!=required:
+        raise ValueError("Invalid binary source job")
+    if type(job["deadline_epoch"]) is not int or int(time.time()) >= job["deadline_epoch"]:
+        return
+    try:
+        raw=read_bounded_chunk(
+            configured_root=source_root,exact_path=job["source_path"],
+            offset=job["offset"],max_bytes=job["max_bytes"],
+            expected_size=job["total_bytes"],expected_sha256=job["file_sha256"])
+    except (BinarySourceError,OSError):
+        # No path or sensitive exception text is emitted to logs.
+        print("Binary source denied by local sandbox or file changed",flush=True)
+        return
+    result,_=client.request("POST","/agent/binary/submit",
+                             json_data={"device_id":device_id,"id":job["id"],
+                                        "lease":job["lease"],"offset":job["offset"],
+                                        "data_base64":base64.b64encode(raw).decode("ascii")},
+                             headers=headers)
+    if result==200:
+        print("Binary fragment submitted",flush=True)
+    elif result not in (409,):
+        print("Binary fragment not accepted",flush=True)
+
+
 def poll_once(client, device_id: str, credential: str, readonly_work: bool,
-              *, relay_source: bool = False) -> None:
+              *, relay_source: bool = False, binary_source_root: Path | None = None) -> None:
     headers = {"Authorization": "Bearer " + credential}
     status, _ = client.request("POST", "/agent/heartbeat",
                                json_data={"device_id": device_id}, headers=headers)
@@ -166,6 +210,8 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
     print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
     if relay_source:
         relay_once(client, device_id, credential)
+    if binary_source_root is not None:
+        binary_once(client, device_id, credential, source_root=binary_source_root)
     if not readonly_work:
         return
     status, response = client.request("POST", "/agent/work/lease",
@@ -189,7 +235,7 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
 
 
 def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False,
-            *, relay_source: bool = False):
+            *, relay_source: bool = False, binary_source_root: Path | None = None):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -198,7 +244,8 @@ def monitor(client, identity_path: Path, interval: int, readonly_work: bool = Fa
     while True:
         try:
             poll_once(client, device_id, credential, readonly_work,
-                      relay_source=relay_source)
+                      relay_source=relay_source,
+                      binary_source_root=binary_source_root)
             retry_delay = interval
         except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
             # Never log URL, Authorization header, device credential or exception text.
@@ -221,6 +268,8 @@ def main(argv=None):
     watch.add_argument("--readonly-work", action="store_true", help="Opt-in fixed host.info worker only")
     watch.add_argument("--relay-source", action="store_true",
                        help="Opt-in source-only fixed text sandbox relay, no writes")
+    watch.add_argument("--binary-source-root", type=Path, default=None,
+                       help="Operator-opted local absolute folder for exact file chunk reads")
     args = parser.parse_args(argv)
     endpoint(args.gateway)
     client = GatewayClient(args.gateway)
@@ -229,8 +278,11 @@ def main(argv=None):
     else:
         if not 10 <= args.interval <= 300:
             parser.error("Heartbeat interval must be 10–300s")
+        if args.binary_source_root is not None and not args.binary_source_root.is_absolute():
+            parser.error("Binary source root must be an absolute operator path")
         monitor(client, args.identity, args.interval,
-                readonly_work=args.readonly_work, relay_source=args.relay_source)
+                readonly_work=args.readonly_work, relay_source=args.relay_source,
+                binary_source_root=args.binary_source_root)
 
 
 if __name__ == "__main__":

@@ -224,7 +224,8 @@ class SecurityPolicy:
                            outcome: str = "success") -> None:
         """Log a fixed event name, never request bodies, passwords or token material."""
         if event not in ("device.pair.approved", "device.revoked", "device.paired",
-                         "file.grant.created", "file.grant.revoked"):
+                         "file.grant.created", "file.grant.revoked",
+                         "file.task.created", "file.task.cancelled"):
             raise PolicyError("Unknown owner audit event")
         if outcome not in ("success", "denied", "failed"):
             raise PolicyError("Invalid owner audit outcome")

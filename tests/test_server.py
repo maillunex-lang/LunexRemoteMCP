@@ -17,7 +17,8 @@ class ServerTests(unittest.TestCase):
 
     def test_registered_tools(self):
         names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
-        self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "ping", "vps_info", "list_files"])
+        self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context",  "connected_devices", "file_transfer_request", "file_transfer_status",
+                                 "file_transfer_cancel", "ping", "vps_info", "list_files"])
 
     def test_roadmap_read_only_tools(self):
         summary = server.roadmap_overview()

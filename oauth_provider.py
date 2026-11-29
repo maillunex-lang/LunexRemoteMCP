@@ -120,7 +120,7 @@ class SQLiteOAuthProvider:
             raise RegistrationError("invalid_client_metadata", "Client ID and redirect URI required")
         if not all(allowed_redirect(str(uri)) for uri in client_info.redirect_uris):
             raise RegistrationError("invalid_redirect_uri", "Only ChatGPT and local testing redirects permitted")
-        if client_info.scope and not set(client_info.scope.split()).issubset({"remote:read", "offline_access"}):
+        if client_info.scope and not set(client_info.scope.split()).issubset({"remote:read", "offline_access", "files:transfer"}):
             raise RegistrationError("invalid_client_metadata", "Unsupported scope")
         if client_info.token_endpoint_auth_method not in ("none", "client_secret_post", "client_secret_basic"):
             raise RegistrationError("invalid_client_metadata", "Unsupported client authentication")
@@ -135,7 +135,7 @@ class SQLiteOAuthProvider:
     async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
         if params.resource is not None and params.resource != self.resource_url:
             raise AuthorizeError("invalid_request", "Incorrect resource identifier")
-        if not set(params.scopes or ["remote:read"]).issubset({"remote:read", "offline_access"}):
+        if not set(params.scopes or ["remote:read"]).issubset({"remote:read", "offline_access", "files:transfer"}):
             raise AuthorizeError("invalid_scope", "Scope not allowed")
         ticket = secrets.token_urlsafe(32)
         with self.lock, self._connect() as con:

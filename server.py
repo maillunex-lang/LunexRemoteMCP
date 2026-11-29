@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
+from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl
@@ -26,6 +27,9 @@ from task_queue import TaskQueue, TaskError
 from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
 from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
 from file_relay import EphemeralFileRelay, FileRelayError
+from binary_transfer import BinaryChunkRelay, ChunkRelayError, CHUNK_BYTES
+import base64
+import binascii
 from transfer_grants import TransferGrants, TransferGrantError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
@@ -74,6 +78,7 @@ owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
+binary_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -90,7 +95,8 @@ mcp = FastMCP(
         resource_server_url=AnyHttpUrl(RESOURCE_URL),
         required_scopes=["remote:read"],
         client_registration_options=ClientRegistrationOptions(
-            enabled=bool(oauth_provider), valid_scopes=["remote:read", "offline_access"],
+            enabled=bool(oauth_provider),
+            valid_scopes=["remote:read", "offline_access", "files:transfer"],
             default_scopes=["remote:read", "offline_access"],
         ),
         revocation_options=RevocationOptions(enabled=bool(oauth_provider)),
@@ -131,6 +137,14 @@ if oauth_provider:
         scopes = escape(", ".join(details["scopes"]))
         action = escape(ISSUER_URL.rstrip("/") + "/owner/approve", quote=True)
         ticket_html = escape(ticket, quote=True)
+        elevated = "files:transfer" in details["scopes"]
+        consent_explanation = (
+            "FILE TRANSFER REQUEST: this scope lets ChatGPT request exact-file jobs "
+            "only inside owner-approved folders. It never grants shell, file deletion "
+            "or desktop control. You may revoke folder grants independently."
+            if elevated else
+            "Read-only diagnostics only. This does not grant shell or desktop control."
+        )
         html = (
             "<!doctype html><html lang='en'><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -139,10 +153,10 @@ if oauth_provider:
             "input{font-size:1rem;width:100%;padding:.7rem;box-sizing:border-box;}"
             "button{font-size:1rem;padding:.7rem;margin:.5rem 1rem .5rem 0;}</style>"
             "<h1>Authorize Lunex Remote</h1>"
-            f"<p><b>{app_name}</b> requests access to this read-only MCP service.</p>"
+            f"<p><b>{app_name}</b> requests access to Lunex Remote MCP.</p>"
             f"<p>Redirect destination: <code>{destination}</code></p>"
             f"<p>Requested scopes: <code>{scopes}</code></p>"
-            "<p>Only approve if you initiated a plugin connection. This does not grant shell or desktop control.</p>"
+            "<p>" + escape(consent_explanation) + "</p>"
             f"<form method='post' action='{action}' id='owner-consent'>"
             f"<input type='hidden' name='ticket' value='{ticket_html}'>"
             "<label>Пароль владельца (не передаётся MCP-клиенту):"
@@ -349,6 +363,92 @@ if device_registry:
         return JSONResponse({"ok":bool(ok)}, status_code=200 if ok else 409,
                             headers={"Cache-Control":"no-store"})
 
+    # M6.3: Binary transport is device-authenticated and owner task scoped.
+    # No arbitrary filesystem operations on the gateway; 64 KiB chunks only.
+    async def binary_body(request: Request, allowed: set[str], limit: int = 91000) -> dict:
+        if request.headers.get("content-type","").split(";")[0].strip().lower() != "application/json":
+            raise ChunkRelayError("JSON request required")
+        try:
+            length = int(request.headers.get("content-length", "0") or "0")
+        except ValueError:
+            raise ChunkRelayError("Invalid content length")
+        if length > limit or length < 0:
+            raise ChunkRelayError("Body too large")
+        body = bytearray()
+        async for part in request.stream():
+            body.extend(part)
+            if len(body) > limit:
+                raise ChunkRelayError("Body too large")
+        import json
+        try:
+            obj=json.loads(body)
+        except (UnicodeError, ValueError):
+            raise ChunkRelayError("Invalid JSON")
+        if not isinstance(obj, dict) or set(obj) != allowed:
+            raise ChunkRelayError("Invalid payload fields")
+        return obj
+
+    def binary_agent_valid(request: Request, device_id) -> bool:
+        return authenticated_agent(request,device_id)
+
+    @mcp.custom_route("/agent/binary/source", methods=["POST"])
+    async def binary_source(request: Request) -> JSONResponse:
+        try:
+            data=await binary_body(request,{"device_id"},300)
+            if not binary_agent_valid(request,data["device_id"]):
+                return JSONResponse({"error":"Denied"},status_code=401)
+            job=binary_relay.source_claim(data["device_id"])
+        except (ValueError,TypeError,KeyError,ChunkRelayError):
+            return JSONResponse({"error":"Invalid request"},status_code=400)
+        return JSONResponse({"job":job},headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/binary/submit", methods=["POST"])
+    async def binary_submit(request: Request) -> JSONResponse:
+        try:
+            obj=await binary_body(request,{"device_id","id","lease","offset","data_base64"})
+            if not binary_agent_valid(request,obj["device_id"]):
+                return JSONResponse({"error":"Denied"},status_code=401)
+            value=obj["data_base64"]
+            if not isinstance(value,str) or len(value)>87384:
+                raise ChunkRelayError("Invalid fragment encoding")
+            raw=base64.b64decode(value,validate=True)
+            result=binary_relay.source_submit(obj["device_id"],obj["id"],obj["lease"],
+                                              obj["offset"],raw)
+        except (ValueError,TypeError,KeyError,ChunkRelayError,binascii.Error):
+            return JSONResponse({"error":"Invalid fragment"},status_code=400)
+        return JSONResponse({"ok":bool(result)},status_code=200 if result else 409,
+                            headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/binary/destination", methods=["POST"])
+    async def binary_destination(request: Request) -> JSONResponse:
+        try:
+            obj=await binary_body(request,{"device_id"},300)
+            if not binary_agent_valid(request,obj["device_id"]):
+                return JSONResponse({"error":"Denied"},status_code=401)
+            job=binary_relay.destination_claim(obj["device_id"])
+            if job:
+                payload=job.copy()
+                payload["data_base64"]=base64.b64encode(payload.pop("data")).decode("ascii")
+                job=payload
+        except (ValueError,TypeError,KeyError,ChunkRelayError):
+            return JSONResponse({"error":"Invalid request"},status_code=400)
+        return JSONResponse({"job":job},headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/binary/ack", methods=["POST"])
+    async def binary_ack(request: Request) -> JSONResponse:
+        try:
+            obj=await binary_body(request,{"device_id","id","lease","offset","chunk_sha256",
+                                           "final_sha256"},600)
+            if not binary_agent_valid(request,obj["device_id"]):
+                return JSONResponse({"error":"Denied"},status_code=401)
+            ok=binary_relay.destination_ack(
+                obj["device_id"],obj["id"],obj["lease"],obj["offset"],
+                obj["chunk_sha256"],final_sha256=obj["final_sha256"])
+        except (ValueError,TypeError,KeyError,ChunkRelayError):
+            return JSONResponse({"error":"Invalid acknowledgement"},status_code=400)
+        return JSONResponse({"ok":bool(ok)},status_code=200 if ok else 409,
+                            headers={"Cache-Control":"no-store"})
+
     # Browser Origin is scheme://host[:port], never includes the reverse-proxy path.
     # Cookie Path, in contrast, must include the publicly visible prefix.
     _owner_issuer = urlparse(ISSUER_URL)
@@ -463,7 +563,7 @@ if device_registry:
             "<p>Разрешение только на чтение или запись файлов. Доступ к командам, экрану"
             " и удалению НЕ предоставляется. Для каждой передачи понадобится отдельное"
             " задание по точному пути.</p>" +
-            "<ul>" + "".join("<li>" + escape(d["name"] + " | " + d["direction"] + " | " +
+            "<ul>" + "".join("<li>" + escape(next((device["name"] for device in device_registry.list_devices() if device["id"]==d["device_id"]), "Устройство") + " | " + d["direction"] + " | " +
                         d["scope"] + " | до " + str(d["max_bytes"]//1048576) + " МБ | ID " +
                         d["grant_id"]) + "</li>"
                         for d in transfer_grants.list_grants(owner_confirmed=True)) + "</ul>" +
@@ -487,6 +587,49 @@ if device_registry:
                                 escape(next((d["name"] for d in device_registry.list_devices() if d["id"]==g["device_id"]),
                                             "Устройство") + " | " + g["direction"] + " | " + g["scope"]) + "</option>"
                                 for g in transfer_grants.list_grants(owner_confirmed=True)) +
+                        "</select></label>", csrf) +
+            "<h2>Бинарные задания по конкретному файлу</h2>"
+            "<p>Требуются ДВА действующих файловых разрешения. Исходный файл "
+            "проверяется по абсолютному пути и SHA-256. Максимум 2 ГиБ. "
+            "Права на команды/экран не выдаются.</p>" +
+            "<ul>" + "".join("<li>" + escape(t["filename"] + " | " + t["state"] +
+                                            " | " + str(t["sent_bytes"]) + "/" +
+                                            str(t["total_bytes"]) + " байт") + "</li>"
+                                for t in binary_relay.list_receipts(owner_confirmed=True)) + "</ul>" +
+            secret_form("binary-create", "Создать файловое задание",
+                        "<label>Источник<select name='source' required><option value=''>Выберите</option>" +
+                        "".join("<option value='" + escape(d["id"],quote=True) + "'>" +
+                                escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
+                                for d in device_registry.list_devices() if d["status"]=="active") +
+                        "</select></label>"
+                        "<label>Получатель<select name='destination' required><option value=''>Выберите</option>" +
+                        "".join("<option value='" + escape(d["id"],quote=True) + "'>" +
+                                escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
+                                for d in device_registry.list_devices() if d["status"]=="active") +
+                        "</select></label>"
+                        "<label>Разрешение источника<select name='source_grant' required>" +
+                        "<option value=''>Выберите</option>" +
+                        "".join("<option value='" + escape(g["grant_id"],quote=True) + "'>" +
+                                escape(g["scope"] + " (send)") + "</option>"
+                                for g in transfer_grants.list_grants(owner_confirmed=True)
+                                if g["direction"]=="send") + "</select></label>"
+                        "<label>Разрешение получателя<select name='destination_grant' required>" +
+                        "<option value=''>Выберите</option>" +
+                        "".join("<option value='" + escape(g["grant_id"],quote=True) + "'>" +
+                                escape(g["scope"] + " (receive)") + "</option>"
+                                for g in transfer_grants.list_grants(owner_confirmed=True)
+                                if g["direction"]=="receive") + "</select></label>"
+                        "<label>Полный путь к файлу<input name='source_path' required></label>"
+                        "<label>Папка получателя<input name='destination_path' "
+                        "value='app-private:relay-inbox' required></label>"
+                        "<label>Имя файла<input name='filename' required></label>"
+                        "<label>Размер, байт<input name='total_bytes' inputmode='numeric' required></label>"
+                        "<label>SHA-256 файла<input name='sha256' required></label>", csrf) +
+            secret_form("binary-cancel", "Отменить бинарную передачу",
+                        "<label>Задание<select name='id' required><option value=''>Выберите</option>" +
+                        "".join("<option value='" + escape(t["id"],quote=True) + "'>" +
+                                escape(t["filename"] + " | " + t["state"]) + "</option>"
+                                for t in binary_relay.list_receipts(owner_confirmed=True)) +
                         "</select></label>", csrf) +
             "<h2>Пробная передача текста (до 4 КБ)</h2>" +
             secret_form("relay-create", "Создать заявку на передачу",
@@ -634,23 +777,28 @@ if device_registry:
                                  status_code=200 if ok else 404)
 
 
-    async def relay_owner_form(request: Request) -> dict | None:
+    async def relay_owner_form(request: Request, *, max_bytes: int = 1200,
+                               max_fields: int = 6) -> dict | None:
         # Fail before reading a POST body when Origin/session is invalid.
         if request.headers.get("origin", "") != OWNER_ORIGIN or owner_csrf(request) is None:
             return None
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/x-www-form-urlencoded":
             return None
-        if int(request.headers.get("content-length", "0") or "0") > 1200:
+        try:
+            content_length = int(request.headers.get("content-length", "0") or "0")
+        except ValueError:
+            return None
+        if content_length < 0 or content_length > max_bytes:
             return None
         data = bytearray()
         async for part in request.stream():
             data.extend(part)
-            if len(data) > 1200:
+            if len(data) > max_bytes:
                 return None
         from urllib.parse import parse_qs
         try:
-            form = parse_qs(data.decode("utf-8", "strict"), keep_blank_values=False, max_num_fields=6,
-                            strict_parsing=True)
+            form = parse_qs(data.decode("utf-8", "strict"), keep_blank_values=False,
+                            max_num_fields=max_fields, strict_parsing=True)
         except (UnicodeError, ValueError):
             return None
         csrf = owner_csrf(request)
@@ -720,6 +868,37 @@ if device_registry:
         return owner_device_page("<p>Разрешение отозвано.</p>" if success else
                                  "<p>Разрешение не найдено.</p>",
                                  status_code=200 if success else 404)
+
+    @mcp.custom_route("/owner/devices/binary-create", methods=["POST"])
+    async def owner_binary_create(request: Request) -> HTMLResponse:
+        try:
+            form=await relay_owner_form(request,max_bytes=2400,max_fields=10)
+            required={"source","destination","source_grant","destination_grant","source_path",
+                      "destination_path","filename","total_bytes","sha256","csrf"}
+            if form is None or set(form)!=required:
+                return owner_device_page("<p>Недействительная сессия или CSRF.</p>",status_code=403)
+            created=binary_relay.create(
+                source=form["source"],destination=form["destination"],
+                source_grant=form["source_grant"],destination_grant=form["destination_grant"],
+                source_path=form["source_path"],destination_path=form["destination_path"],
+                filename=form["filename"],total_bytes=int(form["total_bytes"]),
+                sha256=form["sha256"],owner_confirmed=True)
+            security_policy.record_owner_event("file.task.created",device_id=form["source"])
+        except (ValueError,TypeError,KeyError,ChunkRelayError,TransferGrantError):
+            return owner_device_page("<p>Файловое задание отклонено.</p>",status_code=403)
+        return owner_device_page("<p>Задание принято, откройте кабинет для просмотра статуса.</p>")
+
+    @mcp.custom_route("/owner/devices/binary-cancel", methods=["POST"])
+    async def owner_binary_cancel(request: Request) -> HTMLResponse:
+        form=await relay_owner_form(request)
+        if form is None or set(form)!={"id","csrf"}:
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>",status_code=403)
+        ok=binary_relay.cancel(form["id"],owner_confirmed=True)
+        if ok:
+            security_policy.record_owner_event("file.task.cancelled")
+        return owner_device_page("<p>Передача отменена.</p>" if ok
+                                 else "<p>Задание не найдено/завершено.</p>",
+                                 status_code=200 if ok else 404)
 
     @mcp.custom_route("/owner/devices/relay-create", methods=["POST"])
     async def relay_owner_create(request: Request) -> HTMLResponse:
@@ -820,6 +999,101 @@ def connected_devices() -> dict:
         "available": True, "devices": entries, "read_only": True,
         "note": "All remote commands, filesystem writes and desktop control are disabled.",
     }
+
+
+def transfer_scope_allowed() -> bool:
+    """This elevated scope is never implicit for existing remote:read tokens."""
+    token = get_access_token()
+    return bool(token is not None and "files:transfer" in token.scopes)
+
+
+def file_request_internal(*, source_name: str, destination_name: str,
+                          source_path: str, total_bytes: int, sha256: str) -> dict:
+    if not oauth_provider or not device_registry or not transfer_grants or not binary_relay:
+        return {"error":"File transfer gateway not configured"}
+    if not transfer_scope_allowed():
+        return {"error":"files:transfer authorization required. Reconnect with owner consent."}
+    from pathlib import PureWindowsPath, PurePosixPath
+    if not isinstance(source_name,str) or not isinstance(destination_name,str):
+        return {"error":"Device names required"}
+    sources = [d for d in device_registry.list_devices()
+               if d["status"]=="active" and d["name"]==source_name]
+    destinations = [d for d in device_registry.list_devices()
+                    if d["status"]=="active" and d["name"]==destination_name]
+    if len(sources)!=1 or len(destinations)!=1 or sources[0]["id"]==destinations[0]["id"]:
+        return {"error":"Select two unique paired device names"}
+    s,d=sources[0],destinations[0]
+    if s["platform"] not in ("windows","linux") or d["platform"]!="android":
+        return {"error":"M6.3 pilot supports Windows/Linux to Android private inbox only"}
+    if not isinstance(source_path,str):
+        return {"error":"Exact source path required"}
+    filename=(PureWindowsPath(source_path).name if s["platform"]=="windows"
+              else PurePosixPath(source_path).name)
+    try:
+        from binary_transfer import check_filename
+        check_filename(filename)
+        if type(total_bytes) is not int or not (1<=total_bytes<=2*1024**3):
+            return {"error":"Invalid file size"}
+        if not isinstance(sha256,str) or len(sha256)!=64:
+            return {"error":"SHA-256 required"}
+        grants=transfer_grants.list_grants(owner_confirmed=True)
+        src=[g for g in grants if g["device_id"]==s["id"] and
+             g["direction"]=="send" and
+             transfer_grants.permits(g["grant_id"],s["id"],"send",source_path,total_bytes)]
+        dst=[g for g in grants if g["device_id"]==d["id"] and
+             g["direction"]=="receive" and
+             transfer_grants.permits(g["grant_id"],d["id"],"receive",
+                                     "app-private:relay-inbox",total_bytes)]
+        if len(src)!=1 or len(dst)!=1:
+            return {"error":"Requires exactly one active owner-approved source and destination file scope"}
+        job=binary_relay.create(
+            source=s["id"],destination=d["id"],
+            source_grant=src[0]["grant_id"],destination_grant=dst[0]["grant_id"],
+            source_path=source_path,destination_path="app-private:relay-inbox",
+            filename=filename,total_bytes=total_bytes,sha256=sha256,
+            owner_confirmed=True)
+        try:
+            security_policy.record_owner_event("file.task.created",device_id=s["id"])
+        except BaseException:
+            binary_relay.cancel(job["id"],owner_confirmed=True)
+            raise
+        return {"id":job["id"],"name":filename,"status":job["state"],
+                "sent_bytes":0,"total_bytes":total_bytes}
+    except (ValueError,TypeError,ChunkRelayError,TransferGrantError):
+        return {"error":"Transfer request rejected"}
+
+
+@mcp.tool()
+def file_transfer_request(source_name: str, destination_name: str, source_path: str,
+                          total_bytes: int, sha256: str) -> dict:
+    """Request ONE exact file transfer with elevated files:transfer OAuth and owner grants.
+
+    The exact file's size and SHA-256 must be known, and BOTH sender and
+    recipient directory grants must already have been granted by the owner.
+    No shell, deletion, listing arbitrary folders or desktop permission.
+    """
+    return file_request_internal(source_name=source_name,destination_name=destination_name,
+                                 source_path=source_path,total_bytes=total_bytes,sha256=sha256)
+
+
+@mcp.tool()
+def file_transfer_status(job_id: str) -> dict:
+    """Check a previously created file transfer; requires files:transfer OAuth."""
+    if not transfer_scope_allowed() or binary_relay is None:
+        return {"error":"files:transfer authorization required"}
+    receipt=binary_relay.receipt(job_id,owner_confirmed=True)
+    return receipt if receipt is not None else {"error":"Transfer not found"}
+
+
+@mcp.tool()
+def file_transfer_cancel(job_id: str) -> dict:
+    """Cancel an existing exact-file transfer; requires files:transfer OAuth."""
+    if not transfer_scope_allowed() or binary_relay is None:
+        return {"error":"files:transfer authorization required"}
+    ok=binary_relay.cancel(job_id,owner_confirmed=True)
+    if ok:
+        security_policy.record_owner_event("file.task.cancelled")
+    return {"cancelled":bool(ok)}
 
 
 @mcp.tool()

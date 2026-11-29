@@ -216,3 +216,11 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - CI [46235841876](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46235841876) 3/3 success after isolated test DB path correction. 187 local unittests, roadmap validate 19 stages 47 tasks.
 - Six SQLite state backups `/root/lunex-backups/m61-before-20261129T065915Z`, checked integrity OK; live gateway `e1d7873` healthy. Owner 200, unauthorized grant 403, relay unauthorized 401, all 3 paired devices online deny, security audit true. New transfer-grants database check OK; no active owner grants issued automatically.
 - M6.2 local binary stream relay implemented (64KiB chunks, max 4 parallel, 2GiB per job, in-memory only, token expiry, chunk/hash, simulated retry). NOT exposed as public API, NOT on Windows/Android agents; no actual large transfer. M6.3 elevated OAuth + device file streaming + physical E2E pending. VPN/game services unaffected.
+
+## M6.3 HTTPS, source sandbox, Android 0.1.3 and elevated OAuth code (2026-11-29)
+
+- Added 64KiB bounded device-authenticated binary transport routes, owner-only exact-path job form/status/cancel, synthetic two-chunk HTTP positive and CSRF/foreign token/hash/grant revocation tests.
+- Operator-opted `scripts/binary_source.py` and `--binary-source-root` require explicit root path, reject unsafe links/hardlinks, file mutations, out-of-scope paths. This flag is NOT enabled on the existing Windows agent task yet.
+- Android test APK 0.1.3 compiled/signed with original test certificate, app-private binary-inbox only, chunk+whole-file SHA-256 and retry. Real physical install and Android 17 behavior remain unverified.
+- Optional OAuth `files:transfer` scope and three MCP tools `file_transfer_request/status/cancel`; old `remote:read` tokens cannot initiate transfers even if grants exist. Owner must explicitly approve elevated OAuth on reconnect. File grant alone does not grant shell or global file access.
+- Python suite 207 local PASS. Independent CI/production deployment and actual binary transfer remain not accepted. Gateway currently still operates previous stable build until CI+backup gate.

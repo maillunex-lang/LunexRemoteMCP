@@ -119,6 +119,32 @@ public class AgentService extends Service {
                     }
                 }
             }
+            // M6.3: one binary fragment per heartbeat, only in app-private storage.
+            Gateway.Reply packet = Gateway.post("/agent/binary/destination",
+                    new JSONObject().put("device_id", id), credential);
+            if (packet.status == 200) {
+                JSONObject fragment = packet.body.optJSONObject("job");
+                if (fragment != null) {
+                    try {
+                        String verified = BinaryInbox.accept(this, fragment);
+                        JSONObject ack = new JSONObject()
+                                .put("device_id",id).put("id",fragment.getString("id"))
+                                .put("lease",fragment.getString("lease"))
+                                .put("offset",fragment.getLong("offset"))
+                                .put("chunk_sha256",fragment.getString("chunk_sha256"))
+                                .put("final_sha256",verified == null ? JSONObject.NULL : verified);
+                        Gateway.Reply accepted = Gateway.post("/agent/binary/ack",ack,credential);
+                        if (accepted.status == 200) {
+                            markStatus(verified == null ? "Online · принят блок файла"
+                                    : "Online · файл проверен SHA-256");
+                        } else {
+                            markStatus("Online · подтверждение файла не принято");
+                        }
+                    } catch (Exception rejected) {
+                        markStatus("Online · бинарный блок отклонён");
+                    }
+                }
+            }
         } catch (Exception problem) {
             // Never store exception messages because they may include sensitive URL details.
             markStatus("Нет связи, повторяем через 30 с");

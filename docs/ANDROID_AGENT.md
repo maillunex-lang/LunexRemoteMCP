@@ -102,3 +102,10 @@
 - SHA-256 установленного на GitHub файла `6dad4cfbd0cd976a8352aae013afc7b71e95ee68057ed2ea499c85790de09ae0`, подтверждён скачиванием обратно на VPS и `cmp` PASS. Сертификат тот же, что у 0.1.1, пакет `ru.rikagro.lunexagent`, versionCode=3.
 - Android CI 46234661532 SUCCESS; серверный 46234661425 3/3 SUCCESS. Приложение получает только маленький (4 KiB) текст через owner-approved relay, проверяет SHA-256, сохраняет в app-private `relay-inbox`. Новых Android sensitive permissions нет.
 - **Физический тест не завершён:** требуется установить на iQOO 15R через «Обновить», без удаления/сброса данных, и выполнить одну конкретную владельцем одобренную передачу. Если приложение под Android 17 не сможет открыть app-private inbox или background worker остановится, зафиксировать и исправить отдельно.
+
+## 0.1.3 · App-private binary receive candidate
+
+- VersionCode 4, versionName 0.1.3, same package/signing certificate, upgrade over 0.1.2 without app data deletion.
+- Additional `BinaryInbox.java` handles incoming 64KiB binary chunks, private temporary .part files, SHA-256 verification before final rename, idempotent final ACK. No new Android sensitive permissions.
+- Java compile successful locally; signed test APK build `android/build/Lunex-Agent-0.1.3-test.apk`. Not yet installed or physically accepted on iQOO 15R.
+- Android foreground dataSync limits and 30s heartbeat remain, large files require throughput and restart recovery improvements. SAF external folder support not yet implemented.

@@ -32,7 +32,7 @@ public final class Gateway {
     }
 
     public static Reply post(String route, JSONObject payload, String credential) throws Exception {
-        if (!route.matches("/agent/(pair/start|pair/exchange|heartbeat|work/lease|work/result|relay/destination|relay/ack)")) {
+        if (!route.matches("/agent/(pair/start|pair/exchange|heartbeat|work/lease|work/result|relay/destination|relay/ack|binary/destination|binary/ack)")) {
             throw new SecurityException("Route not allowed");
         }
         byte[] data = payload.toString().getBytes("UTF-8");
@@ -62,7 +62,9 @@ public final class Gateway {
                 byte[] chunk = new byte[2048];
                 int n;
                 while ((n = in.read(chunk)) != -1) {
-                    if (bytes.size() + n > 16384) throw new SecurityException("Response too large");
+                    int responseLimit = route.equals("/agent/binary/destination") ? 92000 : 16384;
+                    if (bytes.size() + n > responseLimit)
+                        throw new SecurityException("Response too large");
                     bytes.write(chunk, 0, n);
                 }
                 return new Reply(status, new JSONObject(bytes.toString("UTF-8")));
