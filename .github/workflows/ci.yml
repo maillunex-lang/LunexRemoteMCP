@@ -25,7 +25,7 @@ jobs:
       - name: Unit tests and syntax
         run: |
           python -m unittest discover -s tests -v
-          python -m py_compile server.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py file_relay.py transfer_grants.py binary_transfer.py panel_delegation.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/sandbox_reader.py scripts/binary_source.py
+          python -m py_compile server.py file_broker_queue.py scripts/windows_file_broker.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py file_relay.py transfer_grants.py binary_transfer.py panel_delegation.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/sandbox_reader.py scripts/binary_source.py
           python scripts/roadmap.py --root . validate
           python scripts/roadmap.py --root . plan | grep '"changes": \[\]' >/dev/null
           bash -n scripts/install.sh scripts/update.sh scripts/smoke-test.sh
@@ -60,6 +60,19 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker compose down -v || true
+
+  windows-file-broker:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Win32 real temporary directory security tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_windows_file_broker.py -v
+          python -m py_compile scripts/windows_file_broker.py file_broker_queue.py scripts/agent.py
   fresh-install:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
