@@ -55,7 +55,7 @@ def _safe_relative(name: str, *, empty: bool = False) -> tuple[str, ...]:
     if len(parts) > 12:
         raise BrokerError("Path too deep")
     for part in parts:
-        if (not part or part in (".", "..") or part.startswith(".lunex-")
+        if (not part or part in (".", "..") or part.casefold().startswith(".lunex-")
                 or part.casefold() in INTERNAL or part.endswith((".", " "))
                 or part.split(".")[0].lower() in RESERVED
                 or any(ord(x) < 32 or x in '<>"|?*' for x in part)):
@@ -224,8 +224,8 @@ class ScopedFileBroker:
             file.flush()
             os.fsync(file.fileno())
 
-    def _atomic_write(self, target: Path, raw: bytes, expected: str) -> dict:
-        if len(raw) > MAX_TEXT:
+    def _atomic_write(self, target: Path, raw: bytes, expected: str, *, limit: int = MAX_TEXT) -> dict:
+        if len(raw) > limit:
             raise BrokerError("Write size exceeded")
         if expected != "missing" and not SAFE_SHA.fullmatch(expected):
             raise BrokerError("Expected SHA-256 required")
@@ -251,14 +251,20 @@ class ScopedFileBroker:
                 raise BrokerError("Target created concurrently")
             self._check_root()
             _reject_redirect(target, allow_absent=True)
-            os.replace(tmp, target)
+            if expected == "missing":
+                os.link(tmp, target)
+                os.unlink(tmp)
+            else:
+                os.replace(tmp, target)
             self._check_root()
             return {"sha256": digest(raw), "bytes": len(raw), "backed_up": old is not None}
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
 
-    def perform(self, operation: str, args: dict) -> dict:
+    def perform(self, operation: str, args: dict, *, budget: int = MAX_HASH_FILE) -> dict:
+        if type(budget) is not int or not 1 <= budget <= 2 * 1024**3:
+            raise BrokerError("Invalid owner byte quota")
         if operation not in OPERATIONS or not isinstance(args, dict):
             raise BrokerError("Unknown typed operation")
         allowed = {"path", "start", "count", "pattern", "text", "expected_sha256",
@@ -321,7 +327,7 @@ class ScopedFileBroker:
             return {"matches": sorted(found), "truncated": False}
         if operation in {"read", "read_lines"}:
             path = self._path(name)
-            text = self._read_bytes(path, MAX_TEXT).decode("utf-8", errors="strict")
+            text = self._read_bytes(path, min(MAX_TEXT, budget)).decode("utf-8", errors="strict")
             if operation == "read":
                 return {"text": text, "sha256": digest(text.encode("utf-8"))}
             start, count = args.get("start", 1), args.get("count", 100)
@@ -332,7 +338,7 @@ class ScopedFileBroker:
                     "text": "".join(lines[start - 1:start - 1 + count]),
                     "sha256": digest(text.encode("utf-8"))}
         if operation == "sha256":
-            return {"sha256": self._read_digest(self._path(name))}
+            return {"sha256": self._read_digest(self._path(name), min(MAX_HASH_FILE, budget))}
         if operation == "mkdir":
             target = self._path(name, create=True)
             if target.exists():
@@ -347,19 +353,21 @@ class ScopedFileBroker:
                 raise BrokerError("Text required")
             raw = value.encode("utf-8")
             expected = args.get("expected_sha256", "missing" if operation == "create_file" else "")
+            if len(raw) > budget:
+                raise BrokerError("Owner write quota exceeded")
             return self._atomic_write(target, raw, expected)
         if operation in {"copy", "move"}:
             src = self._path(name)
             dst = self._path(args.get("destination", ""), create=True)
             if not src.is_file() or dst.exists():
                 raise BrokerError("Source missing or destination occupied")
-            raw = self._read_bytes(src, MAX_FILE)
+            raw = self._read_bytes(src, min(MAX_FILE, budget))
             expected = args.get("expected_sha256", "")
             if not isinstance(expected, str) or digest(raw) != expected:
                 raise BrokerError("Source changed")
-            self._atomic_write(dst, raw, "missing")
+            self._atomic_write(dst, raw, "missing", limit=min(MAX_FILE, budget))
             if operation == "move":
-                if self._read_digest(src, MAX_FILE) != expected:
+                if self._read_digest(src, min(MAX_FILE, budget)) != expected:
                     raise BrokerError("Source modified before move")
                 src.unlink()
             return {"sha256": digest(raw), "bytes": len(raw), "moved": operation == "move"}
@@ -367,7 +375,7 @@ class ScopedFileBroker:
             src = self._path(name)
             if not src.is_file():
                 raise BrokerError("Only regular files may be deleted")
-            raw = self._read_bytes(src, MAX_FILE)
+            raw = self._read_bytes(src, min(MAX_FILE, budget))
             expected = args.get("expected_sha256", "")
             if digest(raw) != expected:
                 raise BrokerError("Delete hash mismatch")
@@ -377,7 +385,7 @@ class ScopedFileBroker:
             _reject_redirect(store)
             if len(list(store.iterdir())) >= 128:
                 raise BrokerError("Trash quota exhausted")
-            if self._read_digest(src, MAX_FILE) != expected:
+            if self._read_digest(src, min(MAX_FILE, budget)) != expected:
                 raise BrokerError("Concurrent change before delete")
             token = os.urandom(12).hex()
             src.replace(store / (token + ".trash"))
