@@ -6,6 +6,16 @@
 
 Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. M4.4 is assigned to Cursor (PR only), executor NOT implemented/deployed. M6.5+ deprioritized. See [director decision](DIRECTOR_MVP.md) and [Cursor task](CURSOR_TASK_M4_4.md). No runtime services altered by this planning commit.
 
+## M4.5-F1 · Windows File Broker implementation candidate (2026-11-29)
+
+**BRANCH ONLY; NO MERGE/DEPLOY; Windows Gate B remains OFF.** Own branch: \`feature/m4-5-f1-file-broker\` (base main \`d9f2126\`). Does not alter Cursor's M4.4-R4 work or running Windows/VPS agents. Design copied from approved \`7f45aaa\`; see [Windows File Broker](WINDOWS_FILE_BROKER.md).
+
+- New \`scripts/windows_file_broker.py\` local opt-in restricted to an operator-selected Windows root, with typed disk/list/stat/search/UTF-8 read/line ranges, create/edit/mkdir/copy/move/soft-delete/SHA-256.
+- New \`file_broker_queue.py\`: SQLite one-shot requests and leases; reuses owner folder grants, SecurityPolicy (deny by default), separate read/write \`send/receive\`, device authentication, OAuth \`files:transfer\`, delegated ChatGPT, audit and explicit browser approval for delete. Agent CLI has new opt-in \`--file-broker-root\`; there is **no default remote filesystem access**.
+- 15 \`panel_fs_*\` MCP tools, owner HTTPS file-only policy and delete confirmation with full request SHA and target details. Worker forbids arbitrary subprocess / PowerShell / CMD.
+- Linux + real GitHub-hosted Windows tests use ephemeral/synthetic sandbox folders, not user projects; the GitHub Actions \`windows-file-broker\` job exercises Win32 file handles.
+- **Not production-ready:** independent negative Windows NTFS ACL/reparse/TOCTOU and simultaneous mutation review pending; no isolated full physical agent E2E, no live rollout. Existing file transfer and Gate A preserved by tests. See [M4.5-F1 implementation review](reviews/M4.5-F1-IMPLEMENTATION.md).
+
 ## Current snapshot (supersedes historical entries below)
 
 - Three agents online; actual ChatGPT delegation active, scoped grant creation/revocation and 70,000-byte Windows→Android transfer verified. No active file grants after test.
