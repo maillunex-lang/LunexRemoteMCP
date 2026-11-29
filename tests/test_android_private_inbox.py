@@ -12,8 +12,8 @@ NS="{http://schemas.android.com/apk/res/android}"
 class AndroidPrivateInboxTests(unittest.TestCase):
     def test_exact_version_for_in_place_upgrade(self):
         manifest=ET.parse(MANIFEST).getroot()
-        self.assertEqual(manifest.attrib[NS+"versionCode"],"3")
-        self.assertEqual(manifest.attrib[NS+"versionName"],"0.1.2")
+        self.assertEqual(manifest.attrib[NS+"versionCode"],"4")
+        self.assertEqual(manifest.attrib[NS+"versionName"],"0.1.3")
         self.assertEqual(manifest.attrib["package"],"ru.rikagro.lunexagent")
     def test_app_private_destination_and_atomic_unique_name(self):
         src=(J/"PrivateInbox.java").read_text()

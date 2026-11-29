@@ -35,6 +35,19 @@ public final class Gateway {
         if (!route.matches("/agent/(pair/start|pair/exchange|heartbeat|work/lease|work/result|relay/destination|relay/ack)")) {
             throw new SecurityException("Route not allowed");
         }
+        return postLimited(route, payload, credential, 16384);
+    }
+
+    /** Larger receive buffer ONLY for a single owner-authorized 64 KiB binary chunk. */
+    public static Reply postBinary(String route, JSONObject payload, String credential) throws Exception {
+        if (!route.matches("/agent/binary/(destination|ack)")) {
+            throw new SecurityException("Binary route not allowed");
+        }
+        return postLimited(route, payload, credential, 120000);
+    }
+
+    private static Reply postLimited(String route, JSONObject payload, String credential,
+                                    int responseLimit) throws Exception {
         byte[] data = payload.toString().getBytes("UTF-8");
         if (data.length > 2048) throw new SecurityException("Payload too large");
         URL url = new URL(ORIGIN + PREFIX + route);
@@ -62,7 +75,7 @@ public final class Gateway {
                 byte[] chunk = new byte[2048];
                 int n;
                 while ((n = in.read(chunk)) != -1) {
-                    if (bytes.size() + n > 16384) throw new SecurityException("Response too large");
+                    if (bytes.size() + n > responseLimit) throw new SecurityException("Response too large");
                     bytes.write(chunk, 0, n);
                 }
                 return new Reply(status, new JSONObject(bytes.toString("UTF-8")));
