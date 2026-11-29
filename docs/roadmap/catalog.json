@@ -23,7 +23,8 @@
     "M4": [
       "docs/TERMALIN_PARITY.md",
       "docs/FILE_SANDBOX.md",
-      "docs/FILE_RELAY.md"
+      "docs/FILE_RELAY.md",
+      "docs/DIRECTOR_MVP.md"
     ],
     "M6": [
       "docs/FEATURE_BACKLOG.md",
@@ -31,7 +32,8 @@
       "docs/PANEL_DELEGATION.md"
     ],
     "M7": [
-      "docs/DOMAIN_AND_OAUTH.md"
+      "docs/DOMAIN_AND_OAUTH.md",
+      "docs/DIRECTOR_MVP.md"
     ],
     "M9": [
       "docs/UNITY_INTEGRATION.md"
@@ -1044,6 +1046,96 @@
       ],
       "acceptance": [
         "Актуальные статусы, NEXT_TASKS, CHANGELOG, отчёт, validate без дрейфа"
+      ]
+    },
+    {
+      "id": "M4.4",
+      "stage": "M4",
+      "title": "Безопасные удалённые диагностические команды Windows/Linux",
+      "status": "assigned_cursor_pending_pr",
+      "depends_on": [
+        "M3.11",
+        "M6.4"
+      ],
+      "docs": [
+        "docs/CURSOR_TASK_M4_4.md",
+        "docs/DIRECTOR_MVP.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "acceptance": [
+        "Typed diagnostics only, no arbitrary command input",
+        "OAuth owner delegation + per-device policy, durable lease, audit, timeout/replay/revoke tests",
+        "PR and CI before live rollout, real E2E separate"
+      ]
+    },
+    {
+      "id": "M4.5",
+      "stage": "M4",
+      "title": "Scoped SFTP для Windows и VPS",
+      "status": "planned",
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/FILE_SANDBOX.md"
+      ],
+      "acceptance": [
+        "Owner root allowlist, no secrets/system paths",
+        "Atomic write/SHA/rollback; physical Windows/Linux test"
+      ]
+    },
+    {
+      "id": "M4.6",
+      "stage": "M4",
+      "title": "Постоянные удалённые задачи start/status/stop/list",
+      "status": "planned",
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/TASK_QUEUE.md"
+      ],
+      "acceptance": [
+        "Durable state, logs caps, cancel, expiry, agent reconnect"
+      ]
+    },
+    {
+      "id": "M7.1",
+      "stage": "M7",
+      "title": "Автономные backup/deploy/recovery без Termalin",
+      "status": "planned",
+      "depends_on": [
+        "M6.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/OPERATIONS.md"
+      ],
+      "acceptance": [
+        "Recover and rollout without Termalin; owner-controlled credentials",
+        "Backups and verified rollback; no VPN/game service changes"
+      ]
+    },
+    {
+      "id": "M4.7",
+      "stage": "M4",
+      "title": "Физическая приёмка Termalin OFF на Windows и VPS",
+      "status": "planned",
+      "depends_on": [
+        "M4.4",
+        "M4.5",
+        "M4.6",
+        "M7.1"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "acceptance": [
+        "Real approved command/file/job via Lunex-only MCP",
+        "Revoke, restart, recovery and audit verified; no claim of 36/36 parity"
       ]
     }
   ]

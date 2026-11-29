@@ -1,14 +1,14 @@
-# Ближайшие задачи
+# Очередь: срочная независимость от Termalin
 
-Актуально 2026-11-29. Начать с M6.5; M6.7 может выполняться независимо после M6.4 при отсутствии конфликтов. Порядок предварительный, не разрешение на рискованные изменения.
+Решение директора 2026-11-29. Сначала Windows/VPS управление, затем большие файлы и desktop. Подробнее: [DIRECTOR_MVP](DIRECTOR_MVP.md) и [задание Cursor](CURSOR_TASK_M4_4.md).
 
-| ID | Задача | Зависимости | Приёмка |
-|---|---|---|---|
-| M6.5 | Скорость, durable resume, Nginx template | M6.3 | Бенчмарк 1/100 MiB и APK, SHA, restart/revoke |
-| M6.6 | Android Downloads / SAF | M6.5 | Явный выбор папки, SHA, Android 17 |
-| M6.7 | Управление разрешёнными корнями | M6.4 | Owner allowlist, отзыв, audit, без Termalin |
-| M6.8 | Все шесть направлений | M6.5/6/7 | Физические тесты всех пар |
+| Порядок | Задача | Статус |
+|---|---|---|
+| 1 | M4.4: typed safe command execution Windows/Linux | Cursor назначен, ожидается PR |
+| 2 | M4.5: scoped file read/write | Planned |
+| 3 | M4.6: durable job operations | Planned |
+| 4 | M7.1: independent backup/deploy/rollback/recovery | Planned |
+| 5 | M4.7: physical Termalin OFF test | Planned |
+| Позже | M6.5+ large files, Downloads, cross-device, M5 remote desktop, M9 Unity | Deprioritized, not cancelled |
 
-Не забыть: физический reboot Windows/VPS, текстовый relay E2E, отдельный OAuth files:transfer, owner revoke/expiry live, shell/SFTP и backup/restore gates. Полная очередь: [ROADMAP](ROADMAP.md).
-
-Перед работой: проверить Git HEAD, зависимости в [catalog](roadmap/catalog.json), открыть индекс нужного этапа. Не менять VPN, игровые службы и чужие проекты. После работы обновить каталог, статус, отчёт и матрицу; regenerate + validate; commit/push.
+Директор ChatGPT оценивает PR, CI, безопасность и физические тесты. Второму ChatGPT агенту пока не назначено работ. Не трогать VPN, игровые сервисы, firewall, SSH, Termalin Connector. Полный каталог: [ROADMAP](ROADMAP.md).

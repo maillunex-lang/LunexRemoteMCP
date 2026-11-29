@@ -2,6 +2,10 @@
 
 **Updated 2026-11-29.** Public repo: https://github.com/maillunex-lang/LunexRemoteMCP.
 
+## Director P0 priority, 2026-11-29
+
+Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. M4.4 is assigned to Cursor (PR only), executor NOT implemented/deployed. M6.5+ deprioritized. See [director decision](DIRECTOR_MVP.md) and [Cursor task](CURSOR_TASK_M4_4.md). No runtime services altered by this planning commit.
+
 ## Current snapshot (supersedes historical entries below)
 
 - Three agents online; actual ChatGPT delegation active, scoped grant creation/revocation and 70,000-byte Windows→Android transfer verified. No active file grants after test.

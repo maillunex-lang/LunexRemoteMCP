@@ -3,6 +3,8 @@
 
 Основной публичный MCP: `https://rikagro.ru/mcplunex/mcp`. Страница владельца: `https://rikagro.ru/mcplunex/`. При переезде VPS сохраняется домен, меняются DNS и защищённое серверное состояние.
 
+**СРОЧНЫЙ ПРИОРИТЕТ (директор, 2026-11-29):** [Termalin Independence MVP](DIRECTOR_MVP.md). M4.4 → M4.5/M4.6 → M7.1 → M4.7. M6.5+ отложены после автономной Windows/VPS работы. Все этапы и паритет 36/36 сохранены.
+
 **Начало работы:** [текущий статус](PROJECT_STATUS.md) · [ближайшие задачи](NEXT_TASKS.md) · [история изменений](CHANGELOG.md) · [навигатор](roadmap/INDEX.md).
 
 ## Источники и критерии покрытия
@@ -23,8 +25,8 @@
 | 2 | **M2: ChatGPT OAuth** | P0 | **ПОДКЛЮЧЕНО, ДОРАБОТКИ** | OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; реальный ChatGPT подтвердил OAuth и вызвал ping + roadmap_task_context; внешняя авторизация принята |
 | 3 | **M18: Intelligence Engine** | **P0, следующий после M2/M17** | **M18.1 ГОТОВО** | [Архитектура памяти и оркестрации](INTELLIGENCE_ENGINE.md): project memory, durable tasks, AutoContinue, skills, context optimizer, review, multi-agent; строгие scope/approval gate |
 | 4 | **M3: защищённые агенты + permissions** | P0 | **Три агента online; host.info проверен; reboot и расширенные права открыты** | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
-| 5 | **M4: команды, файлы и фоновые задания** | P0 | **Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты** | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
-| 6 | **M6: большие файлы и сборки** | P1 | **M6.3/4: малый файл и делегирование проверены; большие файлы открыты** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
+| 5 | **M4: команды, файлы и фоновые задания** | P0 | **P0 СРОЧНО: M4.4 назначен Cursor, shell/SFTP/jobs ещё не приняты** | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
+| 6 | **M6: большие файлы и сборки** | P1 | **M6.3/4 проверены; M6.5+ после срочного независимого MVP** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
 | 7 | **M7: backup/update/restore** | P1 | ОЖИДАЕТ | **backup_create/list/job_create**, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. **Минимальный rollback и backup-gate должны появиться уже в M3/M4** перед рискованными записями |
 | 8 | **M9: Unity MCP** | P1 | УТВЕРЖДЕНО, ОЖИДАЕТ | CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018 |
 | 9 | **M5: удалённый рабочий стол** | P1 | ОЖИДАЕТ | **desktop_list/open/screenshot/click/move/type/key/scroll/wait**, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture |
@@ -83,8 +85,8 @@
 | M2 | ПОДКЛЮЧЕНО, ДОРАБОТКИ | [Документы M2](stages/M2/INDEX.md) |
 | M18 | M18.1 ГОТОВО | [Документы M18](stages/M18/INDEX.md) |
 | M3 | Три агента online; host.info проверен; reboot и расширенные права открыты | [Документы M3](stages/M3/INDEX.md) |
-| M4 | Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты | [Документы M4](stages/M4/INDEX.md) |
-| M6 | M6.3/4: малый файл и делегирование проверены; большие файлы открыты | [Документы M6](stages/M6/INDEX.md) |
+| M4 | P0 СРОЧНО: M4.4 назначен Cursor, shell/SFTP/jobs ещё не приняты | [Документы M4](stages/M4/INDEX.md) |
+| M6 | M6.3/4 проверены; M6.5+ после срочного независимого MVP | [Документы M6](stages/M6/INDEX.md) |
 | M7 | ОЖИДАЕТ | [Документы M7](stages/M7/INDEX.md) |
 | M9 | УТВЕРЖДЕНО, ОЖИДАЕТ | [Документы M9](stages/M9/INDEX.md) |
 | M5 | ОЖИДАЕТ | [Документы M5](stages/M5/INDEX.md) |

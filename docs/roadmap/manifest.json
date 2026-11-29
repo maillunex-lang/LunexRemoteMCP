@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "c33b5608426cf29f0e3232cbc1cde3a8335015f2b9f2298cfbaf090491658fe5",
+    "docs/ROADMAP.md": "06877cc3f6cb49bb4b22385ff17b93a43969be1697c8e8b5bd4cf9e6a3be0a70",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "ee5adebe60c220d32fb6bf923efc769369b8a637f0d8b62748a4f2fba3ab62b1",
+    "docs/roadmap/INDEX.md": "f77af596dacfe0c0ba122000e4dd98a2d1adf1cb5c0fc513f96ccf80ac6bebf7",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -51,12 +51,16 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "854445bb9e19427bcf50eec41e012219ab41f3ea53fe9e41ac2ba4363a96c04d",
+    "docs/stages/M4/INDEX.md": "7d16c01dc5f4752fa44307a634dd0358fd0191f8a0014f508ea647b65dc8934f",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
+    "docs/stages/M4/tasks/M4.4.md": "e47535be12d48f0d3b2b739bda34d5163fecd2bebfdb93627631dc1d74237588",
+    "docs/stages/M4/tasks/M4.5.md": "8ca619f67be1be248d50279392e912feced20f55f8d2092331a7df3a343a3adf",
+    "docs/stages/M4/tasks/M4.6.md": "7d2b4da089a108fc7faf2574c44413049878906ecd59c6237567a9bb5837e495",
+    "docs/stages/M4/tasks/M4.7.md": "1026a3fc11084ab37380d5950c36059d32d2685c0643dc44d451105248372067",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "1f8cba5a0bbd2fb18ed40a8eaf4bd244ed3e102c511df24f885a0f0d323d6c16",
+    "docs/stages/M6/INDEX.md": "bc9300143a56809dcc3ca1cbbac8b395cdc13de20416374b9014c406471119c1",
     "docs/stages/M6/tasks/M6.1.md": "be77c3d90112e75540fcc10fa72a1bb4650d2076009f5aa4c46d545e382c37a5",
     "docs/stages/M6/tasks/M6.2.md": "a9824d3d4ea3ba5fff3bc2a97f1d0861f9fcbc7fc377dc223f8dc9f6a650e231",
     "docs/stages/M6/tasks/M6.3.md": "842aaa01f15ff73f4080b3cd992123c658b14ed109bbd9da8509c20dd80c4d8d",
@@ -65,7 +69,8 @@
     "docs/stages/M6/tasks/M6.6.md": "f0e403ab8f51f2c4815d0c797d8364b38ac386ab0757b7d9655c22668b6f76e5",
     "docs/stages/M6/tasks/M6.7.md": "3c96c2685c732f10fc4189c7ebd912099c728f02d3248acf1471b22bf44e1ca2",
     "docs/stages/M6/tasks/M6.8.md": "9e7f7b6aad68689ca427dfff9723dd0a2b2a0981bacbb4b72a9b195a3b6349cb",
-    "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
+    "docs/stages/M7/INDEX.md": "e399b7dc613e169f8fa36753199f0752ecae8809b0b380820205b83fa9e6c94f",
+    "docs/stages/M7/tasks/M7.1.md": "9dc62165d5855c12285aa08f71ab650a804fc0aafae385dc7a90392518afb6ff",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
     "docs/stages/M9/tasks/M9.1.md": "2770101f2f64bb3c2482f86f3b469ebe083470c582fa6bcfc2444f8f3a4196e8",
@@ -78,7 +83,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "49568191f75dd798d9a439b11baca5a1a5dcaf0be2329394e4ad8c309a2bf18e",
+  "source_sha256": "a35b8a1ba5e8003687dad560739a51f492593b957e523f5397d1cc41370d1955",
   "stages": [
     {
       "docs": [
@@ -207,18 +212,23 @@
       "docs": [
         "docs/TERMALIN_PARITY.md",
         "docs/FILE_SANDBOX.md",
-        "docs/FILE_RELAY.md"
+        "docs/FILE_RELAY.md",
+        "docs/DIRECTOR_MVP.md"
       ],
       "id": "M4",
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты",
+      "status": "P0 СРОЧНО: M4.4 назначен Cursor, shell/SFTP/jobs ещё не приняты",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
         "M4.1",
         "M4.2",
-        "M4.3"
+        "M4.3",
+        "M4.4",
+        "M4.5",
+        "M4.6",
+        "M4.7"
       ],
       "title": "M4: команды, файлы и фоновые задания"
     },
@@ -232,7 +242,7 @@
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.3/4: малый файл и делегирование проверены; большие файлы открыты",
+      "status": "M6.3/4 проверены; M6.5+ после срочного независимого MVP",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
@@ -248,7 +258,8 @@
     },
     {
       "docs": [
-        "docs/DOMAIN_AND_OAUTH.md"
+        "docs/DOMAIN_AND_OAUTH.md",
+        "docs/DIRECTOR_MVP.md"
       ],
       "id": "M7",
       "order": 7,
@@ -256,7 +267,9 @@
       "priority": "P1",
       "status": "ОЖИДАЕТ",
       "summary": "backup_create/list/job_create, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. Минимальный rollback и backup-gate должны появиться уже в M3/M4 перед рискованными записями",
-      "tasks": [],
+      "tasks": [
+        "M7.1"
+      ],
       "title": "M7: backup/update/restore"
     },
     {
@@ -1431,6 +1444,101 @@
       "stage": "M17",
       "status": "implemented",
       "title": "Актуализация документации и компактный handoff"
+    },
+    {
+      "acceptance": [
+        "Typed diagnostics only, no arbitrary command input",
+        "OAuth owner delegation + per-device policy, durable lease, audit, timeout/replay/revoke tests",
+        "PR and CI before live rollout, real E2E separate"
+      ],
+      "depends_on": [
+        "M3.11",
+        "M6.4"
+      ],
+      "docs": [
+        "docs/CURSOR_TASK_M4_4.md",
+        "docs/DIRECTOR_MVP.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "id": "M4.4",
+      "path": "docs/stages/M4/tasks/M4.4.md",
+      "stage": "M4",
+      "status": "assigned_cursor_pending_pr",
+      "title": "Безопасные удалённые диагностические команды Windows/Linux"
+    },
+    {
+      "acceptance": [
+        "Owner root allowlist, no secrets/system paths",
+        "Atomic write/SHA/rollback; physical Windows/Linux test"
+      ],
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/FILE_SANDBOX.md"
+      ],
+      "id": "M4.5",
+      "path": "docs/stages/M4/tasks/M4.5.md",
+      "stage": "M4",
+      "status": "planned",
+      "title": "Scoped SFTP для Windows и VPS"
+    },
+    {
+      "acceptance": [
+        "Durable state, logs caps, cancel, expiry, agent reconnect"
+      ],
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/TASK_QUEUE.md"
+      ],
+      "id": "M4.6",
+      "path": "docs/stages/M4/tasks/M4.6.md",
+      "stage": "M4",
+      "status": "planned",
+      "title": "Постоянные удалённые задачи start/status/stop/list"
+    },
+    {
+      "acceptance": [
+        "Recover and rollout without Termalin; owner-controlled credentials",
+        "Backups and verified rollback; no VPN/game service changes"
+      ],
+      "depends_on": [
+        "M6.4"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/OPERATIONS.md"
+      ],
+      "id": "M7.1",
+      "path": "docs/stages/M7/tasks/M7.1.md",
+      "stage": "M7",
+      "status": "planned",
+      "title": "Автономные backup/deploy/recovery без Termalin"
+    },
+    {
+      "acceptance": [
+        "Real approved command/file/job via Lunex-only MCP",
+        "Revoke, restart, recovery and audit verified; no claim of 36/36 parity"
+      ],
+      "depends_on": [
+        "M4.4",
+        "M4.5",
+        "M4.6",
+        "M7.1"
+      ],
+      "docs": [
+        "docs/DIRECTOR_MVP.md",
+        "docs/TERMALIN_PARITY.md"
+      ],
+      "id": "M4.7",
+      "path": "docs/stages/M4/tasks/M4.7.md",
+      "stage": "M4",
+      "status": "planned",
+      "title": "Физическая приёмка Termalin OFF на Windows и VPS"
     }
   ],
   "warnings": []

@@ -9,9 +9,11 @@ backup_create/list/job_create, шифрование, ключи владельц
 
 ## Задачи
 
-Задачи пока не декомпозированы в каталоге.
-
+| ID | Задача | Статус |
+|---|---|---|
+| M7.1 | [Автономные backup/deploy/recovery без Termalin](tasks/M7.1.md) | planned |
 
 ## Связанные документы
 
 - [docs/DOMAIN_AND_OAUTH.md](../../DOMAIN_AND_OAUTH.md)
+- [docs/DIRECTOR_MVP.md](../../DIRECTOR_MVP.md)
