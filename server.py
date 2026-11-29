@@ -656,6 +656,15 @@ if device_registry:
             "<label>Режим<select name='policy'><option value='deny'>deny</option>"
             "<option value='readonly'>readonly</option></select></label>"
         )
+        pending_delete_rows = "".join(
+            "<li>Устройство <code>" + escape(x["device_id"]) + "</code> · "
+            "Папка <code>" + escape(x["scope"]) + "</code> · "
+            "Файл <code>" + escape(x["path"]) + "</code> · "
+            "SHA файла <code>" + escape(x["file_sha256"]) + "</code> · "
+            "Job ID <code>" + escape(x["job_id"]) + "</code> · "
+            "SHA заявки <code>" + escape(x["request_sha256"]) + "</code></li>"
+            for x in windows_file_queue.pending_deletes(owner_confirmed=True)
+        ) or "<li>Нет запросов на удаление.</li>"
         return owner_device_page(
             delegation_form(csrf) +
             "<h2>Ожидающие устройства</h2>" + rows +
@@ -683,6 +692,7 @@ if device_registry:
                         "<label>Windows Device ID<input name='device_id' required></label>"
                         "<label><input type='checkbox' name='confirm_file_only' value='1' required>"
                         "Разрешаю только типизированные файловые операции в папках с отдельными grants</label>", csrf) +
+            "<p>Ожидающие удаления, полный путь и SHA заявки:</p><ul>" + pending_delete_rows + "</ul>" +
             secret_form("file-delete-approve", "Подтвердить перенос файла в корзину",
                         "<label>Job ID<input name='job_id' required></label>"
                         "<label>Полный SHA-256 заявки<input name='request_sha256' minlength='64' maxlength='64' required></label>", csrf) +
