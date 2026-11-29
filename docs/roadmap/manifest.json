@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "b96106d1879d6fe0ff37b73aaedee65bdbe3f586894fbad4e6ea6bac6d91f3c4",
+    "docs/ROADMAP.md": "3d59e84bf5e556c18b64809a8abb52daee039d592aac831944dbdec31ac05fed",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "f8f365ba2368debe1de5a45b0d74e9adc382e7f2536c6f438d2b6d8fd0f8fa60",
+    "docs/roadmap/INDEX.md": "3b6d96ce661482536d5c1560956ab8042e00a31c27907e532d8ec66a6bf0ab77",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -55,11 +55,11 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "b5523429e1bd4e7c6f40bbfab075135244c8251838dd03a0f485326c0a7cc876",
+    "docs/stages/M6/INDEX.md": "cf8a4e2e0bc8bd97eb3637ac25243575717b08defcecbdd0ba8cc603eee5c1c6",
     "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
     "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
     "docs/stages/M6/tasks/M6.3.md": "c0a88ad768b2ae373d2d5d085c4ead0d11d654f6d6da61fb8c4f436ed5f2b7c8",
-    "docs/stages/M6/tasks/M6.4.md": "f77d7f603370666501fabf60e059d91b27cef25d4e4219d3d3033e675f588d0c",
+    "docs/stages/M6/tasks/M6.4.md": "047cdc855bf103a5e11472cf0a5693be62a640196399154b12ca460b2c8f9b2e",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -73,7 +73,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "a4a540b453e35ae143941f6196ff30c097e0aa0a4413a269aa297e7d89bc89a0",
+  "source_sha256": "f372a3712249deafd1db6a14dfc3830863abaf1b549edd702d57a1e8c22175d7",
   "stages": [
     {
       "docs": [
@@ -226,7 +226,7 @@
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.4 КНОПКА ДЕЛЕГИРОВАНИЯ И MCP-ПРАВА В РАЗРАБОТКЕ; M6.3 E2E ОЖИДАЕТ",
+      "status": "M6.4 GATEWAY УСТАНОВЛЕН, КНОПКА ПОКА ВЫКЛЮЧЕНА; M6.3 E2E ОЖИДАЕТ",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
@@ -1302,7 +1302,12 @@
         "Expire in 30 days, cleanup on startup/heartbeat/request and persistent replay of unfinished cleanup after restart",
         "All privileged actions logged in hash-chained audit; do not expose owner secrets or bypass local sender root",
         "Test HTTP login/CSRF/Origin, other OAuth client denial, revocation/expiry, grants/scope validation and fail-closed",
-        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click"
+        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click",
+        "Deployed gateway commit da3ac5d; Docker healthy, registered ChatGPT OAuth client count 1, delegation active count 0",
+        "GitHub Actions 46240017195 success 3/3, local Python tests 210 PASS and 16 panel_* MCP methods present",
+        "Seven SQLite backups integrity OK at /root/lunex-backups/m64-before-20261129T075420Z",
+        "Owner login GET 200, no-cookie enable POST 403, audit chain valid; 3 devices online with policies deny",
+        "Existing AppSDK plugin static old tool list; separately owned personal MCP plugin lunex-remote-mcp upgraded to v0.2.0, may need one-time user connect/refresh"
       ],
       "depends_on": [
         "M6.3"
@@ -1315,7 +1320,7 @@
       "id": "M6.4",
       "path": "docs/stages/M6/tasks/M6.4.md",
       "stage": "M6",
-      "status": "source_and_http_tests_pass_pending_ci_backup_and_live_deploy",
+      "status": "gateway_deployed_disabled_pending_owner_click_and_plugin_connection",
       "title": "Одной кнопкой делегировать ChatGPT доступ к реализованной панели с немедленным отзывом"
     }
   ],

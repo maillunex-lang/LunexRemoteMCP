@@ -926,7 +926,7 @@
       "id": "M6.4",
       "stage": "M6",
       "title": "Одной кнопкой делегировать ChatGPT доступ к реализованной панели с немедленным отзывом",
-      "status": "source_and_http_tests_pass_pending_ci_backup_and_live_deploy",
+      "status": "gateway_deployed_disabled_pending_owner_click_and_plugin_connection",
       "depends_on": [
         "M6.3"
       ],
@@ -944,7 +944,12 @@
         "Expire in 30 days, cleanup on startup/heartbeat/request and persistent replay of unfinished cleanup after restart",
         "All privileged actions logged in hash-chained audit; do not expose owner secrets or bypass local sender root",
         "Test HTTP login/CSRF/Origin, other OAuth client denial, revocation/expiry, grants/scope validation and fail-closed",
-        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click"
+        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click",
+        "Deployed gateway commit da3ac5d; Docker healthy, registered ChatGPT OAuth client count 1, delegation active count 0",
+        "GitHub Actions 46240017195 success 3/3, local Python tests 210 PASS and 16 panel_* MCP methods present",
+        "Seven SQLite backups integrity OK at /root/lunex-backups/m64-before-20261129T075420Z",
+        "Owner login GET 200, no-cookie enable POST 403, audit chain valid; 3 devices online with policies deny",
+        "Existing AppSDK plugin static old tool list; separately owned personal MCP plugin lunex-remote-mcp upgraded to v0.2.0, may need one-time user connect/refresh"
       ]
     }
   ]

@@ -240,3 +240,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - 16 ограниченных инструментов MCP: устройства и сопряжение по реальному коду, отзыв устройств, policy deny/readonly, host.info, список/создание/отзыв файловых разрешений, создание/состояние/отмена бинарных заданий, журнал. Никакого shell/delete/desktop или доступа к owner credential.
 - Права файлов ограничены безопасными каталогами, лимитом 500 МиБ и максимум семью днями; отдельный operator-approved source root Windows по-прежнему необходим. Отзыв блокирует новые запросы даже со старым remote:read bearer, отменяет созданные делегированным клиентом задания и права, восстанавливает deny.
 - Локальная изолированная ASGI owner-cookie+Origin+CSRF / OAuth client mismatch / expiration / revocation / negative path проверка, 210 Python unit tests OK. CI/продакшен и физическая приёмка владельца должны быть выполнены отдельно; функция НЕ активирована автоматически.
+## M6.4 live gateway and personal plugin acceptance (2026-11-29)
+
+Production gateway commit da3ac5d, Docker healthy; CI run 46240017195 success 3/3; 210 Python tests PASS.
+Seven SQLite backups integrity OK: /root/lunex-backups/m64-before-20261129T075420Z.
+Owner GET 200, unauthenticated delegation enable POST 403, registered ChatGPT client 1, active delegation 0. Sixteen server panel tools registered, audit valid, all three devices online deny, zero file grants/jobs. No VPN/game service changes.
+Owned personal direct-MCP plugin lunex-remote-mcp updated via Plugin Creator to v0.2.0 at https://chatgpt.com/plugins/plugins_6b0b3650e0e08191a5427b07c262947d, retains DCR remote:read and same MCP URL. Existing AppSDK plugin in this chat still exposes only six old tools; user may need one-time connect or refresh of the private direct MCP plugin.
+Owner activation and real delegated ChatGPT action, and physical M6.3 Windows-to-iQOO transfer, remain pending; do not claim these passed.
