@@ -15,7 +15,7 @@ from pathlib import Path
 
 from security_policy import validate_device
 from transfer_grants import inside_scope, normalized_scope
-from scripts.windows_file_broker import READ_OPERATIONS, WRITE_OPERATIONS, OPERATIONS
+from scripts.windows_file_broker import READ_OPERATIONS, WRITE_OPERATIONS, OPERATIONS, SAFE_SHA
 
 MAX_PENDING = 12
 TTL = 300
@@ -68,6 +68,24 @@ class WindowsFileQueue:
         validate_device(device_id)
         if operation not in OPERATIONS or not isinstance(args, dict):
             raise FileQueueError("Invalid operation")
+        allowed = {
+            "drives": {"path"}, "list": {"path"}, "stat": {"path"},
+            "search": {"path", "pattern"}, "read": {"path"},
+            "read_lines": {"path", "start", "count"}, "sha256": {"path"},
+            "mkdir": {"path"}, "create_file": {"path", "text", "expected_sha256"},
+            "edit": {"path", "text", "expected_sha256"},
+            "copy": {"path", "destination", "expected_sha256"},
+            "move": {"path", "destination", "expected_sha256"},
+            "delete": {"path", "expected_sha256"},
+        }
+        if set(args) - allowed[operation]:
+            raise FileQueueError("Unexpected argument for operation")
+        if operation in {"edit", "copy", "move", "delete"} and not (
+                isinstance(args.get("expected_sha256"), str)
+                and SAFE_SHA.fullmatch(args["expected_sha256"])):
+            raise FileQueueError("Full expected file SHA-256 required")
+        if operation == "create_file" and args.get("expected_sha256") != "missing":
+            raise FileQueueError("Create may not overwrite")
         direction = "send" if operation in READ_OPERATIONS else "receive"
         policy_action = "files.read" if direction == "send" else "files.write"
         if not self.policy.evaluate(device_id, policy_action,
@@ -169,7 +187,7 @@ class WindowsFileQueue:
                     "AND expires>=? ORDER BY created LIMIT ?", (device_id, now, MAX_PENDING)).fetchall():
                 try:
                     args = json.loads(row["args_json"])
-                    self._grant(device_id, row["grant_id"], row["operation"], args)
+                    grant = self._grant(device_id, row["grant_id"], row["operation"], args)
                 except (FileQueueError, ValueError, KeyError, TypeError):
                     db.execute("UPDATE windows_file_jobs SET status='denied',args_json='{}' "
                                "WHERE id=?", (row["id"],))
@@ -181,7 +199,8 @@ class WindowsFileQueue:
                            (_sha(lease), limit, now, row["id"]))
                 return {"id": row["id"], "device_id": device_id, "lease": lease,
                         "operation": row["operation"], "args": args, "scope": row["scope"],
-                        "grant_id": row["grant_id"], "deadline_epoch": limit}
+                        "grant_id": row["grant_id"], "max_bytes": grant["max_bytes"],
+                        "deadline_epoch": limit}
         return None
 
     def still_active(self, device_id: str, job_id: str, lease: str) -> bool:
@@ -240,7 +259,14 @@ class WindowsFileQueue:
                 return None
             # Owner can revoke access immediately, including stored file content.
             try:
-                self._grant(device_id, row["grant_id"], row["operation"], {"path": ""})
+                action = "files.read" if row["operation"] in READ_OPERATIONS else "files.write"
+                owner = row["operation"] in WRITE_OPERATIONS
+                if not self.policy.evaluate(device_id, action, owner_approved=owner)["allowed"]:
+                    raise FileQueueError("Policy revoked")
+                direction = "send" if row["operation"] in READ_OPERATIONS else "receive"
+                if not self.grants.permits(row["grant_id"], device_id, direction,
+                                           row["scope"], 0):
+                    raise FileQueueError("Folder grant revoked")
             except (FileQueueError, ValueError):
                 return {"job_id": job_id, "status": "denied", "result": None}
             return {"job_id": row["id"], "operation": row["operation"],
