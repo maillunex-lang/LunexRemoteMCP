@@ -32,7 +32,7 @@ public final class Gateway {
     }
 
     public static Reply post(String route, JSONObject payload, String credential) throws Exception {
-        if (!route.matches("/agent/(pair/start|pair/exchange|heartbeat|work/lease|work/result)")) {
+        if (!route.matches("/agent/(pair/start|pair/exchange|heartbeat|work/lease|work/result|relay/destination|relay/ack)")) {
             throw new SecurityException("Route not allowed");
         }
         byte[] data = payload.toString().getBytes("UTF-8");

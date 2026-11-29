@@ -25,6 +25,7 @@ from security_policy import SecurityPolicy, PolicyError
 from task_queue import TaskQueue, TaskError
 from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
 from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
+from file_relay import EphemeralFileRelay, FileRelayError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -68,6 +69,7 @@ security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
 task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
 owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
+file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -271,6 +273,78 @@ if device_registry:
         return JSONResponse({"ok":bool(ok)},status_code=200 if ok else 409,
                             headers={"Cache-Control":"no-store"})
 
+    # M4.3: explicitly permitted text relay. No server-side file or shell access.
+    async def relay_body(request: Request, limit: int = 5500) -> dict:
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise FileRelayError("JSON request required")
+        if int(request.headers.get("content-length", "0") or "0") > limit:
+            raise FileRelayError("Request too large")
+        body = bytearray()
+        async for part in request.stream():
+            body.extend(part)
+            if len(body) > limit:
+                raise FileRelayError("Request too large")
+        import json
+        parsed = json.loads(body)
+        if not isinstance(parsed, dict) or set(parsed) - {"device_id", "id", "lease", "text", "sha256"}:
+            raise FileRelayError("Invalid relay shape")
+        return parsed
+
+    @mcp.custom_route("/agent/relay/source", methods=["POST"])
+    async def relay_claim_source(request: Request) -> JSONResponse:
+        try:
+            data = await relay_body(request, 300)
+            if set(data) != {"device_id"}:
+                raise FileRelayError("Invalid source request")
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error":"Denied"}, status_code=401)
+            result = file_relay.claim_source(data["device_id"])
+        except (ValueError, KeyError, TypeError, FileRelayError):
+            return JSONResponse({"error":"Denied"}, status_code=400)
+        return JSONResponse({"job":result}, headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/relay/submit", methods=["POST"])
+    async def relay_submit_text(request: Request) -> JSONResponse:
+        try:
+            data = await relay_body(request)
+            if set(data) != {"device_id", "id", "lease", "text"}:
+                raise FileRelayError("Invalid submit request")
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error":"Denied"}, status_code=401)
+            ok = file_relay.submit_text(data["device_id"], data["id"], data["lease"], data["text"])
+        except (ValueError, KeyError, TypeError, FileRelayError):
+            return JSONResponse({"error":"Invalid relay payload"}, status_code=400)
+        return JSONResponse({"ok":bool(ok)}, status_code=200 if ok else 409,
+                            headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/relay/destination", methods=["POST"])
+    async def relay_claim_destination(request: Request) -> JSONResponse:
+        try:
+            data = await relay_body(request, 300)
+            if set(data) != {"device_id"}:
+                raise FileRelayError("Invalid destination request")
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error":"Denied"}, status_code=401)
+            result = file_relay.claim_destination(data["device_id"])
+        except (ValueError, KeyError, TypeError, FileRelayError):
+            return JSONResponse({"error":"Denied"}, status_code=400)
+        return JSONResponse({"job":result}, headers={"Cache-Control":"no-store"})
+
+    @mcp.custom_route("/agent/relay/ack", methods=["POST"])
+    async def relay_acknowledge(request: Request) -> JSONResponse:
+        try:
+            data = await relay_body(request, 500)
+            if set(data) != {"device_id", "id", "lease", "sha256"}:
+                raise FileRelayError("Invalid acknowledge request")
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error":"Denied"}, status_code=401)
+            ok = file_relay.acknowledge(
+                data["device_id"], data["id"], data["lease"], data["sha256"])
+        except (ValueError, KeyError, TypeError, FileRelayError):
+            return JSONResponse({"error":"Invalid acknowledgement"}, status_code=400)
+        return JSONResponse({"ok":bool(ok)}, status_code=200 if ok else 409,
+                            headers={"Cache-Control":"no-store"})
+
     # Browser Origin is scheme://host[:port], never includes the reverse-proxy path.
     # Cookie Path, in contrast, must include the publicly visible prefix.
     _owner_issuer = urlparse(ISSUER_URL)
@@ -381,6 +455,15 @@ if device_registry:
             "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>" +
+            "<h2>Пробная передача текста (до 4 КБ)</h2>" +
+            secret_form("relay-create", "Создать заявку на передачу",
+                        "<label>Source Device ID<input name='source' required></label>"
+                        "<label>Destination Device ID<input name='destination' required></label>"
+                        "<label>Имя файла из выделенной песочницы<input name='filename' required></label>", csrf) +
+            secret_form("relay-status", "Проверить передачу",
+                        "<label>Transfer ID<input name='transfer_id' required></label>", csrf) +
+            secret_form("relay-cancel", "Отменить передачу",
+                        "<label>Transfer ID<input name='transfer_id' required></label>", csrf) +
             secret_form("logout", "Выйти", "", csrf)
         )
 
@@ -512,6 +595,65 @@ if device_registry:
         ok = readonly_work.cancel(device_id,str(form.get("job_id","")))
         return owner_device_page("<p>Запрос отменён.</p>" if ok else
                                  "<p>Запрос не найден или уже завершён.</p>",
+                                 status_code=200 if ok else 404)
+
+
+    async def relay_owner_form(request: Request) -> dict | None:
+        # Fail before reading a POST body when Origin/session is invalid.
+        if request.headers.get("origin", "") != OWNER_ORIGIN or owner_csrf(request) is None:
+            return None
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/x-www-form-urlencoded":
+            return None
+        if int(request.headers.get("content-length", "0") or "0") > 1200:
+            return None
+        data = bytearray()
+        async for part in request.stream():
+            data.extend(part)
+            if len(data) > 1200:
+                return None
+        from urllib.parse import parse_qs
+        try:
+            form = parse_qs(data.decode("utf-8", "strict"), keep_blank_values=False, max_num_fields=6,
+                            strict_parsing=True)
+        except (UnicodeError, ValueError):
+            return None
+        csrf = owner_csrf(request)
+        if not form or any(len(values) != 1 for values in form.values()) or form.get("csrf") != [csrf]:
+            return None
+        return {key: values[0] for key, values in form.items()}
+
+    @mcp.custom_route("/owner/devices/relay-create", methods=["POST"])
+    async def relay_owner_create(request: Request) -> HTMLResponse:
+        try:
+            form = await relay_owner_form(request)
+            if form is None or set(form) != {"source","destination","filename","csrf"}:
+                return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+            created = file_relay.create(form["source"],form["destination"],
+                                        form["filename"], owner_authenticated=True)
+        except (FileRelayError, ValueError, TypeError):
+            return owner_device_page("<p>Заявка на передачу отклонена.</p>", status_code=403)
+        return owner_device_page("<p>Transfer ID: <code>" + escape(created["id"]) +
+                                 "</code>. Время жизни 3 минуты. Статус: queued.</p>")
+
+    @mcp.custom_route("/owner/devices/relay-status", methods=["POST"])
+    async def relay_owner_status(request: Request) -> HTMLResponse:
+        form = await relay_owner_form(request)
+        if form is None or set(form) != {"transfer_id","csrf"}:
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        result = file_relay.receipt(form["transfer_id"], owner_authenticated=True)
+        if result is None:
+            return owner_device_page("<p>Передача не найдена.</p>", status_code=404)
+        return owner_device_page("<p>Статус передачи: " + escape(result["state"]) +
+                                 "; имя: " + escape(result["filename"]) + "</p>")
+
+    @mcp.custom_route("/owner/devices/relay-cancel", methods=["POST"])
+    async def relay_owner_cancel(request: Request) -> HTMLResponse:
+        form = await relay_owner_form(request)
+        if form is None or set(form) != {"transfer_id","csrf"}:
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        ok = file_relay.cancel(form["transfer_id"], owner_authenticated=True)
+        return owner_device_page("<p>Передача отменена.</p>" if ok else
+                                 "<p>Передача уже завершена или не найдена.</p>",
                                  status_code=200 if ok else 404)
 
 

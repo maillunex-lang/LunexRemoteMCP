@@ -7,6 +7,7 @@ on:
       - "scripts/build_android_test.sh"
       - "tests/test_android_agent.py"
       - "tests/test_android_keystore_fix.py"
+      - "tests/test_android_private_inbox.py"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -27,7 +28,7 @@ jobs:
       - name: Install Android SDK Platform 36 and Build Tools
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Check Android security contract
-        run: python3 -m unittest tests.test_android_agent tests.test_android_keystore_fix -v
+        run: python3 -m unittest tests.test_android_agent tests.test_android_keystore_fix tests.test_android_private_inbox -v
       - name: Compile and sign disposable debug APK
         env:
           LUNEX_TEST_KEY_DIR: ${{ runner.temp }}/lunex-agent-test-keys
@@ -35,7 +36,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: Lunex-Agent-Android-0.1.1-test
-          path: android/build/Lunex-Agent-0.1.1-test.apk
+          name: Lunex-Agent-Android-0.1.2-test
+          path: android/build/Lunex-Agent-0.1.2-test.apk
           if-no-files-found: error
           retention-days: 7

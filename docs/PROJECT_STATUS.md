@@ -184,3 +184,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Source [94e5f96](https://github.com/maillunex-lang/LunexRemoteMCP/commit/94e5f96). CI [46234183037](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46234183037): 3/3 success, full unittest suite 156 tests.
 - Current production gateway intentionally remains SHA `081703d` (healthy) because this module is a *local-only* preparatory library. No public remote file API, no credential changes and no APK update.
 - Three real devices online with `deny`; security audit valid, nginx and VPS agent active. M4.3 requires explicit owner-signed HTTPS routes, agent sandbox bridge, Android private inbox and physical owner-approved E2E test.
+
+## M4.3 first HTTPS small relay implementation (2026-11-29)
+
+- Added owner-only relay forms and token-authenticated agent HTTPS routes in `server.py`, a source-only `--relay-source` flag in Python agent, and app-private Android 0.1.2 receiver.
+- Device policies remain deny by default, owner consent required for paired source+destination. Only small UTF-8 files from local `read-sandbox`; no arbitrary paths, remote commands, APK streaming or external storage.
+- Android test APK 0.1.2 built (versionCode=3), same signer SHA-256 `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`; **not yet installed** on owner phone.
+- Simulated owner+agent HTTPS public-prefix integration proves positive and negative cases without real credentials; total suite 168 tests. Live deploy and physical handoff are further checkpoints, not accepted yet.

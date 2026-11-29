@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "0cb8c80d3d9970dbf486a5eac0d41008541f1a031cc9b696070b85ff31879686",
+    "docs/ROADMAP.md": "f33440a8ff459ff23de1d69a3a407b53e46df187894f97de00069fb6ce254e4a",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "0e131ef9a1f6a41f2bec2cf7b3fae29e24b18dfb90b23fdec06ee597239c6dbb",
+    "docs/roadmap/INDEX.md": "d2a102f670d11fd06d554f2c5ab252ca4a04d2ae00c0ed91d3abfd4e8c027645",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -50,10 +50,10 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "abff9028c9a9bc3b0c5c6d49032bc3e400162660bc3c04ac948e7f32cb465ad9",
+    "docs/stages/M4/INDEX.md": "ebf7fd66d6c4f7bf37cadd37df0f5b0f6daf6c8e76cdd1da78b498481f9e7746",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
-    "docs/stages/M4/tasks/M4.3.md": "1220ed87dd7fc3f773140b5bb32cada039ee22e4eea12efcd839313d04e27126",
+    "docs/stages/M4/tasks/M4.3.md": "7d2f096c8da8a0c930b5ee981e48abf7c91f93ca5360b84b7a573d5b2e2cf12d",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
     "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
@@ -69,7 +69,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "ff86aa193574f5c214163e55f16229470ef1cfb1f9ccace689cefc4b510a9687",
+  "source_sha256": "3c836d58854ed4129307a7e42fd800cd66b0a719eeef2d87a2e6bf22d8bbd9e1",
   "stages": [
     {
       "docs": [
@@ -203,7 +203,7 @@
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "M4.1 ПРИНЯТА, M4.2A ЛОКАЛЬНОЕ ЯДРО ФАЙЛОВОГО МОСТА ГОТОВО, M4.3 HTTPS E2E ОЖИДАЕТ",
+      "status": "M4.1 И M4.2A ПРИНЯТЫ, M4.3 КОД HTTPS ГОТОВ, ФИЗИЧЕСКАЯ ПРИЁМКА ОЖИДАЕТ",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
         "M4.1",
@@ -1173,7 +1173,11 @@
         "В Android явно обновлённый агент принимает только app-private test text, не открывает внешние хранилища и не получает shell",
         "Физический end-to-end тест малого файла Windows→VPS→iQOO при временном readonly с восстановлением deny",
         "Негативные тесты на подмену device_id, revoke, race policy, replay, cancel, expiry, retry и audit",
-        "Не вводить передачи APK до следующего этапа M6"
+        "Не вводить передачи APK до следующего этапа M6",
+        "Owner public-prefix HTTP route and CSRF tests pass with synthetic credentials; agent source/destination separated by real device bearer",
+        "Android 0.1.2 versionCode 3 compiled/signed with same test signing key and uses app-private inbox, no sensitive permissions",
+        "Python suite 168 PASS; physical deployment and owner Android app update not yet done",
+        "Runtime gateway currently remains previous version until CI and backup pass"
       ],
       "depends_on": [
         "M4.2",
@@ -1188,7 +1192,7 @@
       "id": "M4.3",
       "path": "docs/stages/M4/tasks/M4.3.md",
       "stage": "M4",
-      "status": "planned_not_public",
+      "status": "code_built_tests_pass_pending_rollout_and_physical_android",
       "title": "Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android"
     }
   ],

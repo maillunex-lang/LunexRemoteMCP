@@ -813,7 +813,7 @@
       "id": "M4.3",
       "stage": "M4",
       "title": "Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android",
-      "status": "planned_not_public",
+      "status": "code_built_tests_pass_pending_rollout_and_physical_android",
       "depends_on": [
         "M4.2",
         "M3.15",
@@ -830,7 +830,11 @@
         "В Android явно обновлённый агент принимает только app-private test text, не открывает внешние хранилища и не получает shell",
         "Физический end-to-end тест малого файла Windows→VPS→iQOO при временном readonly с восстановлением deny",
         "Негативные тесты на подмену device_id, revoke, race policy, replay, cancel, expiry, retry и audit",
-        "Не вводить передачи APK до следующего этапа M6"
+        "Не вводить передачи APK до следующего этапа M6",
+        "Owner public-prefix HTTP route and CSRF tests pass with synthetic credentials; agent source/destination separated by real device bearer",
+        "Android 0.1.2 versionCode 3 compiled/signed with same test signing key and uses app-private inbox, no sensitive permissions",
+        "Python suite 168 PASS; physical deployment and owner Android app update not yet done",
+        "Runtime gateway currently remains previous version until CI and backup pass"
       ]
     }
   ]

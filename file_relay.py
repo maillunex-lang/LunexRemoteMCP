@@ -196,6 +196,7 @@ class EphemeralFileRelay:
                 ticket.lease_until = now + LEASE_SECONDS
                 ticket.state = "dest_leased"
                 return {"id": ticket.id, "filename": ticket.filename, "text": ticket.data,
+                        "source": ticket.source,
                         "sha256": ticket.digest, "lease": lease,
                         "deadline_epoch": min(ticket.expires,ticket.lease_until)}
             return None

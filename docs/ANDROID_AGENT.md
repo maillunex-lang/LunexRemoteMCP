@@ -87,3 +87,10 @@
 - Android CI: [46233313915](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313915) SUCCESS. Серверный CI: [46233313910](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313910) SUCCESS, 3/3 jobs. Локально 137 тестов.
 - На пользовательском iQOO 15R установка этой версии и реальное сопряжение пока НЕ подтверждены, это следующий физический шаг. Если код пары старый, создай новый в приложении после обновления. Не выключай VPN.
 - **Не использовать Android APK, подписанные временным ключом GitHub CI, вместо ссылки выше:** разные сертификаты препятствуют безопасному обновлению поверх 0.1.0. Скачивай подписанный VPS-ключом актив выше.
+
+## 0.1.2 · Limited text relay receiver (preview)
+
+- `versionCode=3`, `versionName=0.1.2`, package unchanged, **same test signing certificate** as versions 0.1.0 and 0.1.1.
+- Incoming owner-approved 4 KiB UTF-8 transfers: app-private `getFilesDir()/relay-inbox`, transfer ID + validated basename, SHA-256 verify before writing, unique file create and fsync. No photos/storage/Accessibility permissions.
+- Foreground dataSync behavior and Android 17 energy limitations unchanged. No general file browser or APK download introduced.
+- Built on VPS and verified by `apksigner`; independent GitHub build and real user install still required before acceptance.

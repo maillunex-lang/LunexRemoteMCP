@@ -41,12 +41,12 @@ class AndroidKeystoreFixTests(unittest.TestCase):
 
     def test_upgrade_version_and_signing_config(self):
         root = ET.parse(MANIFEST).getroot()
-        self.assertEqual(root.attrib[NS + "versionCode"], "2")
-        self.assertEqual(root.attrib[NS + "versionName"], "0.1.1")
+        self.assertEqual(root.attrib[NS + "versionCode"], "3")
+        self.assertEqual(root.attrib[NS + "versionName"], "0.1.2")
         self.assertEqual(root.attrib["package"], "ru.rikagro.lunexagent")
         script = BUILD.read_text(encoding="utf-8")
-        self.assertIn("--version-code 2 --version-name 0.1.1", script)
-        self.assertIn("Lunex-Agent-0.1.1-test.apk", script)
+        self.assertIn("--version-code 3 --version-name 0.1.2", script)
+        self.assertIn("Lunex-Agent-0.1.2-test.apk", script)
         self.assertIn("lunex-agent-android-test", script)
 
     def test_local_diagnostics_split_network_server_storage(self):

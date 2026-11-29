@@ -100,6 +100,25 @@ public class AgentService extends Service {
                         .put("device_id", id).put("job_id", job.getString("id"))
                         .put("lease", job.getString("lease")).put("result", result), credential);
             }
+            // Relay is isolated from host.info. Files are stored app-private only.
+            Gateway.Reply inbound = Gateway.post("/agent/relay/destination",
+                    new JSONObject().put("device_id", id), credential);
+            if (inbound.status == 200) {
+                JSONObject transfer = inbound.body.optJSONObject("job");
+                if (transfer != null) {
+                    try {
+                        String digest = PrivateInbox.receive(this, transfer);
+                        Gateway.post("/agent/relay/ack", new JSONObject()
+                                .put("device_id", id).put("id", transfer.getString("id"))
+                                .put("lease", transfer.getString("lease"))
+                                .put("sha256", digest), credential);
+                        markStatus("Online · получен текстовый файл");
+                    } catch (Exception rejected) {
+                        // No leak of file content or secret-bearing exception text.
+                        markStatus("Online · файл не принят");
+                    }
+                }
+            }
         } catch (Exception problem) {
             // Never store exception messages because they may include sensitive URL details.
             markStatus("Нет связи, повторяем через 30 с");

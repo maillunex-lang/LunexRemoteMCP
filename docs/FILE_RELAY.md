@@ -37,3 +37,13 @@
 - GitHub Actions [46234183037](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46234183037) 3/3 SUCCESS; на VPS 156 Python-тестов, из них 13 новых file relay.
 - Исходники публикации: `94e5f96`; действующий отдельный Docker-шлюз на `081703d` остался healthy, **НЕ импортирует** `file_relay.py`.
 - Физическая проверка: Windows LUNEX, VPS Lunex, iQOO 15R online, все в `deny`; audit hash chain OK. Проверки реальной доставки файлов ещё не проводились.
+
+## M4.3 · HTTPS implementation prepared (2026-11-29)
+
+- Public owner route form additions `relay-create/status/cancel` scoped to session, Origin and CSRF. Each owner form is read via bounded HTTP streaming (1200 bytes), rejects extra form fields. No file path from HTTP.
+- Agent routes `/agent/relay/source/submit/destination/ack` each require device-bound Bearer token and reject other JSON fields; bounded 300–5500 byte request body; HTTPS via existing Nginx public prefix.
+- Relay remains ephemeral server memory: 4096-byte UTF-8 allowlist, 3-minute TTL, 45-second leases, SHA-256, one-time source/destination. Deny/revoke/new policy revision invalidates pending transfers.
+- Python Windows/Linux agent adds explicit opt-in `--relay-source` flag. Source reads from fixed `sandbox_reader.default_root()` only; no arbitrary paths, shell, or app secrets.
+- Android 0.1.2 receives only via HTTPS into `getFilesDir()/relay-inbox/` with SHA-256 and one-time file create, no external storage permissions. No user-provided filenames used as directory paths.
+- 168 local Python tests pass: owner CSRF, stranger credentials, replay/lease/cancel/revoke/policy, Android source-contract checks. APK build on VPS succeeded, same local test signing certificate. Real APK installation and Windows→Android file delivery are not yet confirmed.
+- No automatic acceptance: before live rollout require independent CI green, SQLite integrity-backed snapshot, Docker health, no-token 401, verify all three devices in policy deny. Actual transfer only with owner-approved temporary readonly.

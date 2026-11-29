@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import urllib.error
 import urllib.request
 from readonly_worker import run_readonly_job
+from sandbox_reader import default_root, read_text_file, SandboxError
 
 
 
@@ -114,12 +115,57 @@ def _status_ok(status: int, operation: str) -> None:
         raise ValueError(f"{operation} HTTP {status}")
 
 
-def poll_once(client, device_id: str, credential: str, readonly_work: bool) -> None:
+def relay_once(client, device_id: str, credential: str, *, root=None) -> None:
+    """One bounded source-only text relay poll. Read-only sandbox, no paths from remote."""
+    headers = {"Authorization": "Bearer " + credential}
+    status, payload = client.request("POST", "/agent/relay/source",
+                                     json_data={"device_id": device_id}, headers=headers)
+    if status in (401, 403):
+        raise PermissionError("Agent relay authorization rejected")
+    if status in (404, 405):
+        # Enables phased client rollout against an older gateway safely.
+        return
+    if status in (429,) or status >= 500:
+        raise TemporaryGatewayFailure("Relay temporarily unavailable")
+    if status != 200:
+        raise ValueError(f"Relay HTTP {status}")
+    job = payload.get("job")
+    if job is None:
+        return
+    if not isinstance(job, dict) or set(job) != {"id","filename","lease","deadline_epoch"}:
+        raise ValueError("Invalid relay job")
+    if type(job["deadline_epoch"]) is not int or int(time.time()) >= job["deadline_epoch"]:
+        return
+    # Filename is validated locally by sandbox_reader, not a path.
+    try:
+        data = read_text_file(default_root() if root is None else root, job["filename"])
+    except (SandboxError, OSError, UnicodeError):
+        print("Relay sandbox file unavailable; ticket expires without transmission", flush=True)
+        return
+    if data["truncated"]:
+        print("Relay sandbox content exceeds limit; ticket expires", flush=True)
+        return
+    value = data["text"]
+    if len(value.encode("utf-8")) > 4096:
+        return
+    result, _ = client.request("POST", "/agent/relay/submit",
+                               json_data={"device_id":device_id, "id":job["id"],
+                                          "lease":job["lease"], "text":value}, headers=headers)
+    if result == 200:
+        print("Relay text accepted for delivery", flush=True)
+    elif result not in (409,):
+        print("Relay submission refused", flush=True)
+
+
+def poll_once(client, device_id: str, credential: str, readonly_work: bool,
+              *, relay_source: bool = False) -> None:
     headers = {"Authorization": "Bearer " + credential}
     status, _ = client.request("POST", "/agent/heartbeat",
                                json_data={"device_id": device_id}, headers=headers)
     _status_ok(status, "Heartbeat")
     print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+    if relay_source:
+        relay_once(client, device_id, credential)
     if not readonly_work:
         return
     status, response = client.request("POST", "/agent/work/lease",
@@ -142,7 +188,8 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool) -> N
         print("Read-only host.info result acknowledged", flush=True)
 
 
-def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False):
+def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False,
+            *, relay_source: bool = False):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -150,7 +197,8 @@ def monitor(client, identity_path: Path, interval: int, readonly_work: bool = Fa
     retry_delay = interval
     while True:
         try:
-            poll_once(client, device_id, credential, readonly_work)
+            poll_once(client, device_id, credential, readonly_work,
+                      relay_source=relay_source)
             retry_delay = interval
         except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
             # Never log URL, Authorization header, device credential or exception text.
@@ -171,6 +219,8 @@ def main(argv=None):
     watch = sub.add_parser("monitor")
     watch.add_argument("--interval", type=int, default=30)
     watch.add_argument("--readonly-work", action="store_true", help="Opt-in fixed host.info worker only")
+    watch.add_argument("--relay-source", action="store_true",
+                       help="Opt-in source-only fixed text sandbox relay, no writes")
     args = parser.parse_args(argv)
     endpoint(args.gateway)
     client = GatewayClient(args.gateway)
@@ -179,7 +229,8 @@ def main(argv=None):
     else:
         if not 10 <= args.interval <= 300:
             parser.error("Heartbeat interval must be 10–300s")
-        monitor(client, args.identity, args.interval, readonly_work=args.readonly_work)
+        monitor(client, args.identity, args.interval,
+                readonly_work=args.readonly_work, relay_source=args.relay_source)
 
 
 if __name__ == "__main__":

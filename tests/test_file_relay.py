@@ -78,6 +78,7 @@ class RelayTests(unittest.TestCase):
         self.assertIsNone(self.relay.claim_destination(self.other))
         incoming = self.relay.claim_destination(self.destination)
         self.assertEqual(incoming["text"], "Привет! ✓\n")
+        self.assertEqual(incoming["source"], self.source)
         digest = hashlib.sha256(incoming["text"].encode()).hexdigest()
         self.assertEqual(incoming["sha256"], digest)
         self.assertIsNone(self.relay.claim_destination(self.destination))
