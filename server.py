@@ -1062,7 +1062,7 @@ if device_registry:
             ok = windows_file_queue.approve_delete(
                 form["job_id"], form["request_sha256"], owner_confirmed=True)
             if ok:
-                security_policy.record_owner_event("windows.file.delete.approved")
+                security_policy.record_owner_event("file.task.created")
         except (ValueError, KeyError, FileQueueError):
             ok = False
         return owner_device_page("<p>Одноразовое удаление подтверждено.</p>" if ok else
@@ -1640,16 +1640,19 @@ def _winfile_request(device_name: str, grant_id: str, operation: str, args: dict
     device = panel_device_named(device_name)
     if not device or device["platform"] != "windows":
         return {"error": "Active Windows device required"}
+    job = None
     try:
         job = windows_file_queue.propose(device["id"], grant_id, operation, args)
         if not panel_delegation.active(panel_client_id()):
             windows_file_queue.cancel(device["id"], job["job_id"])
             return {"error": "Delegation revoked during proposal"}
-        security_policy.record_delegate_event("windows.file." + operation,
+        security_policy.record_delegate_event("panel.file.request",
                                               device_id=device["id"])
         return {"device_name": device_name, **job,
                 "note": "Agent must opt in; delete additionally requires owner HTTPS approval"}
     except (ValueError, KeyError, TypeError, FileQueueError, PolicyError):
+        if job is not None:
+            windows_file_queue.cancel(device["id"], job["job_id"])
         return {"error": "File operation denied by scope, policy or request validation"}
 
 @mcp.tool()
