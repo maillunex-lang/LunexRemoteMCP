@@ -5,6 +5,9 @@
 
 **СРОЧНЫЙ ПРИОРИТЕТ (директор, 2026-11-29):** [Termalin Independence MVP](DIRECTOR_MVP.md). M4.4 → M4.5/M4.6 → M7.1 → M4.7. M6.5+ отложены после автономной Windows/VPS работы. Все этапы и паритет 36/36 сохранены.
 
+
+**M4.5-F1 Windows File Broker (feature branch only; NOT ACCEPTED, 2026-11-29):** typed Windows disk/list/stat/search/read/line-range/SHA and owner-scoped create/edit/copy/move/mkdir/soft-delete implemented as independent opt-in candidate. Existing TransferGrants/owner panel/OAuth reused, 15 MCP tools, per-job queue and GitHub Windows CI. **No merge, deploy, agent activation or Windows Gate B.** Independent Windows TOCTOU/ACL review and physical isolated-VM acceptance remain mandatory. See [WINDOWS_FILE_BROKER.md](WINDOWS_FILE_BROKER.md) and [architecture](design/WINDOWS_EXECUTION_ARCHITECTURE.md).
+
 **Начало работы:** [текущий статус](PROJECT_STATUS.md) · [ближайшие задачи](NEXT_TASKS.md) · [история изменений](CHANGELOG.md) · [навигатор](roadmap/INDEX.md).
 
 ## Источники и критерии покрытия
