@@ -527,6 +527,21 @@ if device_registry:
         except (ValueError, TypeError, KeyError, FileQueueError):
             return JSONResponse({"error": "Denied"}, status_code=400)
 
+    @mcp.custom_route("/agent/file/started", methods=["POST"])
+    async def agent_file_started(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise FileQueueError("Request too large")
+            data = await request.json()
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error": "Denied"}, status_code=401)
+            ok = windows_file_queue.mark_started(
+                data["device_id"], data["job_id"], data["lease"])
+            return JSONResponse({"ok": ok}, status_code=200 if ok else 409,
+                                headers={"Cache-Control": "no-store"})
+        except (ValueError, TypeError, KeyError, FileQueueError):
+            return JSONResponse({"error": "Denied"}, status_code=400)
+
     @mcp.custom_route("/agent/file/result", methods=["POST"])
     async def agent_file_result(request: Request) -> JSONResponse:
         try:
