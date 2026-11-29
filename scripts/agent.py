@@ -231,6 +231,12 @@ def _poll_windows_file(client, device_id: str, headers: dict, broker: ScopedFile
             headers=headers)
         if alive_status != 200 or alive.get("continue") is not True:
             raise BrokerError("Owner permission revoked or gateway unreachable")
+        started_status, _ = client.request(
+            "POST", "/agent/file/started", json_data={
+                "device_id": device_id, "job_id": job["id"], "lease": job["lease"]},
+            headers=headers)
+        if started_status != 200:
+            raise BrokerError("Agent start receipt rejected")
         result = {"ok": True, "data": broker.perform(job["operation"], job["args"], budget=job["max_bytes"])}
     except (BrokerError, OSError, UnicodeError, ValueError, TypeError, KeyError):
         result = {"ok": False, "error": "Local typed file policy refused operation"}
