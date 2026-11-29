@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "3d59e84bf5e556c18b64809a8abb52daee039d592aac831944dbdec31ac05fed",
+    "docs/ROADMAP.md": "c33b5608426cf29f0e3232cbc1cde3a8335015f2b9f2298cfbaf090491658fe5",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "3b6d96ce661482536d5c1560956ab8042e00a31c27907e532d8ec66a6bf0ab77",
+    "docs/roadmap/INDEX.md": "ee5adebe60c220d32fb6bf923efc769369b8a637f0d8b62748a4f2fba3ab62b1",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -12,14 +12,15 @@
     "docs/stages/M14/INDEX.md": "ad457f1faa397465d7d30d3e35b5797c447e7a5283dce3ea7534f00a311ae557",
     "docs/stages/M15/INDEX.md": "dc5a6c60ec70014eb7ffce0cff811dd2ca222185118b15b28066bed94e3d70bc",
     "docs/stages/M16/INDEX.md": "5bbd76851a65bd2d63fe98d02e4c34155c00f089f843c614658e1141b00a4081",
-    "docs/stages/M17/INDEX.md": "76d5fbf7ed0fe537f0aaf8711143d06f632b9853793cb8b2f73464523165913d",
+    "docs/stages/M17/INDEX.md": "b137903893607df4a395e3ee12d04f397ea18670c2746559e00036bca1d09db9",
     "docs/stages/M17/tasks/M17.1.md": "9b42c91f0203237d3b96d9453062d12db79337e7d3662549f3f130f32342b631",
     "docs/stages/M17/tasks/M17.2.md": "f1206e149ca3a963ac06a1f52114442303bb866f7f3f5249bb26c4453a4a763d",
     "docs/stages/M17/tasks/M17.3.md": "4d0bbe9d2f152c617c625fd28cc479771e5be60cf38f1577704117007454cd45",
     "docs/stages/M17/tasks/M17.4.md": "7d400424d10a0e422fa967675d22c8246dd2969afe6bdb92894107d1b1c30cf6",
     "docs/stages/M17/tasks/M17.5.md": "f8cdd3002126f24d8a6bee25e657ad2d95749487895c113ea96b2faacbdd38c4",
     "docs/stages/M17/tasks/M17.6.md": "25e76f0816d252956679aa881c70a47f11061a0622f36a5e084ee78a127612ec",
-    "docs/stages/M17/tasks/M17.7.md": "87cdb7ee5b86dfbe2033b78151f947941946b481f38d0560a55001935fd3704b",
+    "docs/stages/M17/tasks/M17.7.md": "e8e45e5d5373b40bba0d4f5386bf12a0d5405d14eb8e59894f02010e05095873",
+    "docs/stages/M17/tasks/M17.8.md": "8bba9b2c1443402c45e30755d4bc458a12e82dac1d96545a6b4857aa692ada28",
     "docs/stages/M18/INDEX.md": "7b1b57a880801a3ebedf4d02b55596f90e343eb24ccc8196acd5db489be800cd",
     "docs/stages/M18/tasks/M18.1.md": "28076867f79003b9b5d368c9bc750b071a2a8417826b71a416169808020f9bab",
     "docs/stages/M18/tasks/M18.2.md": "5a72d749b667173d25015a2ce34b58132b502a3d8cd4f18c39585b4df6dc1c64",
@@ -30,7 +31,7 @@
     "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
     "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
-    "docs/stages/M3/INDEX.md": "9f502cb3192105a01d992a14881234ac10fb48933773b5e07c589d96eb40853a",
+    "docs/stages/M3/INDEX.md": "1218ffd80fc1195980aa7f2fc64fde9a39d739f728c3bf76b593a3fcb28d9bb3",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
     "docs/stages/M3/tasks/M3.10.md": "550b0c6adee2120013f57bb66b6044f5b2082851a8608b03aabe692a6195a1ed",
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
@@ -50,16 +51,20 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "5556352f7aa3f176e88249bff6f6d1729cb5a4aebec156f74fcb86f44322c8c4",
+    "docs/stages/M4/INDEX.md": "854445bb9e19427bcf50eec41e012219ab41f3ea53fe9e41ac2ba4363a96c04d",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "cf8a4e2e0bc8bd97eb3637ac25243575717b08defcecbdd0ba8cc603eee5c1c6",
-    "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
-    "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
-    "docs/stages/M6/tasks/M6.3.md": "c0a88ad768b2ae373d2d5d085c4ead0d11d654f6d6da61fb8c4f436ed5f2b7c8",
-    "docs/stages/M6/tasks/M6.4.md": "047cdc855bf103a5e11472cf0a5693be62a640196399154b12ca460b2c8f9b2e",
+    "docs/stages/M6/INDEX.md": "1f8cba5a0bbd2fb18ed40a8eaf4bd244ed3e102c511df24f885a0f0d323d6c16",
+    "docs/stages/M6/tasks/M6.1.md": "be77c3d90112e75540fcc10fa72a1bb4650d2076009f5aa4c46d545e382c37a5",
+    "docs/stages/M6/tasks/M6.2.md": "a9824d3d4ea3ba5fff3bc2a97f1d0861f9fcbc7fc377dc223f8dc9f6a650e231",
+    "docs/stages/M6/tasks/M6.3.md": "842aaa01f15ff73f4080b3cd992123c658b14ed109bbd9da8509c20dd80c4d8d",
+    "docs/stages/M6/tasks/M6.4.md": "d50b741d0ea6cb7e5b2281af84834efc451cd8e1018246bbe007f601c556d8d6",
+    "docs/stages/M6/tasks/M6.5.md": "d59c292848470520caaffd6d2aaaa23c435f9c4763a861140c5d8a4b7229c7bf",
+    "docs/stages/M6/tasks/M6.6.md": "f0e403ab8f51f2c4815d0c797d8364b38ac386ab0757b7d9655c22668b6f76e5",
+    "docs/stages/M6/tasks/M6.7.md": "3c96c2685c732f10fc4189c7ebd912099c728f02d3248acf1471b22bf44e1ca2",
+    "docs/stages/M6/tasks/M6.8.md": "9e7f7b6aad68689ca427dfff9723dd0a2b2a0981bacbb4b72a9b195a3b6349cb",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -73,7 +78,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "f372a3712249deafd1db6a14dfc3830863abaf1b549edd702d57a1e8c22175d7",
+  "source_sha256": "49568191f75dd798d9a439b11baca5a1a5dcaf0be2329394e4ad8c309a2bf18e",
   "stages": [
     {
       "docs": [
@@ -118,7 +123,8 @@
         "M17.4",
         "M17.5",
         "M17.6",
-        "M17.7"
+        "M17.7",
+        "M17.8"
       ],
       "title": "M17: Roadmap Intelligence Engine"
     },
@@ -172,7 +178,7 @@
       "order": 4,
       "path": "docs/stages/M3/INDEX.md",
       "priority": "P0",
-      "status": "M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
+      "status": "Три агента online; host.info проверен; reboot и расширенные права открыты",
       "summary": "Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск",
       "tasks": [
         "M3.1",
@@ -207,7 +213,7 @@
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ)",
+      "status": "Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
         "M4.1",
@@ -226,13 +232,17 @@
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.4 GATEWAY УСТАНОВЛЕН, КНОПКА ПОКА ВЫКЛЮЧЕНА; M6.3 E2E ОЖИДАЕТ",
+      "status": "M6.3/4: малый файл и делегирование проверены; большие файлы открыты",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
         "M6.2",
         "M6.3",
-        "M6.4"
+        "M6.4",
+        "M6.5",
+        "M6.6",
+        "M6.7",
+        "M6.8"
       ],
       "title": "M6: большие файлы и сборки"
     },
@@ -486,7 +496,7 @@
       "id": "M17.7",
       "path": "docs/stages/M17/tasks/M17.7.md",
       "stage": "M17",
-      "status": "awaiting_user",
+      "status": "live_chatgpt_oauth_verified",
       "title": "Подключение личного ChatGPT и контрольная проверка"
     },
     {
@@ -1222,19 +1232,21 @@
         "Gateway e1d7873 deployed with six SQLite backups /root/lunex-backups/m61-before-20261129T065915Z integrity OK",
         "Live public owner page 200, unauthorized grant 403, unauthenticated relay source 401, all three devices online with policies deny",
         "New transfer-grants.sqlite3 integrity_check ok, 0 active grants; owner must choose device, folder, size and expiry",
-        "No binary transport API or Android big-file receiver deployed; these are M6.3+"
+        "No binary transport API or Android big-file receiver deployed; these are M6.3+",
+        "2026-11-29: small binary E2E and scoped grant lifecycle verified; see docs/reports/2026-11-29-M6-E2E.md"
       ],
       "depends_on": [
         "M4.3"
       ],
       "docs": [
         "docs/FILE_TRANSFER_GRANTS.md",
-        "docs/SECURITY_POLICIES.md"
+        "docs/SECURITY_POLICIES.md",
+        "docs/reports/2026-11-29-M6-E2E.md"
       ],
       "id": "M6.1",
       "path": "docs/stages/M6/tasks/M6.1.md",
       "stage": "M6",
-      "status": "owner_scope_grants_live_ci_pass_no_transfer_executor",
+      "status": "live_scoped_grants_create_revoke_verified",
       "title": "Отдельные owner-confirmed отзывные разрешения на передачу файлов по выбранным папкам"
     },
     {
@@ -1242,18 +1254,20 @@
         "One 64 KiB chunk in VPS RAM per transfer, max 4 transfers, 1 h TTL, ≤2 GiB",
         "SHA-256 chunks and complete file, source/destination grants, revoke blocks subsequent operations",
         "Retryable lease/source/destination polling, no entire APK buffered",
-        "8 local protocol tests PASS, no live agent/API support yet"
+        "8 local protocol tests PASS, no live agent/API support yet",
+        "2026-11-29: small binary E2E and scoped grant lifecycle verified; see docs/reports/2026-11-29-M6-E2E.md"
       ],
       "depends_on": [
         "M6.1"
       ],
       "docs": [
-        "docs/FILE_TRANSFER_GRANTS.md"
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/reports/2026-11-29-M6-E2E.md"
       ],
       "id": "M6.2",
       "path": "docs/stages/M6/tasks/M6.2.md",
       "stage": "M6",
-      "status": "local_only_binary_core_tested_not_online",
+      "status": "live_two_chunk_protocol_verified",
       "title": "Протокол поточной отправки бинарных файлов через 64-КиБ фрагменты с одноразовыми lease"
     },
     {
@@ -1276,7 +1290,8 @@
         "Windows agent with private backup is running S4U / 1 process / VPN on; binary source flag remains disabled (opt-in root required)",
         "GitHub Android 0.1.3 prerelease test APK byte-identical to local, vCode4, same test signer as 0.1.2",
         "Physical iQOO Android install and real Windows→Android file transfer remain NOT ACCEPTED; offline progress resume and speed constraints unresolved",
-        "ChatGPT old OAuth remote:read cannot request files; files:transfer requires explicit new consent and valid owner source/destination grants"
+        "ChatGPT old OAuth remote:read cannot request files; files:transfer requires explicit new consent and valid owner source/destination grants",
+        "2026-11-29: small binary E2E and scoped grant lifecycle verified; see docs/reports/2026-11-29-M6-E2E.md"
       ],
       "depends_on": [
         "M6.2",
@@ -1284,12 +1299,13 @@
       ],
       "docs": [
         "docs/FILE_TRANSFER_GRANTS.md",
-        "docs/ANDROID_AGENT.md"
+        "docs/ANDROID_AGENT.md",
+        "docs/reports/2026-11-29-M6-E2E.md"
       ],
       "id": "M6.3",
       "path": "docs/stages/M6/tasks/M6.3.md",
       "stage": "M6",
-      "status": "gateway_windows_deployed_apk_013_published_physical_e2e_open",
+      "status": "physical_small_binary_e2e_pass_large_apk_open",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
     },
     {
@@ -1307,7 +1323,8 @@
         "GitHub Actions 46240017195 success 3/3, local Python tests 210 PASS and 16 panel_* MCP methods present",
         "Seven SQLite backups integrity OK at /root/lunex-backups/m64-before-20261129T075420Z",
         "Owner login GET 200, no-cookie enable POST 403, audit chain valid; 3 devices online with policies deny",
-        "Existing AppSDK plugin static old tool list; separately owned personal MCP plugin lunex-remote-mcp upgraded to v0.2.0, may need one-time user connect/refresh"
+        "Existing AppSDK plugin static old tool list; separately owned personal MCP plugin lunex-remote-mcp upgraded to v0.2.0, may need one-time user connect/refresh",
+        "2026-11-29: small binary E2E and scoped grant lifecycle verified; see docs/reports/2026-11-29-M6-E2E.md"
       ],
       "depends_on": [
         "M6.3"
@@ -1315,13 +1332,105 @@
       "docs": [
         "docs/PANEL_DELEGATION.md",
         "docs/OWNER_SECURITY.md",
-        "docs/SECURITY_POLICIES.md"
+        "docs/SECURITY_POLICIES.md",
+        "docs/reports/2026-11-29-M6-E2E.md"
       ],
       "id": "M6.4",
       "path": "docs/stages/M6/tasks/M6.4.md",
       "stage": "M6",
-      "status": "gateway_deployed_disabled_pending_owner_click_and_plugin_connection",
+      "status": "live_owner_activation_and_panel_grant_transfer_revoke_pass",
       "title": "Одной кнопкой делегировать ChatGPT доступ к реализованной панели с немедленным отзывом"
+    },
+    {
+      "acceptance": [
+        "Измерить throughput на 1/100 MiB и реальном APK",
+        "Ограниченная память, backpressure, durable resume, SHA, restart/revoke tests",
+        "Синхронизировать Nginx deployment template с live 96 KiB submit limit"
+      ],
+      "depends_on": [
+        "M6.3"
+      ],
+      "docs": [
+        "docs/NEXT_TASKS.md",
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "id": "M6.5",
+      "path": "docs/stages/M6/tasks/M6.5.md",
+      "stage": "M6",
+      "status": "planned",
+      "title": "Быстрая передача больших файлов и устойчивое возобновление"
+    },
+    {
+      "acceptance": [
+        "Owner-selected destination, no broad storage permission",
+        "Проверить запись, конфликт имён, SHA, отмену и Android 17"
+      ],
+      "depends_on": [
+        "M6.5"
+      ],
+      "docs": [
+        "docs/NEXT_TASKS.md",
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "id": "M6.6",
+      "path": "docs/stages/M6/tasks/M6.6.md",
+      "stage": "M6",
+      "status": "planned",
+      "title": "Android Downloads через явный SAF-доступ"
+    },
+    {
+      "acceptance": [
+        "Явный owner-approved allowlist, без произвольного расширения прав",
+        "Проверить отзыв, traversal/reparse, audit и отсутствие Termalin в штатном workflow"
+      ],
+      "depends_on": [
+        "M6.4"
+      ],
+      "docs": [
+        "docs/NEXT_TASKS.md",
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "id": "M6.7",
+      "path": "docs/stages/M6/tasks/M6.7.md",
+      "stage": "M6",
+      "status": "planned",
+      "title": "Автономное управление локальными разрешёнными корнями"
+    },
+    {
+      "acceptance": [
+        "Шесть направлений между тремя устройствами, SHA, revoke, resume, limits"
+      ],
+      "depends_on": [
+        "M6.5",
+        "M6.6",
+        "M6.7"
+      ],
+      "docs": [
+        "docs/NEXT_TASKS.md",
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "id": "M6.8",
+      "path": "docs/stages/M6/tasks/M6.8.md",
+      "stage": "M6",
+      "status": "planned",
+      "title": "Двусторонняя передача Windows/VPS/Android"
+    },
+    {
+      "acceptance": [
+        "Актуальные статусы, NEXT_TASKS, CHANGELOG, отчёт, validate без дрейфа"
+      ],
+      "depends_on": [
+        "M17.7"
+      ],
+      "docs": [
+        "docs/NEXT_TASKS.md",
+        "docs/CHANGELOG.md"
+      ],
+      "id": "M17.8",
+      "path": "docs/stages/M17/tasks/M17.8.md",
+      "stage": "M17",
+      "status": "implemented",
+      "title": "Актуализация документации и компактный handoff"
     }
   ],
   "warnings": []

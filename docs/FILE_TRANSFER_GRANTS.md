@@ -67,3 +67,7 @@
 - Android: [скачать Lunex Agent 0.1.3 TEST APK](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.3-alpha/Lunex-Agent-0.1.3-test.apk), vCode=4, vName=0.1.3. Перезагруженная из GitHub на VPS APK побайтно совпала с локальной, SHA-256 `a4533bb8953f998b76a889f7e9eb6186bf4995978fc50ec859cde661524a1e5c`, cert SHA-256 `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`.
 - Существующие OAuth `remote:read` токены НЕ повышались. Чтобы ChatGPT мог выдать конкретное файловое задание, владелец должен отдельно переподключить MCP с `files:transfer` и выдать оба направления folder grant; указать исходную разрешённую папку Windows оператору. Никаких скрытых доступов без этого.
 - **Физический E2E ещё не принят**: владелец пока не установил 0.1.3 на iQOO и не подтвердил реальную доставку. Также ждут оптимизации быстрого потока 64KiB/30s и durable restart/resume, SAF export to Download folder, проверка поведения Android 17 после ограничения dataSync.
+
+## Актуализация 2026-11-29
+
+Малый бинарный Windows→Android E2E и делегированные grant/create/revoke подтверждены: [отчёт](reports/2026-11-29-M6-E2E.md). Это не означает полный паритет SFTP, shell, большие APK или durable resume.

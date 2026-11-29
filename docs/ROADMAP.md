@@ -3,6 +3,8 @@
 
 Основной публичный MCP: `https://rikagro.ru/mcplunex/mcp`. Страница владельца: `https://rikagro.ru/mcplunex/`. При переезде VPS сохраняется домен, меняются DNS и защищённое серверное состояние.
 
+**Начало работы:** [текущий статус](PROJECT_STATUS.md) · [ближайшие задачи](NEXT_TASKS.md) · [история изменений](CHANGELOG.md) · [навигатор](roadmap/INDEX.md).
+
 ## Источники и критерии покрытия
 
 - [TERMALIN_PARITY.md](TERMALIN_PARITY.md): **все 36 подтверждённых прямых вызовов** подключённого облачного Termalin MCP (названия, назначения, наши приоритеты, этапы).
@@ -20,9 +22,9 @@
 | 1 | **M17: Roadmap Intelligence Engine** | **P0, первый приоритет** | **ЯДРО ГОТОВО** | Автоматическая иерархия этап→задача→источники, выборочный контекст и экономия токенов, каталог, проверки зависимостей, CLI и read-only MCP. [Спецификация](ROADMAP_ENGINE.md) |
 | 2 | **M2: ChatGPT OAuth** | P0 | **ПОДКЛЮЧЕНО, ДОРАБОТКИ** | OAuth/PKCE, SQLite, DCR, consent, refresh/revoke, 3 CI job пройдены; реальный ChatGPT подтвердил OAuth и вызвал ping + roadmap_task_context; внешняя авторизация принята |
 | 3 | **M18: Intelligence Engine** | **P0, следующий после M2/M17** | **M18.1 ГОТОВО** | [Архитектура памяти и оркестрации](INTELLIGENCE_ENGINE.md): project memory, durable tasks, AutoContinue, skills, context optimizer, review, multi-agent; строгие scope/approval gate |
-| 4 | **M3: защищённые агенты + permissions** | P0 | **M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN** | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
-| 5 | **M4: команды, файлы и фоновые задания** | P0 | **M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ)** | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
-| 6 | **M6: большие файлы и сборки** | P1 | **M6.4 GATEWAY УСТАНОВЛЕН, КНОПКА ПОКА ВЫКЛЮЧЕНА; M6.3 E2E ОЖИДАЕТ** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
+| 4 | **M3: защищённые агенты + permissions** | P0 | **Три агента online; host.info проверен; reboot и расширенные права открыты** | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
+| 5 | **M4: команды, файлы и фоновые задания** | P0 | **Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты** | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
+| 6 | **M6: большие файлы и сборки** | P1 | **M6.3/4: малый файл и делегирование проверены; большие файлы открыты** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
 | 7 | **M7: backup/update/restore** | P1 | ОЖИДАЕТ | **backup_create/list/job_create**, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. **Минимальный rollback и backup-gate должны появиться уже в M3/M4** перед рискованными записями |
 | 8 | **M9: Unity MCP** | P1 | УТВЕРЖДЕНО, ОЖИДАЕТ | CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018 |
 | 9 | **M5: удалённый рабочий стол** | P1 | ОЖИДАЕТ | **desktop_list/open/screenshot/click/move/type/key/scroll/wait**, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture |
@@ -80,9 +82,9 @@
 | M17 | ЯДРО ГОТОВО | [Документы M17](stages/M17/INDEX.md) |
 | M2 | ПОДКЛЮЧЕНО, ДОРАБОТКИ | [Документы M2](stages/M2/INDEX.md) |
 | M18 | M18.1 ГОТОВО | [Документы M18](stages/M18/INDEX.md) |
-| M3 | M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | [Документы M3](stages/M3/INDEX.md) |
-| M4 | M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ) | [Документы M4](stages/M4/INDEX.md) |
-| M6 | M6.4 GATEWAY УСТАНОВЛЕН, КНОПКА ПОКА ВЫКЛЮЧЕНА; M6.3 E2E ОЖИДАЕТ | [Документы M6](stages/M6/INDEX.md) |
+| M3 | Три агента online; host.info проверен; reboot и расширенные права открыты | [Документы M3](stages/M3/INDEX.md) |
+| M4 | Песочница и relay core готовы; shell/SFTP и текстовый E2E открыты | [Документы M4](stages/M4/INDEX.md) |
+| M6 | M6.3/4: малый файл и делегирование проверены; большие файлы открыты | [Документы M6](stages/M6/INDEX.md) |
 | M7 | ОЖИДАЕТ | [Документы M7](stages/M7/INDEX.md) |
 | M9 | УТВЕРЖДЕНО, ОЖИДАЕТ | [Документы M9](stages/M9/INDEX.md) |
 | M5 | ОЖИДАЕТ | [Документы M5](stages/M5/INDEX.md) |

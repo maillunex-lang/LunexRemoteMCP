@@ -71,3 +71,7 @@
 - https://termal.in/docs/ (описания Connector и безопасности)
 
 Публичные сведения Termalin меняются; точные требования к нашим функциям берём из текущей матрицы и тестов. Исходная классификация владельца: `Termalin_Complete_Functionality_Catalog.md` от 2026-11-29.
+
+## Актуализация 2026-11-29
+
+Малый бинарный Windows→Android E2E и делегированные grant/create/revoke подтверждены: [отчёт](reports/2026-11-29-M6-E2E.md). Это не означает полный паритет SFTP, shell, большие APK или durable resume.

@@ -2,7 +2,13 @@
 
 **Updated 2026-11-29.** Public repo: https://github.com/maillunex-lang/LunexRemoteMCP.
 
-## Acceptance snapshot
+## Current snapshot (supersedes historical entries below)
+
+- Three agents online; actual ChatGPT delegation active, scoped grant creation/revocation and 70,000-byte Windows→Android transfer verified. No active file grants after test.
+- Gateway da3ac5d; 210 tests; no arbitrary shell, desktop or filesystem writes. Large APK and durable resume pending.
+- [Physical test report](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
+
+## Historical acceptance snapshot
 
 | Stage | Status | Evidence / remaining gate |
 |---|---|---|

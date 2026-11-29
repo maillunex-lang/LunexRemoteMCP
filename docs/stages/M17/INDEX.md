@@ -17,7 +17,8 @@
 | M17.4 | [Валидация зависимостей, ссылок и защита документации](tasks/M17.4.md) | implemented |
 | M17.5 | [MCP-инструменты просмотра и контекстного маршрутизатора](tasks/M17.5.md) | implemented |
 | M17.6 | [Автотесты, CI и фактическая генерация иерархии Lunex Remote](tasks/M17.6.md) | implemented |
-| M17.7 | [Подключение личного ChatGPT и контрольная проверка](tasks/M17.7.md) | awaiting_user |
+| M17.7 | [Подключение личного ChatGPT и контрольная проверка](tasks/M17.7.md) | live_chatgpt_oauth_verified |
+| M17.8 | [Актуализация документации и компактный handoff](tasks/M17.8.md) | implemented |
 
 ## Связанные документы
 

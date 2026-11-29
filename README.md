@@ -2,7 +2,7 @@
 
 Self-hosted, open-source MCP gateway for diagnostics today and Windows/Linux management in future releases. No Termalin dependency in deployed code.
 
-**Status (2026-11-29):** M0 and M1 accepted. M2 OAuth server and the fixed domain namespace implemented and tested over HTTPS; **actual ChatGPT account connection still awaiting manual verification**. Windows agent, terminal, mouse/keyboard, SFTP and APK transfer are not implemented. All tools remain **read-only**.
+**Status (2026-11-29):** Real ChatGPT OAuth and owner-revocable panel delegation verified. Windows, VPS and Android paired; scoped 70,000-byte binary transfer passed. Large APK, arbitrary shell, desktop and full SFTP remain open. [Roadmap](docs/ROADMAP.md) · [Current status](docs/PROJECT_STATUS.md) · [Next tasks](docs/NEXT_TASKS.md) · [Changelog](docs/CHANGELOG.md).
 
 ## Permanent public URLs
 
