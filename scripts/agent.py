@@ -220,6 +220,8 @@ def _poll_windows_file(client, device_id: str, headers: dict, broker: ScopedFile
         if (not isinstance(job, dict) or job.get("device_id") != device_id
                 or job.get("operation") not in OPERATIONS
                 or ntpath.normcase(ntpath.normpath(job.get("scope", ""))) != expected_root
+                or type(job.get("max_bytes")) is not int
+                or not 1 <= job["max_bytes"] <= 2 * 1024**3
                 or type(job.get("deadline_epoch")) is not int
                 or int(time.time()) >= job["deadline_epoch"]):
             raise BrokerError("Local grant/root/job verification failed")
@@ -229,7 +231,7 @@ def _poll_windows_file(client, device_id: str, headers: dict, broker: ScopedFile
             headers=headers)
         if alive_status != 200 or alive.get("continue") is not True:
             raise BrokerError("Owner permission revoked or gateway unreachable")
-        result = {"ok": True, "data": broker.perform(job["operation"], job["args"])}
+        result = {"ok": True, "data": broker.perform(job["operation"], job["args"], budget=job["max_bytes"])}
     except (BrokerError, OSError, UnicodeError, ValueError, TypeError, KeyError):
         result = {"ok": False, "error": "Local typed file policy refused operation"}
     # Never log path, text, token or resulting file contents.
