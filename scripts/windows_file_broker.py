@@ -215,8 +215,12 @@ class ScopedFileBroker:
         if not store.exists():
             store.mkdir(mode=0o700)
         _reject_redirect(store)
-        if len(list(store.iterdir())) >= 128:
+        files = list(store.iterdir())
+        if len(files) >= 128:
             raise BrokerError("Backup quota exhausted")
+        if any(not p.is_file() or p.is_symlink() for p in files) or (
+                sum(p.stat().st_size for p in files) + len(data) > 32 * 1024 * 1024):
+            raise BrokerError("Backup storage quota exceeded")
         name = time.strftime("%Y%m%d%H%M%S") + "-" + os.urandom(6).hex() + ".bak"
         dest = store / name
         with dest.open("xb") as file:
@@ -383,8 +387,12 @@ class ScopedFileBroker:
             if not store.exists():
                 store.mkdir(mode=0o700)
             _reject_redirect(store)
-            if len(list(store.iterdir())) >= 128:
+            files = list(store.iterdir())
+            if len(files) >= 128:
                 raise BrokerError("Trash quota exhausted")
+            if any(not p.is_file() or p.is_symlink() for p in files) or (
+                    sum(p.stat().st_size for p in files) + len(raw) > 32 * 1024 * 1024):
+                raise BrokerError("Trash storage quota exceeded")
             if self._read_digest(src, min(MAX_FILE, budget)) != expected:
                 raise BrokerError("Concurrent change before delete")
             token = os.urandom(12).hex()
