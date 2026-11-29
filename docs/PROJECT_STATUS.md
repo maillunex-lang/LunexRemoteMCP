@@ -191,3 +191,12 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Device policies remain deny by default, owner consent required for paired source+destination. Only small UTF-8 files from local `read-sandbox`; no arbitrary paths, remote commands, APK streaming or external storage.
 - Android test APK 0.1.2 built (versionCode=3), same signer SHA-256 `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`; **not yet installed** on owner phone.
 - Simulated owner+agent HTTPS public-prefix integration proves positive and negative cases without real credentials; total suite 168 tests. Live deploy and physical handoff are further checkpoints, not accepted yet.
+
+
+## M4.3 deployed gateway, Windows sender, Android test APK release (2026-11-29)
+
+- Implementation SHA `8c34ee3`, 168 local tests; GitHub Actions server [46234661425](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46234661425) 3/3 and Android [46234661532](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46234661532) success.
+- Gateway private six-SQLite backup `/root/lunex-backups/m43-gateway-before-20261129T064258Z`, integrity OK; live Docker gateway `8c34ee3` healthy and owner page HTTPS 200. Unauthenticated source/destination endpoints 401; valid audit, all 3 paired devices online policy deny.
+- Windows source-only agent updated with private .py backup and SHA-256 verification; Scheduled Task Running one Python monitor `--relay-source`, Windows Amnezia VPN still running. Neither game folders nor regular user documents read.
+- Android 0.1.2 test-signed APK available [direct download](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.2-alpha/Lunex-Agent-0.1.2-test.apk), verified SHA-256 `6dad4cfbd0cd976a8352aae013afc7b71e95ee68057ed2ea499c85790de09ae0`, same test signer as 0.1.1; **not yet installed** by owner.
+- M4.3 physical Windows→VPS→iQOO transfer **pending**. No real file transfer conducted; all policies remain deny. M6 APK streaming is not implemented. Reboot acceptance Windows M3.14 remains separately open.

@@ -13,7 +13,7 @@
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
 | [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | 19 |
-| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.1 И M4.2A ПРИНЯТЫ, M4.3 КОД HTTPS ГОТОВ, ФИЗИЧЕСКАЯ ПРИЁМКА ОЖИДАЕТ | 3 |
+| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ) | 3 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M9: Unity MCP](../stages/M9/INDEX.md) | УТВЕРЖДЕНО, ОЖИДАЕТ | 7 |
