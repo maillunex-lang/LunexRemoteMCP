@@ -146,6 +146,7 @@ class BinaryChunkRelay:
                 return {"id":job.id, "lease":token,"offset":job.offset,
                         "max_bytes":min(CHUNK_BYTES,job.total_bytes-job.offset),
                         "source_path":job.source_path,
+                        "total_bytes":job.total_bytes,"file_sha256":job.sha256,
                         "deadline_epoch":min(job.expires,job.lease_expires)}
             return None
 

@@ -27,6 +27,8 @@ from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESS
 from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
 from file_relay import EphemeralFileRelay, FileRelayError
 from transfer_grants import TransferGrants, TransferGrantError
+from binary_transfer import BinaryChunkRelay, ChunkRelayError
+from binary_http import register_binary_agent_routes
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -74,6 +76,7 @@ owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
+binary_chunk_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -348,6 +351,8 @@ if device_registry:
             return JSONResponse({"error":"Invalid acknowledgement"}, status_code=400)
         return JSONResponse({"ok":bool(ok)}, status_code=200 if ok else 409,
                             headers={"Cache-Control":"no-store"})
+
+    register_binary_agent_routes(mcp, device_registry, binary_chunk_relay)
 
     # Browser Origin is scheme://host[:port], never includes the reverse-proxy path.
     # Cookie Path, in contrast, must include the publicly visible prefix.

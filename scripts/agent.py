@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from readonly_worker import run_readonly_job
 from sandbox_reader import default_root, read_text_file, SandboxError
+from binary_sender import binary_source_once
 
 
 
@@ -158,7 +159,7 @@ def relay_once(client, device_id: str, credential: str, *, root=None) -> None:
 
 
 def poll_once(client, device_id: str, credential: str, readonly_work: bool,
-              *, relay_source: bool = False) -> None:
+              *, relay_source: bool = False, binary_source: bool = False) -> bool:
     headers = {"Authorization": "Bearer " + credential}
     status, _ = client.request("POST", "/agent/heartbeat",
                                json_data={"device_id": device_id}, headers=headers)
@@ -166,14 +167,15 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
     print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
     if relay_source:
         relay_once(client, device_id, credential)
+    transferred = binary_source_once(client, device_id, credential) if binary_source else False
     if not readonly_work:
-        return
+        return transferred
     status, response = client.request("POST", "/agent/work/lease",
                                       json_data={"device_id": device_id}, headers=headers)
     _status_ok(status, "Readonly work lease")
     job = response.get("job")
     if job is None:
-        return
+        return transferred
     # The agent executes one built-in host.info function only.
     # No shell commands, input payloads or file paths are supported.
     result = run_readonly_job(job)
@@ -186,27 +188,31 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
         print("Read-only result rejected or expired", flush=True)
     else:
         print("Read-only host.info result acknowledged", flush=True)
+    return transferred
 
 
 def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False,
-            *, relay_source: bool = False):
+            *, relay_source: bool = False, binary_source: bool = False):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
     credential, device_id = identity["credential"], identity["device_id"]
     retry_delay = interval
+    binary_active_until = 0.0
     while True:
         try:
-            poll_once(client, device_id, credential, readonly_work,
-                      relay_source=relay_source)
+            worked = poll_once(client, device_id, credential, readonly_work,
+                               relay_source=relay_source, binary_source=binary_source)
             retry_delay = interval
+            if worked:
+                binary_active_until = time.monotonic() + 90
         except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
             # Never log URL, Authorization header, device credential or exception text.
             print("Gateway temporarily unreachable; will retry", flush=True)
             retry_delay = min(300, max(interval, retry_delay * 2))
         # Authentication failures still stop the agent. Only transient network
         # outages are retried; owner revoke/deny remains effective.
-        time.sleep(retry_delay)
+        time.sleep(1 if binary_source and time.monotonic() < binary_active_until else retry_delay)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Lunex read-only outbound device agent")
@@ -221,6 +227,8 @@ def main(argv=None):
     watch.add_argument("--readonly-work", action="store_true", help="Opt-in fixed host.info worker only")
     watch.add_argument("--relay-source", action="store_true",
                        help="Opt-in source-only fixed text sandbox relay, no writes")
+    watch.add_argument("--binary-source", action="store_true",
+                       help="Opt-in file-only owner-granted binary source, local roots required")
     args = parser.parse_args(argv)
     endpoint(args.gateway)
     client = GatewayClient(args.gateway)
@@ -230,7 +238,8 @@ def main(argv=None):
         if not 10 <= args.interval <= 300:
             parser.error("Heartbeat interval must be 10–300s")
         monitor(client, args.identity, args.interval,
-                readonly_work=args.readonly_work, relay_source=args.relay_source)
+                readonly_work=args.readonly_work, relay_source=args.relay_source,
+                binary_source=args.binary_source)
 
 
 if __name__ == "__main__":
