@@ -17,8 +17,8 @@
 | M3.6 | Intent queue core implemented, not an executor | SQLite per-device task intent store, idempotent requests, approval state transitions, cancellation and five-minute expiry. Owner dashboard shows pending tasks after password verification. No agent execution enabled. |
 | M3.7 | Owner dashboard deployed | 15-minute owner session, CSRF/same-origin, login throttling, paired-device deny/readonly admin. 95 tests and CI 3/3 successful; no shell/file writes. |
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
-| M3.3 | APK published in GitHub prerelease; owner pairing pending | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
-| M3.5, M3.15 | Pending | Three-device physical validation requires installing and pairing iQOO 15R; Windows reboot check remains separate. |
+| M3.3 | Owner paired iQOO 15R with APK 0.1.1; heartbeat confirmed online | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
+| M3.5, M3.15 | Partially physically accepted | Android 17 owner pairing and heartbeat online proven; background lifetime and Windows reboot remain open. |
 | M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
@@ -157,3 +157,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - GitHub test prerelease [0.1.1](https://github.com/maillunex-lang/LunexRemoteMCP/releases/tag/android-agent-v0.1.1-alpha). HTTPS downloaded APK SHA-256 `103937142047609a166179e20f35b4e23367cf40ff092dcb16139356ff3750ec` matches local source binary byte-for-byte; published asset 29170 bytes.
 - Android CI [46233313915](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313915) successful; gateway CI [46233313910](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313910) 3/3 successful. Local 137 tests, apksigner and zipalign PASS.
 - Same signing certificate as VPS-signed 0.1.0; upgrade in place should work. **Actual iQOO 15R install, Keystore write, pairing and heartbeat remain unverified pending owner phone action.** No server deploy required.
+
+## M3.19 Windows reconnect/boot trigger (2026-11-29)
+
+- At inspection, Windows TaskScheduler `LunexRemoteAgent` = Ready, LastTaskResult 1, no monitor process; Windows gateway heartbeat offline ~7 h. Direct authenticated HTTPS heartbeat and lease from same maill account returned 200; manual task start restored running process. This supports a transient crash and missing restart trigger, not a credential revocation.
+- Exported Task Scheduler XML to the private Windows user backup folder before changing triggers. Task now has AtStartup + AtLogOn(maill), StartWhenAvailable=true, existing S4U and Limited. Windows reboot test remains pending; no reboot requested. VPN still active.
+- Agent Python source now has bounded transient network retries (max 300 s), while 401/403 still stops on revocation. Six new targeted tests pass (suite 143). Rollout to Windows/VPS is a separate step, with backups.
+- Android 0.1.1 screenshot showed Online and public VPS registry independently showed device online with policy deny. Actual real-life background longevity remains unverified.

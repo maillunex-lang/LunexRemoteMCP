@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "084798ee776d19be83a03aeca4a5441db509fdaabeed4fd1f7d2eab7d93e8091",
+    "docs/ROADMAP.md": "6f8526d22b06eb3697347703d4333bd242f7b0539d2859c33f5fde7eca764bec",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "deeddc77e835b4b911e42b3cd305661471d9a5547c4a29aabcedc39b97f7254d",
+    "docs/roadmap/INDEX.md": "c927347d6791b6ad58958524e8eb5d924f74504d6250e7b8049c0dd6e7c39d8f",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -30,17 +30,18 @@
     "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
     "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
-    "docs/stages/M3/INDEX.md": "ed2a5ffbe7123ba1317a00b742a9e879b49bffb4a9b4b062804513e97cc75769",
+    "docs/stages/M3/INDEX.md": "a2b18572bb67df969b2229d02e45e075e5adbdad7b03f5b54d71253bfaddd4b3",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
     "docs/stages/M3/tasks/M3.10.md": "550b0c6adee2120013f57bb66b6044f5b2082851a8608b03aabe692a6195a1ed",
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
     "docs/stages/M3/tasks/M3.12.md": "4af613a265629729a38e62f96fd6371da8bd09c4a34255c8f9c08ca623bfe459",
     "docs/stages/M3/tasks/M3.13.md": "b61b456de12953940db7135d648746a24f94f0e9e8186b7793f2f5f4245dc38b",
-    "docs/stages/M3/tasks/M3.14.md": "d375adbabbdece862a63da157fabaebf40ceca937a0d8aec67dfc8daa447f54c",
-    "docs/stages/M3/tasks/M3.15.md": "49b5820bbc6ab5be80077cc99a7335fabc182525c4d3d7c030ee8b02c632c27f",
+    "docs/stages/M3/tasks/M3.14.md": "aa0f2b0dfa23397d7296be5177c631dd5b900608af68a0068f13c93fdd1b2867",
+    "docs/stages/M3/tasks/M3.15.md": "403f236f2ab80ac644c67caac250e3afbb10f20bc18b949e570a892624d6ac02",
     "docs/stages/M3/tasks/M3.16.md": "b90517fcd79cbcdaa00eec274e438de60d8a4a2ef0e16781f04074f60b468b0f",
     "docs/stages/M3/tasks/M3.17.md": "d8805c52b94db6e07d51025cc8c4275d74f00a65429fcc380afdae606f0bea3d",
     "docs/stages/M3/tasks/M3.18.md": "e7e5683c10cab0b01c743829dc261331f866c2f4d99a2f538d3af4754448438e",
+    "docs/stages/M3/tasks/M3.19.md": "98d0ebe4a8eb114d0cd7b626ef000e2a625d8ac97ea87a564148c764cf219b9c",
     "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
     "docs/stages/M3/tasks/M3.3.md": "c582f32e91cdbc9012207890da83642d27366888f354751444a0794d0bab5cb9",
     "docs/stages/M3/tasks/M3.4.md": "f751f426275bfda74a8b6454a0d6cb12076eafdc9a5855c7bf2f34f448bff774",
@@ -67,7 +68,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "b8e5114a669dc2ef2f694e7ad970a59be0d3fe298c8a71ebcba0f45c77804ed1",
+  "source_sha256": "d76cc8b97081185f30e65a7d87b3bf2dc1f604a515b29566fcfb242c6b0696e9",
   "stages": [
     {
       "docs": [
@@ -159,13 +160,14 @@
         "docs/TASK_QUEUE.md",
         "docs/OWNER_SECURITY.md",
         "docs/READONLY_WORK.md",
-        "docs/ANDROID_AGENT.md"
+        "docs/ANDROID_AGENT.md",
+        "docs/AGENT_RELIABILITY.md"
       ],
       "id": "M3",
       "order": 4,
       "path": "docs/stages/M3/INDEX.md",
       "priority": "P0",
-      "status": "M3.3 ANDROID APK ОПУБЛИКОВАН (УСТАНОВКА ОЖИДАЕТ), M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 APK PUBLISHED (PHONE RETEST PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
+      "status": "M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS RETRY IN WORK, M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
       "summary": "Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск",
       "tasks": [
         "M3.1",
@@ -185,7 +187,8 @@
         "M3.15",
         "M3.16",
         "M3.17",
-        "M3.18"
+        "M3.18",
+        "M3.19"
       ],
       "title": "M3: защищённые агенты + permissions"
     },
@@ -971,7 +974,8 @@
         "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
         "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN",
         "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек",
-        "Windows ExecutionPolicy блокирует непосредственный запуск .ps1; диагностика через Termalin native PowerShell не требует изменения политики"
+        "Windows ExecutionPolicy блокирует непосредственный запуск .ps1; диагностика через Termalin native PowerShell не требует изменения политики",
+        "Включены триггеры AtStartup + AtLogOn(maill), StartWhenAvailable=true, Task Scheduler Running с S4U без перезагрузки. Физический restart-test ещё открыт"
       ],
       "depends_on": [
         "M3.13"
@@ -1039,7 +1043,9 @@
         "Сервер фиксирует третье устройство android с новым heartbeat при включённом VPN",
         "Проверка безопасной остановки службы, повторного подключения и работы после блокировки экрана",
         "При отдельном разрешении readonly физический host.info, затем восстановление deny",
-        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO"
+        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO",
+        "Скриншот владельца приложения 0.1.1 показывает Online после сопряжения; серверная проверка также зафиксировала iQOO 15R online, policy deny",
+        "Android фоновые лимиты после блокировки экрана и временный host.info не принимались; Windows во время проверки временно offline"
       ],
       "depends_on": [
         "M3.3",
@@ -1052,7 +1058,7 @@
       "id": "M3.15",
       "path": "docs/stages/M3/tasks/M3.15.md",
       "stage": "M3",
-      "status": "pending_owner_install",
+      "status": "paired_android_online_physical_partial",
       "title": "Физическое подключение iQOO 15R Android 17, owner pairing, heartbeat и host.info"
     },
     {
@@ -1123,6 +1129,27 @@
       "stage": "M3",
       "status": "apk_published_ci_pass_physical_phone_pending",
       "title": "Исправить AES-GCM Android Keystore и выпустить APK 0.1.1 с диагностикой сопряжения"
+    },
+    {
+      "acceptance": [
+        "При временных сетевых ошибках агент не завершается, ограниченные интервалы повторов до 300 секунд",
+        "HTTP 401 и 403 завершают работу; нет утечки токенов/текста сетевых исключений",
+        "На Windows Task Scheduler добавлены AtStartup и AtLogOn (maill), сохранены S4U и VPN",
+        "Шесть тестов reconnect, общий suite 143 PASS",
+        "Развёртывание обновлённого агента и физическая приёмка после reboot отмечаются отдельно"
+      ],
+      "depends_on": [
+        "M3.13"
+      ],
+      "docs": [
+        "docs/AGENT_RELIABILITY.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "id": "M3.19",
+      "path": "docs/stages/M3/tasks/M3.19.md",
+      "stage": "M3",
+      "status": "tested_source_pending_agent_rollout",
+      "title": "Устойчивое переподключение Windows/Linux agents и AtStartup Windows без перезагрузки"
     }
   ],
   "warnings": []

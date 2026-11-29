@@ -101,42 +101,64 @@ def enroll(client, display_name: str, kind: str, identity_path: Path):
     raise TimeoutError("Pairing expired")
 
 
+class TemporaryGatewayFailure(Exception):
+    """Transient network/gateway response; not an authorization failure."""
+
+
+def _status_ok(status: int, operation: str) -> None:
+    if status in (401, 403):
+        raise PermissionError("Device revoked or credential denied")
+    if status == 429 or status >= 500:
+        raise TemporaryGatewayFailure("Temporary gateway error")
+    if status != 200:
+        raise ValueError(f"{operation} HTTP {status}")
+
+
+def poll_once(client, device_id: str, credential: str, readonly_work: bool) -> None:
+    headers = {"Authorization": "Bearer " + credential}
+    status, _ = client.request("POST", "/agent/heartbeat",
+                               json_data={"device_id": device_id}, headers=headers)
+    _status_ok(status, "Heartbeat")
+    print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+    if not readonly_work:
+        return
+    status, response = client.request("POST", "/agent/work/lease",
+                                      json_data={"device_id": device_id}, headers=headers)
+    _status_ok(status, "Readonly work lease")
+    job = response.get("job")
+    if job is None:
+        return
+    # The agent executes one built-in host.info function only.
+    # No shell commands, input payloads or file paths are supported.
+    result = run_readonly_job(job)
+    complete_status, _ = client.request("POST", "/agent/work/result",
+                                        json_data={"device_id": device_id,
+                                                   "job_id": job["id"],
+                                                   "lease": job["lease"], "result": result},
+                                        headers=headers)
+    if complete_status != 200:
+        print("Read-only result rejected or expired", flush=True)
+    else:
+        print("Read-only host.info result acknowledged", flush=True)
+
+
 def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
     credential, device_id = identity["credential"], identity["device_id"]
+    retry_delay = interval
     while True:
-        status, _ = client.request("POST", "/agent/heartbeat", json_data={"device_id": device_id},
-                                   headers={"Authorization": "Bearer " + credential})
-        if status in (401, 403):
-            raise PermissionError("Device revoked or credential denied")
-        if status != 200:
-            raise ValueError(f"Heartbeat HTTP {status}")
-        print("Read-only agent heartbeat acknowledged", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
-        if readonly_work:
-            status, response = client.request(
-                "POST", "/agent/work/lease", json_data={"device_id": device_id},
-                headers={"Authorization": "Bearer " + credential})
-            if status in (401, 403):
-                raise PermissionError("Readonly work disabled or credential denied")
-            if status != 200:
-                raise ValueError(f"Readonly work lease HTTP {status}")
-            job = response.get("job")
-            if job is not None:
-                # The agent executes one built-in host.info function only.
-                # No shell commands, input payloads or file paths are supported.
-                result = run_readonly_job(job)
-                complete_status, _ = client.request(
-                    "POST", "/agent/work/result", json_data={
-                        "device_id": device_id, "job_id": job["id"],
-                        "lease": job["lease"], "result": result,
-                    }, headers={"Authorization": "Bearer " + credential})
-                if complete_status != 200:
-                    print("Read-only result rejected or expired", flush=True)
-                else:
-                    print("Read-only host.info result acknowledged", flush=True)
-        time.sleep(interval)
+        try:
+            poll_once(client, device_id, credential, readonly_work)
+            retry_delay = interval
+        except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
+            # Never log URL, Authorization header, device credential or exception text.
+            print("Gateway temporarily unreachable; will retry", flush=True)
+            retry_delay = min(300, max(interval, retry_delay * 2))
+        # Authentication failures still stop the agent. Only transient network
+        # outages are retried; owner revoke/deny remains effective.
+        time.sleep(retry_delay)
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Lunex read-only outbound device agent")

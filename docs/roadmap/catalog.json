@@ -17,7 +17,8 @@
       "docs/TASK_QUEUE.md",
       "docs/OWNER_SECURITY.md",
       "docs/READONLY_WORK.md",
-      "docs/ANDROID_AGENT.md"
+      "docs/ANDROID_AGENT.md",
+      "docs/AGENT_RELIABILITY.md"
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md",
@@ -637,7 +638,8 @@
         "После запланированного владельцем перезапуска Windows агент сам выходит в Running и heartbeat возобновляется",
         "Проверить VPN и отсутствие дублирующих процессов, без отключения Amnezia VPN",
         "Подготовлен read-only скрипт scripts/check_windows_agent.ps1, не выполняет перезагрузку или изменение настроек",
-        "Windows ExecutionPolicy блокирует непосредственный запуск .ps1; диагностика через Termalin native PowerShell не требует изменения политики"
+        "Windows ExecutionPolicy блокирует непосредственный запуск .ps1; диагностика через Termalin native PowerShell не требует изменения политики",
+        "Включены триггеры AtStartup + AtLogOn(maill), StartWhenAvailable=true, Task Scheduler Running с S4U без перезагрузки. Физический restart-test ещё открыт"
       ]
     },
     {
@@ -689,7 +691,7 @@
       "id": "M3.15",
       "stage": "M3",
       "title": "Физическое подключение iQOO 15R Android 17, owner pairing, heartbeat и host.info",
-      "status": "pending_owner_install",
+      "status": "paired_android_online_physical_partial",
       "depends_on": [
         "M3.3",
         "M3.4"
@@ -703,7 +705,9 @@
         "Сервер фиксирует третье устройство android с новым heartbeat при включённом VPN",
         "Проверка безопасной остановки службы, повторного подключения и работы после блокировки экрана",
         "При отдельном разрешении readonly физический host.info, затем восстановление deny",
-        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO"
+        "Отдельно зафиксировать лимиты фоновой работы Android 17 и ограничения iQOO",
+        "Скриншот владельца приложения 0.1.1 показывает Online после сопряжения; серверная проверка также зафиксировала iQOO 15R online, policy deny",
+        "Android фоновые лимиты после блокировки экрана и временный host.info не принимались; Windows во время проверки временно offline"
       ]
     },
     {
@@ -770,6 +774,26 @@
         "Тестовый предрелиз android-agent-v0.1.1-alpha опубликован по HTTPS и загружен обратно: SHA-256 103937142047609a166179e20f35b4e23367cf40ff092dcb16139356ff3750ec",
         "Сертификаты APK 0.1.0 и 0.1.1 совпадают: d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501",
         "Тестовая APK версияCode 2 может устанавливаться поверх VPS-signed 0.1.0, но реальная установка и Keystore Android 17 ещё не проверены"
+      ]
+    },
+    {
+      "id": "M3.19",
+      "stage": "M3",
+      "title": "Устойчивое переподключение Windows/Linux agents и AtStartup Windows без перезагрузки",
+      "status": "tested_source_pending_agent_rollout",
+      "depends_on": [
+        "M3.13"
+      ],
+      "docs": [
+        "docs/AGENT_RELIABILITY.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "При временных сетевых ошибках агент не завершается, ограниченные интервалы повторов до 300 секунд",
+        "HTTP 401 и 403 завершают работу; нет утечки токенов/текста сетевых исключений",
+        "На Windows Task Scheduler добавлены AtStartup и AtLogOn (maill), сохранены S4U и VPN",
+        "Шесть тестов reconnect, общий suite 143 PASS",
+        "Развёртывание обновлённого агента и физическая приёмка после reboot отмечаются отдельно"
       ]
     }
   ]

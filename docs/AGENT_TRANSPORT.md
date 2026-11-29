@@ -83,3 +83,7 @@ Android test 0.1.0 опубликован: [GitHub Releases](https://github.com/
 
 
 Android M3.18 Keystore hotfix 0.1.1 published: [signed test APK](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.1-alpha/Lunex-Agent-0.1.1-test.apk). Keeps the same test signing key as 0.1.0 and adds separate network/HTTP/Keystore errors. GitHub Android CI 46233313915 and server CI 46233313910 pass. Phone-side owner pairing remains required.
+
+## Windows/Ubuntu reconnection repair M3.19
+
+See [AGENT_RELIABILITY.md](AGENT_RELIABILITY.md). Windows Start-ScheduledTask manually restored heartbeat after Task Scheduler exit=1. Added AtStartup and AtLogOn triggers, StartWhenAvailable, kept VPN/S4U and account. A robust bounded retry has been implemented in agent.py; approval and rollout still separately tracked.
