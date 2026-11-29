@@ -83,7 +83,7 @@ file_relay = EphemeralFileRelay(security_policy, device_registry) if security_po
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
 binary_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
 panel_delegation = PanelDelegation(OWNER_SESSION_DB) if oauth_provider else None
-WINDOWS_FILE_DB = Path(os.environ.get("LUNEX_REMOTE_WINFILE_DB", "data/state/windows-file.sqlite3"))
+WINDOWS_FILE_DB = Path(os.environ.get("LUNEX_REMOTE_WINFILE_DB", str(TRANSFER_GRANTS_DB.with_name("windows-file.sqlite3"))))
 windows_file_queue = WindowsFileQueue(WINDOWS_FILE_DB, transfer_grants, security_policy) if transfer_grants and security_policy else None
 
 
