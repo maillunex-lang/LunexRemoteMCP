@@ -890,7 +890,7 @@
       "id": "M6.3",
       "stage": "M6",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope",
-      "status": "code_e2e_synthetic_pass_pending_ci_owner_apk_real_devices",
+      "status": "gateway_windows_deployed_apk_013_published_physical_e2e_open",
       "depends_on": [
         "M6.2",
         "M3.15"
@@ -911,7 +911,14 @@
         "Android 0.1.3 private binary inbox validates per-chunk/full SHA, atomic completion and duplicate retry, no external storage access",
         "207 local Python tests PASS including synthetic HTTP 2-chunk binary transfer, no-token/revoke/CSRF failures; physical Android E2E pending",
         "Binary transfer volatile memory loses resume progress on gateway reboot; 30-second source/target polling and repeated hashing slow for large APKs",
-        "No Android storage outside app-private inbox until separate SAF opt-in"
+        "No Android storage outside app-private inbox until separate SAF opt-in",
+        "GitHub server CI 46236945978 success 3/3 and Android CI 46236841272 success 1/1, local suite 207 PASS",
+        "Seven live gateway SQLite backups integrity OK at /root/lunex-backups/m63-before-20261129T071335Z",
+        "Gateway 4945692 deployed healthy, all 3 paired devices online deny, audit chain valid; unauth binary API denied",
+        "Windows agent with private backup is running S4U / 1 process / VPN on; binary source flag remains disabled (opt-in root required)",
+        "GitHub Android 0.1.3 prerelease test APK byte-identical to local, vCode4, same test signer as 0.1.2",
+        "Physical iQOO Android install and real Windows→Android file transfer remain NOT ACCEPTED; offline progress resume and speed constraints unresolved",
+        "ChatGPT old OAuth remote:read cannot request files; files:transfer requires explicit new consent and valid owner source/destination grants"
       ]
     }
   ]

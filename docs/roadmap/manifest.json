@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "7d347bf721e95762bec7d4777b82860702d2c73886e40efe14b53b33033d9c5f",
+    "docs/ROADMAP.md": "7e92472e000a0854a0d6195c767f09a8c210489f73d222d931cc43a3c9ef6f9f",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "204dfc7cb6190f61dcddd0250da92d8088c4651afe078b6af6833d57a9e2711a",
+    "docs/roadmap/INDEX.md": "a2a2360a9a26978101577579621a08ec622e164f1c8473a8dfe5435e8f56fc9a",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -55,10 +55,10 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "12ad192048f0e47c1dbbe18734042b22afe236d4259311acb363a43646b21c60",
+    "docs/stages/M6/INDEX.md": "b8c750d85c5cbd4e60199501a0b6c375ffc171b0966f92526c401e8e0d7f66dd",
     "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
     "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
-    "docs/stages/M6/tasks/M6.3.md": "82a8b66758819ca112e9927a0c562124f282dc1a6d0359c365ef869559e3ec15",
+    "docs/stages/M6/tasks/M6.3.md": "c0a88ad768b2ae373d2d5d085c4ead0d11d654f6d6da61fb8c4f436ed5f2b7c8",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -72,7 +72,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "9dd5cb55c4e92684a8214706315337e5db52128d5262420993bd04a5e1ea6c68",
+  "source_sha256": "3793681aef7ed2f401d82f11290c14b86553769770fb1edcb7770d01a300674f",
   "stages": [
     {
       "docs": [
@@ -224,7 +224,7 @@
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.1/2 ПРИНЯТЫ, M6.3 БИНАРНЫЙ HTTPS И APK 0.1.3 СОБРАНЫ, E2E ОЖИДАЕТ",
+      "status": "M6.3 GATEWAY И WINDOWS DEPLOYED, APK 0.1.3 PUBLISHED, ФИЗИЧЕСКИЙ E2E ОЖИДАЕТ",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
@@ -1266,7 +1266,14 @@
         "Android 0.1.3 private binary inbox validates per-chunk/full SHA, atomic completion and duplicate retry, no external storage access",
         "207 local Python tests PASS including synthetic HTTP 2-chunk binary transfer, no-token/revoke/CSRF failures; physical Android E2E pending",
         "Binary transfer volatile memory loses resume progress on gateway reboot; 30-second source/target polling and repeated hashing slow for large APKs",
-        "No Android storage outside app-private inbox until separate SAF opt-in"
+        "No Android storage outside app-private inbox until separate SAF opt-in",
+        "GitHub server CI 46236945978 success 3/3 and Android CI 46236841272 success 1/1, local suite 207 PASS",
+        "Seven live gateway SQLite backups integrity OK at /root/lunex-backups/m63-before-20261129T071335Z",
+        "Gateway 4945692 deployed healthy, all 3 paired devices online deny, audit chain valid; unauth binary API denied",
+        "Windows agent with private backup is running S4U / 1 process / VPN on; binary source flag remains disabled (opt-in root required)",
+        "GitHub Android 0.1.3 prerelease test APK byte-identical to local, vCode4, same test signer as 0.1.2",
+        "Physical iQOO Android install and real Windows→Android file transfer remain NOT ACCEPTED; offline progress resume and speed constraints unresolved",
+        "ChatGPT old OAuth remote:read cannot request files; files:transfer requires explicit new consent and valid owner source/destination grants"
       ],
       "depends_on": [
         "M6.2",
@@ -1279,7 +1286,7 @@
       "id": "M6.3",
       "path": "docs/stages/M6/tasks/M6.3.md",
       "stage": "M6",
-      "status": "code_e2e_synthetic_pass_pending_ci_owner_apk_real_devices",
+      "status": "gateway_windows_deployed_apk_013_published_physical_e2e_open",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
     }
   ],

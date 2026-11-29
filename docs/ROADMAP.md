@@ -22,7 +22,7 @@
 | 3 | **M18: Intelligence Engine** | **P0, следующий после M2/M17** | **M18.1 ГОТОВО** | [Архитектура памяти и оркестрации](INTELLIGENCE_ENGINE.md): project memory, durable tasks, AutoContinue, skills, context optimizer, review, multi-agent; строгие scope/approval gate |
 | 4 | **M3: защищённые агенты + permissions** | P0 | **M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN** | Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск |
 | 5 | **M4: команды, файлы и фоновые задания** | P0 | **M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ)** | Вызовы **hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir**, многопоточность и безопасный отказ |
-| 6 | **M6: большие файлы и сборки** | P1 | **M6.1/2 ПРИНЯТЫ, M6.3 БИНАРНЫЙ HTTPS И APK 0.1.3 СОБРАНЫ, E2E ОЖИДАЕТ** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
+| 6 | **M6: большие файлы и сборки** | P1 | **M6.3 GATEWAY И WINDOWS DEPLOYED, APK 0.1.3 PUBLISHED, ФИЗИЧЕСКИЙ E2E ОЖИДАЕТ** | Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена |
 | 7 | **M7: backup/update/restore** | P1 | ОЖИДАЕТ | **backup_create/list/job_create**, шифрование, ключи владельца, расписание, tested restore, перенос состояния, обновление и откат. **Минимальный rollback и backup-gate должны появиться уже в M3/M4** перед рискованными записями |
 | 8 | **M9: Unity MCP** | P1 | УТВЕРЖДЕНО, ОЖИДАЕТ | CoplayDev upstream audit, локальное подключение Windows-агента, проекты, сцены/C#/prefab, тесты/APK, Unity project lock, работа из ChatGPT на телефоне; отдельный адаптер Unity 2018 |
 | 9 | **M5: удалённый рабочий стол** | P1 | ОЖИДАЕТ | **desktop_list/open/screenshot/click/move/type/key/scroll/wait**, view/control, явное одобрение и аварийное отключение, сокрытие секретов; RDP/VNC/desktop capture |
@@ -82,7 +82,7 @@
 | M18 | M18.1 ГОТОВО | [Документы M18](stages/M18/INDEX.md) |
 | M3 | M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | [Документы M3](stages/M3/INDEX.md) |
 | M4 | M4.1/2A ПРИНЯТЫ, M4.3 GATEWAY+WINDOWS ГОТОВЫ, ANDROID APK ОПУБЛИКОВАН (E2E ОЖИДАЕТ) | [Документы M4](stages/M4/INDEX.md) |
-| M6 | M6.1/2 ПРИНЯТЫ, M6.3 БИНАРНЫЙ HTTPS И APK 0.1.3 СОБРАНЫ, E2E ОЖИДАЕТ | [Документы M6](stages/M6/INDEX.md) |
+| M6 | M6.3 GATEWAY И WINDOWS DEPLOYED, APK 0.1.3 PUBLISHED, ФИЗИЧЕСКИЙ E2E ОЖИДАЕТ | [Документы M6](stages/M6/INDEX.md) |
 | M7 | ОЖИДАЕТ | [Документы M7](stages/M7/INDEX.md) |
 | M9 | УТВЕРЖДЕНО, ОЖИДАЕТ | [Документы M9](stages/M9/INDEX.md) |
 | M5 | ОЖИДАЕТ | [Документы M5](stages/M5/INDEX.md) |

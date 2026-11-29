@@ -44,3 +44,9 @@ Owner HTML now uses same-origin rather than no-referrer, preserving strict Origi
 - CI [46194817469](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46194817469): 3/3 success; runtime gateway `081703d` healthy.
 - Отдельный headless Chromium 159 с мобильным Pixel 7 профилем открывает именно `https://rikagro.ru/mcplunex/owner/devices`, отправляет форму с **придуманным неверным** паролем. Зафиксировано `Origin: https://rikagro.ru`, `Referer: https://rikagro.ru/mcplunex/owner/devices`, ответ `Доступ запрещён` вместо `Источник запроса отклонён`. Реальный пароль владельца не использовался, ввод/запрос не логировался.
 - Сценарий в браузере iQOO 15R должен подтвердить пользователь. При повторном отказе нужна точная версия браузера или информация о включённом in-app/VPN браузере; НЕ разрешать `Origin: null` без анализа.
+
+## Owner approval для files:transfer (M6.3)
+
+Обычный OAuth `remote:read` **никогда** не предоставляет право файловой передачи. В M6.3 зарегистрирован дополнительный *opt-in* `files:transfer`, который не входит в default scopes. Повторное подключение приложения с новым scope требует явного согласия владельца. Даже с таким токеном нужны заранее созданные и действующие owner grants на **две** папки, направление send/receive, срок действия, предел размера, точный файл, SHA-256 и активные сопряжённые устройства. MCP `file_transfer_request/status/cancel` отказывает без повышенного scope. Нет shell/desktop/delete прав или произвольного обхода каталогов.
+
+Пилот не завершён: файлы сохраняются во внутренней папке Android, перезапуск VPS теряет незавершённый in-memory transfer, 64-КиБ/30-с polling медленный. Физические передачи между устройствами не принимать без отдельного реального теста и последующего аудита.

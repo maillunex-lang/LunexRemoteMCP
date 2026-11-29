@@ -109,3 +109,9 @@
 - Additional `BinaryInbox.java` handles incoming 64KiB binary chunks, private temporary .part files, SHA-256 verification before final rename, idempotent final ACK. No new Android sensitive permissions.
 - Java compile successful locally; signed test APK build `android/build/Lunex-Agent-0.1.3-test.apk`. Not yet installed or physically accepted on iQOO 15R.
 - Android foreground dataSync limits and 30s heartbeat remain, large files require throughput and restart recovery improvements. SAF external folder support not yet implemented.
+
+## 0.1.3 · Опубликованный тестовый релиз
+
+- [Скачать APK 0.1.3](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.3-alpha/Lunex-Agent-0.1.3-test.apk), 33 266 байт, SHA-256 `a4533bb8953f998b76a889f7e9eb6186bf4995978fc50ec859cde661524a1e5c`, GitHub download verified with `cmp`.
+- Cert SHA-256 `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`, тот же, что в установленной 0.1.2. Устанавливать поверх приложения, без удаления и очистки сопряжения.
+- CI Android [46236841272](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46236841272) passed. Внутренний каталог файла не виден в обычной папке Android «Загрузки». Экспорт SAF, ускоренный поток и физическая приёмка Android 17 остаются задачами следующих циклов.

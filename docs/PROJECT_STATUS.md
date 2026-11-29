@@ -224,3 +224,11 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Android test APK 0.1.3 compiled/signed with original test certificate, app-private binary-inbox only, chunk+whole-file SHA-256 and retry. Real physical install and Android 17 behavior remain unverified.
 - Optional OAuth `files:transfer` scope and three MCP tools `file_transfer_request/status/cancel`; old `remote:read` tokens cannot initiate transfers even if grants exist. Owner must explicitly approve elevated OAuth on reconnect. File grant alone does not grant shell or global file access.
 - Python suite 207 local PASS. Independent CI/production deployment and actual binary transfer remain not accepted. Gateway currently still operates previous stable build until CI+backup gate.
+
+## M6.3 live deployment and APK 0.1.3 prerelease (2026-11-29)
+
+- Source commit `4945692`; GitHub CI [46236945978](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46236945978) 3/3 green and Android CI [46236841272](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46236841272) 1/1 green. Local 207 tests PASS.
+- Seven SQLite backups (`oauth`, `devices`, `security`, `tasks`, `owner-sessions`, `readonly-work`, `transfer-grants`) integrity OK at `/root/lunex-backups/m63-before-20261129T071335Z`. Gateway deployed 4945692 healthy. All three paired devices online and `deny`, audit chain verified; unauthenticated binary source/destination 401; no binary jobs queued.
+- Windows agent updated with private backup, source file hashes verified; Task Scheduler running with one monitor, preserved S4U, AtStartup+AtLogOn and Amnezia VPN. No `--binary-source-root` enabled until exact folder scope/owner authorization.
+- GitHub prerelease [Android Agent 0.1.3 TEST](https://github.com/maillunex-lang/LunexRemoteMCP/releases/tag/android-agent-v0.1.3-alpha), 33266 bytes, SHA `a4533bb8953f998b76a889f7e9eb6186bf4995978fc50ec859cde661524a1e5c`; test signing certificate unchanged; downloaded asset compared byte-identically to local build.
+- Owner iQOO 0.1.3 physical install and real file transfer **PENDING**. Existing ChatGPT read-only OAuth scope not upgraded; `files:transfer` requires separate owner consent and scoped grants, with no shell/delete/desktop rights. No game services/Nginx/VPN modified.
