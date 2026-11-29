@@ -23,6 +23,8 @@ class M44HttpTests(unittest.TestCase):
         path = Path(self.temp.name)
         owner = path / "owner-hash"
         owner.write_text(make_password_hash("synthetic-browser-only-owner"))
+        secret = path / "exec-grant-secret"
+        secret.write_text("ci-test-exec-grant-secret-value-32b-min")
         self.env = patch.dict(os.environ, {
             "LUNEX_REMOTE_AUTH_MODE": "oauth",
             "LUNEX_REMOTE_OWNER_PASSWORD_FILE": str(owner),
@@ -35,6 +37,7 @@ class M44HttpTests(unittest.TestCase):
             "LUNEX_REMOTE_TYPED_DIAG_DB": str(path / "typed-diagnostics.sqlite3"),
             "LUNEX_REMOTE_APPROVED_EXEC_DB": str(path / "approved-exec.sqlite3"),
             "LUNEX_REMOTE_TRANSFER_GRANTS_DB": str(path / "transfer-grants.sqlite3"),
+            "LUNEX_EXEC_GRANT_SECRET_FILE": str(secret),
             "LUNEX_REMOTE_ALLOWED_HOSTS": "rikagro.ru,127.0.0.1:*",
             "LUNEX_REMOTE_ISSUER_URL": "https://rikagro.ru/mcplunex",
             "LUNEX_REMOTE_RESOURCE_URL": "https://rikagro.ru/mcplunex/mcp",
@@ -168,11 +171,17 @@ class M44HttpTests(unittest.TestCase):
                 # MCP cannot approve — still awaiting owner.
                 assert self.server.approved_exec.lease("d" * 32, "linux") is None
 
-            # Owner approves exact proposal.
+            # Owner approves exact proposal with full SHA binding (MEDIUM-04).
+            wrong = await client.post(
+                "/mcplunex/owner/devices/exec-approve",
+                data={"proposal_id": proposed["proposal_id"], "ttl": "300",
+                      "command_sha256": "0" * 64, "csrf": csrf},
+                headers=origin)
+            assert wrong.status_code == 403
             approved = await client.post(
                 "/mcplunex/owner/devices/exec-approve",
                 data={"proposal_id": proposed["proposal_id"], "ttl": "300",
-                      "csrf": csrf},
+                      "command_sha256": proposed["command_sha256"], "csrf": csrf},
                 headers=origin)
             assert approved.status_code == 200, approved.text
             assert "одобрена" in approved.text.lower() or "Job ID" in approved.text

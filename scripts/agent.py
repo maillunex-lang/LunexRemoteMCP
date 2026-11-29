@@ -22,6 +22,12 @@ from sandbox_reader import default_root, read_text_file, SandboxError
 from binary_source import BinarySourceError, read_bounded_chunk
 import base64
 
+try:
+    from exec_grant import LocalGrantReplayLog, load_secret, GrantError
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from exec_grant import LocalGrantReplayLog, load_secret, GrantError
+
 
 
 def endpoint(value):
@@ -245,7 +251,8 @@ def _poll_typed_diag(client, device_id: str, headers: dict) -> None:
         print("Typed diagnostics acknowledged", flush=True)
 
 
-def _poll_approved_exec(client, device_id: str, headers: dict, platform_kind: str) -> None:
+def _poll_approved_exec(client, device_id: str, headers: dict, platform_kind: str,
+                        *, grant_secret: bytes, replay_log: LocalGrantReplayLog) -> None:
     status, response = client.request(
         "POST", "/agent/exec/lease",
         json_data={"device_id": device_id, "platform": platform_kind}, headers=headers)
@@ -255,8 +262,27 @@ def _poll_approved_exec(client, device_id: str, headers: dict, platform_kind: st
     job = response.get("job")
     if job is None:
         return
+    start_status, _ = client.request(
+        "POST", "/agent/exec/started",
+        json_data={"device_id": device_id, "job_id": job["id"], "lease": job["lease"]},
+        headers=headers)
+    if start_status != 200:
+        print("Approved exec start receipt rejected", flush=True)
+        return
+
+    def cancel_check() -> bool:
+        alive_status, alive = client.request(
+            "POST", "/agent/exec/alive",
+            json_data={"device_id": device_id, "job_id": job["id"], "lease": job["lease"]},
+            headers=headers)
+        if alive_status != 200:
+            return True
+        return not bool(alive.get("continue"))
+
     try:
-        result = run_approved_job(job)
+        result = run_approved_job(
+            job, grant_secret=grant_secret, replay_log=replay_log,
+            cancel_check=cancel_check, metadata_only=True)
     except ApprovedWorkerError:
         # Never log command text. Fail closed without completing a forged job.
         print("Approved exec refused by local worker policy", flush=True)
@@ -274,7 +300,9 @@ def _poll_approved_exec(client, device_id: str, headers: dict, platform_kind: st
 
 def poll_once(client, device_id: str, credential: str, readonly_work: bool,
               *, relay_source: bool = False, binary_source_root: Path | None = None,
-              typed_diagnostics: bool = False, approved_exec: bool = False) -> None:
+              typed_diagnostics: bool = False, approved_exec: bool = False,
+              grant_secret: bytes | None = None,
+              replay_log: LocalGrantReplayLog | None = None) -> None:
     headers = {"Authorization": "Bearer " + credential}
     status, _ = client.request("POST", "/agent/heartbeat",
                                json_data={"device_id": device_id}, headers=headers)
@@ -289,12 +317,17 @@ def poll_once(client, device_id: str, credential: str, readonly_work: bool,
     if typed_diagnostics:
         _poll_typed_diag(client, device_id, headers)
     if approved_exec:
-        _poll_approved_exec(client, device_id, headers, detect_platform())
+        if grant_secret is None or replay_log is None:
+            raise ValueError("Gate B requires grant secret and replay log")
+        _poll_approved_exec(client, device_id, headers, detect_platform(),
+                            grant_secret=grant_secret, replay_log=replay_log)
 
 
 def monitor(client, identity_path: Path, interval: int, readonly_work: bool = False,
             *, relay_source: bool = False, binary_source_root: Path | None = None,
-            typed_diagnostics: bool = False, approved_exec: bool = False):
+            typed_diagnostics: bool = False, approved_exec: bool = False,
+            grant_secret: bytes | None = None,
+            replay_log: LocalGrantReplayLog | None = None):
     if not identity_path.is_file():
         raise ValueError("Agent is not enrolled")
     identity = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -306,7 +339,9 @@ def monitor(client, identity_path: Path, interval: int, readonly_work: bool = Fa
                       relay_source=relay_source,
                       binary_source_root=binary_source_root,
                       typed_diagnostics=typed_diagnostics,
-                      approved_exec=approved_exec)
+                      approved_exec=approved_exec,
+                      grant_secret=grant_secret,
+                      replay_log=replay_log)
             retry_delay = interval
         except (urllib.error.URLError, TimeoutError, ConnectionError, TemporaryGatewayFailure):
             # Never log URL, Authorization header, device credential or exception text.
@@ -331,6 +366,11 @@ def main(argv=None):
                        help="Opt-in M4.4 Gate A fixed diagnostics (os.identity/uptime/disk.free)")
     watch.add_argument("--approved-exec", action="store_true",
                        help="Opt-in M4.4 Gate B Linux one-shot owner-approved commands only")
+    watch.add_argument("--exec-grant-secret-file", type=Path, default=None,
+                       help="Shared HMAC secret file for verifying owner exec grants")
+    watch.add_argument("--exec-replay-db", type=Path,
+                       default=Path.home() / ".lunex-agent" / "exec-replay.sqlite3",
+                       help="Local durable anti-replay DB for exec grant nonces")
     watch.add_argument("--relay-source", action="store_true",
                        help="Opt-in source-only fixed text sandbox relay, no writes")
     watch.add_argument("--binary-source-root", type=Path, default=None,
@@ -345,13 +385,25 @@ def main(argv=None):
             parser.error("Heartbeat interval must be 10–300s")
         if args.binary_source_root is not None and not args.binary_source_root.is_absolute():
             parser.error("Binary source root must be an absolute operator path")
-        if args.approved_exec and detect_platform() == "windows":
-            parser.error("Windows Gate B is disabled (no reliable unprivileged isolation)")
+        grant_secret = None
+        replay_log = None
+        if args.approved_exec:
+            if detect_platform() == "windows":
+                parser.error("Windows Gate B is disabled (no reliable unprivileged isolation)")
+            if args.exec_grant_secret_file is None:
+                parser.error("--exec-grant-secret-file required with --approved-exec")
+            try:
+                grant_secret = load_secret(path=args.exec_grant_secret_file)
+            except GrantError:
+                parser.error("Invalid exec grant secret file")
+            replay_log = LocalGrantReplayLog(args.exec_replay_db)
         monitor(client, args.identity, args.interval,
                 readonly_work=args.readonly_work, relay_source=args.relay_source,
                 binary_source_root=args.binary_source_root,
                 typed_diagnostics=args.typed_diagnostics,
-                approved_exec=args.approved_exec)
+                approved_exec=args.approved_exec,
+                grant_secret=grant_secret,
+                replay_log=replay_log)
 
 
 if __name__ == "__main__":

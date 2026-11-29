@@ -1,20 +1,19 @@
-"""M4.4 Gate B: one-shot owner-approved remote command execution.
+"""M4.4 Gate B: one-shot owner-approved remote command execution (R2 hardened).
 
 Critical invariants:
 - 30-day panel delegation NEVER authorizes shell by itself.
 - Owner must explicitly approve exact command text for one device in the HTTPS panel.
 - Approval is bound to device_id + SHA-256(command_utf8) + TTL + one-shot approval ID.
-- No wildcards, no auto-consent, no privilege expansion from prior grants.
-- Replay of a used/expired/revoked approval fails closed.
-- Windows Gate B stays DISABLED until a reliable unprivileged isolation path exists
-  (restricted token / real S4U). Blacklist filters are not security.
-- Linux Gate B requires the outbound agent to already run as a dedicated non-root
-  identity; the worker refuses elevation and applies resource/output limits.
+- Lease emits an HMAC-signed grant; agent verifies independently and anti-replays locally.
+- SecurityPolicy one-shot ticket is consumed at lease (defense in depth).
+- Replay / cancel / revoke fail closed; mid-flight cancel via still_active().
+- Windows Gate B DISABLED.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -22,10 +21,10 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from exec_grant import GrantError, load_secret, sign_grant
 from security_policy import SecurityPolicy, validate_device
 
 WORK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
-APPROVAL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 ACTION = "command.execute"
 REQUEST_TTL_DEFAULT = 300
@@ -35,10 +34,7 @@ EXEC_TIMEOUT_SEC = 20
 MAX_OUTPUT = 16 * 1024
 MAX_PENDING = 4
 MAX_COMMAND_BYTES = 2048
-MAX_ARGV = 32
-# Platforms that may receive an approved job over the wire.
 SUPPORTED_PLATFORMS = frozenset({"linux"})
-# Windows remains intentionally disabled (isolation blocker).
 WINDOWS_GATE_B_ENABLED = False
 WINDOWS_GATE_B_BLOCKER = (
     "Windows Gate B disabled: outbound agent has no reliable unprivileged "
@@ -59,7 +55,6 @@ def command_sha256(command_text: str) -> str:
         raise ExecError("Command length out of bounds")
     if "\x00" in command_text:
         raise ExecError("NUL not allowed in command")
-    # Reject non-printable control characters except tab/newline/space handled via printable check.
     if any(ord(ch) < 32 and ch not in "\t\n" for ch in command_text):
         raise ExecError("Command contains control characters")
     return hashlib.sha256(raw).hexdigest()
@@ -78,15 +73,19 @@ def validate_platform(platform: str) -> str:
 def validate_exec_result(obj: dict) -> dict:
     if not isinstance(obj, dict):
         raise ExecError("Invalid result")
-    required = {"exit_code", "timed_out", "stdout_truncated", "stderr_truncated",
-                "stdout_sha256", "stderr_sha256", "stdout_preview", "stderr_preview"}
+    required = {
+        "exit_code", "timed_out", "cancelled", "stdout_truncated", "stderr_truncated",
+        "stdout_sha256", "stderr_sha256", "stdout_preview", "stderr_preview", "outcome",
+    }
     if set(obj) != required:
         raise ExecError("Invalid result fields")
     if type(obj["exit_code"]) is not int or not (-1 <= obj["exit_code"] <= 255):
         raise ExecError("Invalid exit code")
-    for flag in ("timed_out", "stdout_truncated", "stderr_truncated"):
+    for flag in ("timed_out", "cancelled", "stdout_truncated", "stderr_truncated"):
         if type(obj[flag]) is not bool:
             raise ExecError(f"Invalid {flag}")
+    if obj["outcome"] not in ("completed", "timeout", "cancelled", "unknown"):
+        raise ExecError("Invalid outcome")
     for key in ("stdout_sha256", "stderr_sha256"):
         if not isinstance(obj[key], str) or not SHA_RE.fullmatch(obj[key]):
             raise ExecError(f"Invalid {key}")
@@ -101,29 +100,39 @@ def validate_exec_result(obj: dict) -> dict:
     return obj
 
 
+def metadata_only_result(obj: dict) -> dict:
+    """Strip previews for MCP / non-owner consumers (MEDIUM-02)."""
+    data = validate_exec_result(obj)
+    return {**data, "stdout_preview": "", "stderr_preview": data["outcome"]}
+
+
 class ApprovedExecQueue:
-    def __init__(self, path: str | Path, security: SecurityPolicy):
+    def __init__(self, path: str | Path, security: SecurityPolicy,
+                 grant_secret: bytes | None = None):
         self.path = Path(path)
         self.security = security
+        self.grant_secret = grant_secret
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.executescript(
                 """CREATE TABLE IF NOT EXISTS approved_exec (
                        id TEXT PRIMARY KEY,
                        approval_id_hash TEXT NOT NULL UNIQUE,
+                       approval_cipher TEXT NOT NULL DEFAULT '',
                        device_id TEXT NOT NULL,
                        platform TEXT NOT NULL,
                        command_sha256 TEXT NOT NULL,
                        command_cipher TEXT NOT NULL,
                        status TEXT NOT NULL CHECK(status IN (
                            'pending_owner','approved','leased','completed',
-                           'cancelled','expired','denied')),
+                           'cancelled','expired','denied','unknown')),
                        proposer TEXT NOT NULL,
                        created INTEGER NOT NULL,
                        expires INTEGER NOT NULL,
                        approved_at INTEGER,
                        leased_until INTEGER,
                        lease_hash TEXT,
+                       started_at INTEGER,
                        result_json TEXT,
                        completed INTEGER,
                        consumed INTEGER NOT NULL DEFAULT 0
@@ -143,6 +152,12 @@ class ApprovedExecQueue:
                        expires INTEGER NOT NULL
                    );"""
             )
+            cols = {r[1] for r in con.execute("PRAGMA table_info(approved_exec)")}
+            if "approval_cipher" not in cols:
+                con.execute(
+                    "ALTER TABLE approved_exec ADD COLUMN approval_cipher TEXT NOT NULL DEFAULT ''")
+            if "started_at" not in cols:
+                con.execute("ALTER TABLE approved_exec ADD COLUMN started_at INTEGER")
 
     @contextmanager
     def _connect(self):
@@ -161,13 +176,21 @@ class ApprovedExecQueue:
 
     def _prune(self, con, now: int) -> None:
         con.execute(
-            "UPDATE approved_exec SET status='expired',lease_hash=NULL,command_cipher='' "
-            "WHERE expires < ? AND status IN ('pending_owner','approved','leased')",
+            "UPDATE approved_exec SET status='expired',lease_hash=NULL,command_cipher='',"
+            "approval_cipher='' WHERE expires < ? AND status IN "
+            "('pending_owner','approved','leased')",
             (now,)
         )
         con.execute(
+            "UPDATE approved_exec SET status='unknown',lease_hash=NULL,command_cipher='',"
+            "approval_cipher='',leased_until=NULL WHERE status='leased' "
+            "AND leased_until < ? AND expires>=? AND started_at IS NOT NULL",
+            (now, now)
+        )
+        con.execute(
             "UPDATE approved_exec SET status='expired',lease_hash=NULL,command_cipher='',"
-            "leased_until=NULL WHERE status='leased' AND leased_until < ? AND expires>=?",
+            "approval_cipher='',leased_until=NULL WHERE status='leased' "
+            "AND leased_until < ? AND expires>=? AND started_at IS NULL",
             (now, now)
         )
         con.execute(
@@ -177,34 +200,44 @@ class ApprovedExecQueue:
         )
 
     @staticmethod
-    def _seal(command_text: str) -> str:
-        """Store command only after owner approval path; not logged."""
-        # Plain base64 envelope inside SQLite private state (not a crypto claim).
-        # Gateway FS is owner-private; we avoid writing plaintext into audit logs.
+    def _seal(value: str) -> str:
         import base64
-        return base64.b64encode(command_text.encode("utf-8")).decode("ascii")
+        return base64.b64encode(value.encode("utf-8")).decode("ascii")
 
     @staticmethod
     def _unseal(blob: str) -> str:
         import base64
         return base64.b64decode(blob.encode("ascii")).decode("utf-8")
 
+    def _require_secret(self) -> bytes:
+        if not self.grant_secret:
+            raise ExecError(
+                "LUNEX_EXEC_GRANT_SECRET required for Gate B (fail closed)")
+        return self.grant_secret
+
+    def _issue_policy_ticket(self, device_id: str) -> str:
+        ticket = self.security.new_approval(device_id, ACTION, actor="owner-browser")
+        if not self.security.decide(ticket["request_id"], True, actor="owner-browser"):
+            raise ExecError("Failed to approve security ticket")
+        return ticket["request_id"]
+
     def gate_b_status(self, platform: str) -> dict:
-        enabled = platform in SUPPORTED_PLATFORMS and (
-            platform != "windows" or WINDOWS_GATE_B_ENABLED
+        enabled = (
+            platform in SUPPORTED_PLATFORMS
+            and (platform != "windows" or WINDOWS_GATE_B_ENABLED)
+            and bool(self.grant_secret)
         )
-        return {
-            "platform": platform,
-            "enabled": enabled,
-            "blocker": None if enabled else (
-                WINDOWS_GATE_B_BLOCKER if platform == "windows"
-                else "Platform not enabled for Gate B"
-            ),
-        }
+        blocker = None
+        if platform == "windows":
+            blocker = WINDOWS_GATE_B_BLOCKER
+        elif platform not in SUPPORTED_PLATFORMS:
+            blocker = "Platform not enabled for Gate B"
+        elif not self.grant_secret:
+            blocker = "Grant signing secret not configured"
+        return {"platform": platform, "enabled": enabled, "blocker": blocker}
 
     def propose(self, device_id: str, platform: str, command_text: str,
                 *, proposer: str, ttl_seconds: int = REQUEST_TTL_DEFAULT) -> dict:
-        """MCP/delegation may only queue a proposal. Owner must still approve in browser."""
         validate_device(device_id)
         validate_platform(platform)
         digest = command_sha256(command_text)
@@ -212,7 +245,6 @@ class ApprovedExecQueue:
             raise ExecError("Invalid TTL")
         if not isinstance(proposer, str) or not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", proposer):
             raise ExecError("Invalid proposer")
-        # Policy must allow command.execute *with* future owner approval (not yet).
         decision = self.security.evaluate(device_id, ACTION, owner_approved=False)
         if decision["reason"] == "policy_denied":
             raise ExecError("Device policy denies command.execute")
@@ -259,24 +291,22 @@ class ApprovedExecQueue:
                 "command_cipher FROM approved_exec_propose WHERE status='awaiting_owner' "
                 "ORDER BY created"
             ).fetchall()
-            out = []
-            for row in rows:
-                out.append({
-                    "proposal_id": row["id"],
-                    "device_id": row["device_id"],
-                    "platform": row["platform"],
-                    "command_sha256": row["command_sha256"],
-                    "command_text": self._unseal(row["command_cipher"]),
-                    "status": row["status"],
-                    "proposer": row["proposer"],
-                    "created": row["created"],
-                    "expires": row["expires"],
-                })
-            return out
+            return [{
+                "proposal_id": row["id"],
+                "device_id": row["device_id"],
+                "platform": row["platform"],
+                "command_sha256": row["command_sha256"],
+                "command_text": self._unseal(row["command_cipher"]),
+                "status": row["status"],
+                "proposer": row["proposer"],
+                "created": row["created"],
+                "expires": row["expires"],
+            } for row in rows]
 
     def owner_decide_proposal(self, proposal_id: str, *, approved: bool,
                               owner_confirmed: bool = False,
-                              ttl_seconds: int = REQUEST_TTL_DEFAULT) -> dict | None:
+                              ttl_seconds: int = REQUEST_TTL_DEFAULT,
+                              expected_sha256: str | None = None) -> dict | None:
         if owner_confirmed is not True:
             raise ExecError("Owner browser approval required")
         if not isinstance(proposal_id, str) or not WORK_ID_RE.fullmatch(proposal_id):
@@ -300,7 +330,10 @@ class ApprovedExecQueue:
                 )
                 return {"proposal_id": proposal_id, "device_id": row["device_id"],
                         "status": "denied"}
-            # Re-check platform gate and device policy under owner confirmation.
+            if not isinstance(expected_sha256, str) or not SHA_RE.fullmatch(expected_sha256):
+                raise ExecError("Owner must confirm full command SHA-256")
+            if not secrets.compare_digest(expected_sha256, row["command_sha256"]):
+                raise ExecError("Confirmed SHA-256 does not match proposal")
             try:
                 validate_platform(row["platform"])
             except ExecError:
@@ -318,7 +351,7 @@ class ApprovedExecQueue:
                 )
                 return {"proposal_id": proposal_id, "device_id": row["device_id"],
                         "status": "denied", "error": "policy_denied"}
-            approval_id = secrets.token_urlsafe(27)
+            ticket = self._issue_policy_ticket(row["device_id"])
             job_id = secrets.token_urlsafe(27)
             expires = now + ttl_seconds
             con.execute(
@@ -326,19 +359,17 @@ class ApprovedExecQueue:
                 (proposal_id,)
             )
             con.execute(
-                "INSERT INTO approved_exec(id,approval_id_hash,device_id,platform,command_sha256,"
-                "command_cipher,status,proposer,created,expires,approved_at,consumed) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
-                (job_id, _digest(approval_id), row["device_id"], row["platform"],
+                "INSERT INTO approved_exec(id,approval_id_hash,approval_cipher,device_id,platform,"
+                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                (job_id, _digest(ticket), self._seal(ticket), row["device_id"], row["platform"],
                  row["command_sha256"], row["command_cipher"], "approved",
                  row["proposer"], now, expires, now)
             )
-            # Issue one-shot approval ticket in security_policy for defense in depth.
-            # We also keep our own consumed flag; both must succeed on lease.
             return {
                 "proposal_id": proposal_id,
                 "job_id": job_id,
-                "approval_id": approval_id,
+                "approval_id": ticket,
                 "device_id": row["device_id"],
                 "command_sha256": row["command_sha256"],
                 "status": "approved",
@@ -347,23 +378,25 @@ class ApprovedExecQueue:
 
     def owner_create(self, device_id: str, platform: str, command_text: str,
                      *, owner_confirmed: bool = False,
-                     ttl_seconds: int = REQUEST_TTL_DEFAULT) -> dict:
-        """Owner panel one-step: paste exact command, confirm, create one-shot job."""
+                     ttl_seconds: int = REQUEST_TTL_DEFAULT,
+                     expected_sha256: str | None = None) -> dict:
         if owner_confirmed is not True:
             raise ExecError("Owner browser approval required")
         validate_device(device_id)
         validate_platform(platform)
         digest = command_sha256(command_text)
+        if expected_sha256 is not None:
+            if not isinstance(expected_sha256, str) or not SHA_RE.fullmatch(expected_sha256):
+                raise ExecError("Invalid confirmation hash")
+            if not secrets.compare_digest(expected_sha256, digest):
+                raise ExecError("Confirmed SHA-256 does not match command text")
         if type(ttl_seconds) is not int or not (30 <= ttl_seconds <= REQUEST_TTL_MAX):
             raise ExecError("Invalid TTL")
         decision = self.security.evaluate(device_id, ACTION, owner_approved=True)
         if not decision["allowed"]:
             raise ExecError("Device policy denies command.execute even with approval")
-        # Require allowlist/full for command.execute — readonly is insufficient.
         mode = self.security.policy(device_id)["policy"]
         if mode not in ("allowlist", "full"):
-            # For Gate B MVP: owner may temporarily use allowlist containing command.execute.
-            # Deny and readonly alone never suffice.
             raise ExecError("Require allowlist/full policy including command.execute")
         now = int(time.time())
         with self._connect() as con:
@@ -375,19 +408,19 @@ class ApprovedExecQueue:
             ).fetchone()[0]
             if pending >= MAX_PENDING:
                 raise ExecError("Too many pending commands")
-            approval_id = secrets.token_urlsafe(27)
+            ticket = self._issue_policy_ticket(device_id)
             job_id = secrets.token_urlsafe(27)
             expires = now + ttl_seconds
             con.execute(
-                "INSERT INTO approved_exec(id,approval_id_hash,device_id,platform,command_sha256,"
-                "command_cipher,status,proposer,created,expires,approved_at,consumed) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
-                (job_id, _digest(approval_id), device_id, platform, digest,
+                "INSERT INTO approved_exec(id,approval_id_hash,approval_cipher,device_id,platform,"
+                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                (job_id, _digest(ticket), self._seal(ticket), device_id, platform, digest,
                  self._seal(command_text), "approved", "owner-browser", now, expires, now)
             )
         return {
             "job_id": job_id,
-            "approval_id": approval_id,
+            "approval_id": ticket,
             "device_id": device_id,
             "command_sha256": digest,
             "status": "approved",
@@ -398,6 +431,7 @@ class ApprovedExecQueue:
         validate_device(device_id)
         try:
             validate_platform(platform)
+            secret = self._require_secret()
         except ExecError:
             return None
         decision = self.security.evaluate(device_id, ACTION, owner_approved=True)
@@ -414,11 +448,21 @@ class ApprovedExecQueue:
             ).fetchone()
             if row is None:
                 return None
+            ticket = self._unseal(row["approval_cipher"]) if row["approval_cipher"] else ""
+            if not ticket or not self.security.consume(ticket, device_id, ACTION):
+                con.execute(
+                    "UPDATE approved_exec SET status='cancelled',lease_hash=NULL,"
+                    "command_cipher='',approval_cipher='',consumed=1 WHERE id=?",
+                    (row["id"],)
+                )
+                return None
             lease = secrets.token_urlsafe(36)
+            deadline = min(row["expires"], now + LEASE_TTL)
+            nonce = secrets.token_urlsafe(27)
             updated = con.execute(
-                "UPDATE approved_exec SET status='leased',lease_hash=?,leased_until=? "
-                "WHERE id=? AND status='approved' AND consumed=0",
-                (_digest(lease), now + LEASE_TTL, row["id"])
+                "UPDATE approved_exec SET status='leased',lease_hash=?,leased_until=?,"
+                "approval_cipher='' WHERE id=? AND status='approved' AND consumed=0",
+                (_digest(lease), deadline, row["id"])
             )
             if updated.rowcount != 1:
                 return None
@@ -430,8 +474,18 @@ class ApprovedExecQueue:
                     (row["id"],)
                 )
                 return None
+            fields = {
+                "device_id": device_id,
+                "job_id": row["id"],
+                "command_sha256": row["command_sha256"],
+                "approval_id_hash": row["approval_id_hash"],
+                "deadline_epoch": deadline,
+                "nonce": nonce,
+            }
+            signature = sign_grant(secret, fields)
             return {
                 "id": row["id"],
+                "device_id": device_id,
                 "action": ACTION,
                 "approval_id_hash": row["approval_id_hash"],
                 "command_sha256": row["command_sha256"],
@@ -439,8 +493,56 @@ class ApprovedExecQueue:
                 "lease": lease,
                 "timeout_sec": EXEC_TIMEOUT_SEC,
                 "max_output": MAX_OUTPUT,
-                "deadline_epoch": min(row["expires"], now + LEASE_TTL),
+                "deadline_epoch": deadline,
+                "grant_nonce": nonce,
+                "grant_signature": signature,
             }
+
+    def mark_started(self, device_id: str, job_id: str, lease: str) -> bool:
+        """Durable execution-start receipt (MEDIUM-03)."""
+        validate_device(device_id)
+        if not isinstance(job_id, str) or not WORK_ID_RE.fullmatch(job_id):
+            return False
+        if not isinstance(lease, str) or not 36 <= len(lease) <= 128:
+            return False
+        now = int(time.time())
+        with self._connect() as con:
+            self._prune(con, now)
+            row = con.execute(
+                "SELECT lease_hash FROM approved_exec WHERE id=? AND device_id=? "
+                "AND status='leased' AND expires>=? AND leased_until>=?",
+                (job_id, device_id, now, now)
+            ).fetchone()
+            if row is None or not secrets.compare_digest(row["lease_hash"], _digest(lease)):
+                return False
+            con.execute(
+                "UPDATE approved_exec SET started_at=? WHERE id=? AND status='leased' "
+                "AND started_at IS NULL",
+                (now, job_id)
+            )
+            return True
+
+    def still_active(self, device_id: str, job_id: str, lease: str) -> bool:
+        """Agent cancel poll: False means stop process tree immediately."""
+        validate_device(device_id)
+        if not isinstance(job_id, str) or not WORK_ID_RE.fullmatch(job_id):
+            return False
+        if not isinstance(lease, str) or not 36 <= len(lease) <= 128:
+            return False
+        if not self.security.evaluate(device_id, ACTION, owner_approved=True)["allowed"]:
+            return False
+        now = int(time.time())
+        with self._connect() as con:
+            self._prune(con, now)
+            row = con.execute(
+                "SELECT lease_hash,status FROM approved_exec WHERE id=? AND device_id=?",
+                (job_id, device_id)
+            ).fetchone()
+            if row is None or row["status"] != "leased":
+                return False
+            if not secrets.compare_digest(row["lease_hash"], _digest(lease)):
+                return False
+            return True
 
     def complete(self, device_id: str, job_id: str, lease: str,
                  command_sha256_value: str, result: dict) -> bool:
@@ -469,11 +571,18 @@ class ApprovedExecQueue:
                 return False
             if not secrets.compare_digest(row["command_sha256"], command_sha256_value):
                 return False
+            # completed | cancelled | unknown (timeout / indeterminate host effect)
+            if data["outcome"] == "completed":
+                status = "completed"
+            elif data["outcome"] == "cancelled":
+                status = "cancelled"
+            else:
+                status = "unknown"
             con.execute(
-                "UPDATE approved_exec SET status='completed',lease_hash=NULL,leased_until=NULL,"
+                "UPDATE approved_exec SET status=?,lease_hash=NULL,leased_until=NULL,"
                 "command_cipher='',result_json=?,completed=?,consumed=1 "
                 "WHERE id=? AND status='leased' AND consumed=0",
-                (json.dumps(data, separators=(",", ":")), now, job_id)
+                (status, json.dumps(data, separators=(",", ":")), now, job_id)
             )
             return True
 
@@ -484,7 +593,7 @@ class ApprovedExecQueue:
         with self._connect() as con:
             result = con.execute(
                 "UPDATE approved_exec SET status='cancelled',lease_hash=NULL,"
-                "command_cipher='',leased_until=NULL "
+                "command_cipher='',approval_cipher='',leased_until=NULL "
                 "WHERE device_id=? AND id=? AND status IN ('approved','leased','pending_owner')",
                 (device_id, job_id)
             )
@@ -503,7 +612,7 @@ class ApprovedExecQueue:
             )
             return result.rowcount == 1
 
-    def get(self, device_id: str, job_id: str) -> dict | None:
+    def get(self, device_id: str, job_id: str, *, include_previews: bool = False) -> dict | None:
         validate_device(device_id)
         if not isinstance(job_id, str) or not WORK_ID_RE.fullmatch(job_id):
             return None
@@ -511,12 +620,15 @@ class ApprovedExecQueue:
             self._prune(con, int(time.time()))
             row = con.execute(
                 "SELECT id,device_id,platform,command_sha256,status,created,expires,"
-                "approved_at,completed,consumed,result_json FROM approved_exec "
+                "approved_at,completed,consumed,result_json,started_at FROM approved_exec "
                 "WHERE id=? AND device_id=?",
                 (job_id, device_id)
             ).fetchone()
             if row is None:
                 return None
+            result = json.loads(row["result_json"]) if row["result_json"] else None
+            if result is not None and not include_previews:
+                result = metadata_only_result(result)
             return {
                 "id": row["id"],
                 "device_id": row["device_id"],
@@ -526,9 +638,10 @@ class ApprovedExecQueue:
                 "created": row["created"],
                 "expires": row["expires"],
                 "approved_at": row["approved_at"],
+                "started_at": row["started_at"],
                 "completed": row["completed"],
                 "consumed": bool(row["consumed"]),
-                "result": json.loads(row["result_json"]) if row["result_json"] else None,
+                "result": result,
             }
 
     def list_active(self, *, owner_confirmed: bool = False) -> list[dict]:
@@ -538,11 +651,25 @@ class ApprovedExecQueue:
         with self._connect() as con:
             self._prune(con, now)
             rows = con.execute(
-                "SELECT id,device_id,platform,command_sha256,status,created,expires,consumed "
-                "FROM approved_exec WHERE status IN ('approved','leased','completed') "
+                "SELECT id,device_id,platform,command_sha256,status,created,expires,consumed,"
+                "started_at FROM approved_exec WHERE status IN "
+                "('approved','leased','completed','unknown','cancelled') "
                 "ORDER BY created DESC LIMIT 20"
             ).fetchall()
             return [dict(row) for row in rows]
+
+
+def resolve_grant_secret_from_env() -> bytes | None:
+    path = os.environ.get("LUNEX_EXEC_GRANT_SECRET_FILE", "").strip()
+    value = os.environ.get("LUNEX_EXEC_GRANT_SECRET", "").strip()
+    try:
+        if path:
+            return load_secret(path=path)
+        if value:
+            return load_secret(value=value)
+    except GrantError:
+        return None
+    return None
 
 
 def _digest(token: str) -> str:

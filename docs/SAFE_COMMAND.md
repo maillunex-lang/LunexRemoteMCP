@@ -1,77 +1,52 @@
 # M4.4 · Safe remote command path (Gate A + Gate B)
 
-**Status 2026-11-29:** code + unit/ASGI tests in PR. **Not deployed. No physical live acceptance claimed.**
+**Status 2026-11-29 (R2):** code + unit/ASGI tests in PR after independent security FAIL and remediation. **Not deployed. No physical live acceptance claimed.** Windows Gate B disabled.
+
+See [M4.4-SECURITY-REVIEW.md](reviews/M4.4-SECURITY-REVIEW.md) and [M4.4-SECURITY-REMEDIATION.md](reviews/M4.4-SECURITY-REMEDIATION.md).
 
 ## Threat model (summary)
 
 | Threat | Mitigation |
 |---|---|
-| ChatGPT / stolen OAuth token runs shell | 30-day panel delegation never grants shell. MCP may only *propose*. Owner HTTPS Origin+CSRF approval of exact text required. |
-| Arbitrary command text over the wire for diagnostics | Gate A transports fixed operation IDs only (`os.identity`, `host.uptime`, `disk.free`). No argv/script/shell. |
-| Replay / forged lease | Durable SQLite lease hash, single completion, terminal expiry, device-bound auth. |
-| Privilege escalation on agent host | Linux Gate B refuses root; `shell=False`; rlimits; cleared env; cwd `/tmp`. Windows Gate B **disabled** (blocker below). |
-| Output / secret exfiltration | Result envelope capped; stdout/stderr previews ≤512 B; full streams hashed not logged; audit never stores command bodies. |
-| Policy revoke race | Policy re-checked on lease and complete; cancel fail-closed. |
-| Wildcard / standing shell grant | One-shot approval ID + SHA-256 + device + TTL; consumed flag prevents reuse. |
+| ChatGPT / stolen OAuth token runs shell | Panel delegation never grants shell. MCP propose-only. Owner HTTPS Origin+CSRF + full SHA-256 confirm. |
+| Arbitrary command text for diagnostics | Gate A: fixed operation IDs only. |
+| Replay / forged lease / forged grant | SQLite lease hash; HMAC-signed grant (`LUNEX_EXEC_GRANT_SECRET`); local nonce replay DB; SecurityPolicy ticket consumed at lease. |
+| Unbounded agent memory from child output | Streaming pipes; hard 16 KiB retain-and-discard per stream (not post-hoc truncation of an unbounded buffer). |
+| Host escape / secret FS access | Fail-closed **bubblewrap** sandbox + `NO_NEW_PRIVS` + enforced rlimits + allowlisted absolute bins + dedicated 0700 cwd. |
+| Mid-flight revoke | `/agent/exec/alive` + process-group kill. |
+| Descendant survival | New session + `killpg` + bwrap `--die-with-parent` / PID namespace. |
+| Output secret exfiltration | MCP metadata-only (hashes/outcome); owner previews redacted; audit never stores command bodies. |
 
 ## Gate A — typed diagnostics
 
-1. Owner or delegated MCP selects **device name** + one of `os.identity` / `host.uptime` / `disk.free`.
-2. Device policy must allow `host.diagnostics` (readonly or allowlist including it).
-3. Agent opt-in: `--typed-diagnostics`. Worker uses stdlib / `/proc` / `GetTickCount64` — **never** `shell=True`.
-4. Timeout ≤20 s conceptually; results strictly typed and ≤16 KiB JSON.
+Unchanged intent: `os.identity` / `host.uptime` / `disk.free`, readonly policy, `--typed-diagnostics`, no shell.
 
-MCP tools: `panel_diag_request`, `panel_diag_result`, `panel_diag_cancel`.
+## Gate B — one-shot owner-approved exec (Linux only)
 
-## Gate B — one-shot owner-approved exec
+### Runtime requirements (fail closed)
 
-1. ChatGPT may call `panel_command_propose` (exact text). Job stays `awaiting_owner`.
-2. Owner opens HTTPS panel, reads literal command + SHA-256, approves or pastes manually.
-3. Device policy must be `allowlist` (or `full`) including `command.execute`. Readonly is insufficient.
-4. Agent opt-in: `--approved-exec` (Linux only). Verifies hash, runs `subprocess.run(argv, shell=False, ...)`.
-5. Result: exit code, timeout flag, truncated previews, content hashes. Approval consumed.
+1. Gateway: `LUNEX_EXEC_GRANT_SECRET` or `LUNEX_EXEC_GRANT_SECRET_FILE` (≥32 chars). Never commit the secret.
+2. Agent non-root identity; `LUNEX_SAFE_EXEC_CWD` absolute directory owned by agent, mode `0700`.
+3. `bubblewrap` (`bwrap`) installed.
+4. Agent flags: `--approved-exec --exec-grant-secret-file /path --exec-replay-db …`
+5. Device policy `allowlist`/`full` including `command.execute`; each command still needs owner one-shot approve.
 
-### Windows blocker (honest)
+### Flow
 
-`WINDOWS_GATE_B_ENABLED = False`. The outbound Windows agent has no reliable unprivileged restricted-token / real S4U isolation without elevation. Enabling shell behind an argv blacklist would be security theater. Director must choose a later isolation approach before Windows Gate B is turned on.
+1. MCP `panel_command_propose` → awaiting_owner.
+2. Owner confirms **full** SHA-256 + device in HTTPS panel (or paste+hash create).
+3. Server issues SecurityPolicy ticket + durable job.
+4. Agent leases → receives HMAC grant → verifies → claims nonce → `started` receipt → sandboxed exec with alive polling.
+5. Result metadata-only to MCP; approval consumed; replay impossible.
+
+### Windows blocker
+
+`WINDOWS_GATE_B_ENABLED = False`. See review § “Safe design for future Windows Gate B”.
 
 ## Deploy / rollback (owner-controlled; do not auto-deploy)
 
-### Preconditions
+Same as R1 plus: provision grant secret on gateway+agent, install bubblewrap, create `LUNEX_SAFE_EXEC_CWD`, keep policies deny until a deliberate window. Rollback: remove `--approved-exec` / `--typed-diagnostics`, restore unit/task XML, rotate/delete grant secret.
 
-- Backup gateway state DBs under `/var/lib/lunex-remote/` (oauth, devices, security, sessions, readonly-work, **typed-diagnostics**, **approved-exec**, transfer-grants).
-- Do **not** change Amnezia VPN, game services, SSH, firewall, or Termalin Connector.
-- Keep production agents on heartbeat-only until a controlled opt-in.
+## Tests
 
-### Gateway (Docker)
-
-1. Pull the approved image/commit after CI green and director merge decision.
-2. Restart only the isolated MCP container; verify `/healthz` and both agent heartbeats.
-3. Leave device policies at `deny` until a deliberate test window.
-
-### Linux VPS agent (systemd example)
-
-```ini
-# After backing up the unit file:
-ExecStart=/usr/bin/python3 /opt/lunex-agent/agent.py monitor \
-  --gateway https://rikagro.ru/mcplunex \
-  --readonly-work --typed-diagnostics --approved-exec
-User=lunex-cmd
-# lunex-cmd must be non-root, no sudo, limited filesystem ACLs.
-```
-
-Rollback: restore previous unit without `--typed-diagnostics` / `--approved-exec`, `systemctl daemon-reload && systemctl restart …`.
-
-### Windows Scheduled Task
-
-- Gate A: add `--typed-diagnostics` only after backup of task XML; keep S4U/heartbeat model already accepted for host.info.
-- Gate B: **do not enable** `--approved-exec` on Windows while the blocker stands.
-
-Rollback: restore prior task XML; confirm VPN and game clients untouched.
-
-## Tests covered in this package
-
-- Accepted typed ops (Linux worker; Windows shapes validated in queue).
-- Unauthenticated agent, other OAuth client, deny policy, mismatched device, forged lease, replay, expiry, cancel, timeout/output limits, injection-as-literal-argv, Windows Gate B disabled, offline agent (job remains until cancel/expiry).
-
-Physical E2E on real LUNEX/VPS remains a separate director acceptance after independent security review.
+Regression coverage for all 10 R1 findings (see remediation report). Full unittest suite must stay green in CI (bubblewrap installed in CI image for Gate B job).

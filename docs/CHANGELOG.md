@@ -1,5 +1,9 @@
 # История изменений
 
+## 2026-11-29 · M4.4-R2 security remediation (код, не деплой)
+- Закрыты все 10 замечаний независимого аудита: stream caps, bwrap fail-closed, mid-flight cancel, killpg, HMAC grants, metadata-only MCP, SHA binding, docs.
+- 246 локальных unittest; отчёт `docs/reviews/M4.4-SECURITY-REMEDIATION.md`; merge запрещён до re-review.
+
 ## 2026-11-29 · M4.4 PR (код, не деплой)
 - Gate A: typed diagnostics `os.identity` / `host.uptime` / `disk.free` через outbound agent.
 - Gate B: one-shot owner HTTPS approval (exact text+SHA-256+device+TTL); Linux unprivileged `shell=False`; Windows Gate B отключён (blocker).

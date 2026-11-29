@@ -4,7 +4,7 @@
 
 | Порядок | Задача | Статус |
 |---|---|---|
-| 1 | M4.4: typed diagnostics + owner-approved one-shot command Windows/Linux | PR готов (код+тесты); ждут CI, security review, решение директора; Windows Gate B blocker |
+| 1 | M4.4: typed diagnostics + owner-approved one-shot command Windows/Linux | R2 remediated in PR #1; ждёт independent re-review + CI; merge/deploy запрещены; Windows Gate B off |
 | 2 | M4.5: scoped file read/write | Planned |
 | 3 | M4.6: durable job operations | Planned |
 | 4 | M7.1: independent backup/deploy/rollback/recovery | Planned |

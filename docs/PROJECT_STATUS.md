@@ -4,14 +4,14 @@
 
 ## Director P0 priority, 2026-11-29
 
-Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 code+unit/ASGI tests are in PR `feature/m4-4-safe-command`; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled (isolation blocker). M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [director decision](DIRECTOR_MVP.md), [report](reports/2026-11-29-M4.4-safe-command.md).
+Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 R2 security remediation is in PR #1 (`feature/m4-4-safe-command`); independent re-review required; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled. M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [remediation](reviews/M4.4-SECURITY-REMEDIATION.md), [director decision](DIRECTOR_MVP.md).
 
 ## Current snapshot (supersedes historical entries below)
 
-- Three agents online; actual ChatGPT delegation active, scoped grant creation/revocation and 70,000-byte Windows→Android transfer verified. No active file grants after test.
-- M4.4 PR adds typed diagnostics (Gate A) and Linux one-shot owner-approved exec (Gate B); production gateway/agents unchanged until director rollout.
-- Local verification: 241 unittest cases green; CI on PR. No arbitrary standing shell, desktop or filesystem writes.
-- [M4.4 report](reports/2026-11-29-M4.4-safe-command.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
+- Three agents online; actual ChatGPT delegation active historically; production gateway/agents unchanged by this PR.
+- M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec with streaming caps, bwrap fail-closed sandbox, mid-flight cancel, HMAC grants.
+- Local verification: **246** unittest cases green after R2; CI must re-run on push. No standing shell.
+- [Remediation](reviews/M4.4-SECURITY-REMEDIATION.md) · [R1 review](reviews/M4.4-SECURITY-REVIEW.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
 
 ## Historical acceptance snapshot
 

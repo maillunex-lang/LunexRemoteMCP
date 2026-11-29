@@ -1,6 +1,6 @@
 # M3.4 · Policies, owner approval and audit
 
-**Status 2026-11-29:** security kernel and readonly inventory implemented. M4.4 adds typed diagnostics + Linux one-shot owner-approved exec **in PR only** (not production). Standing shell and MCP-driven command approval remain **not enabled**. See [SAFE_COMMAND.md](SAFE_COMMAND.md).
+**Status 2026-11-29:** security kernel and readonly inventory implemented. M4.4 R2 remediates independent audit findings for typed diagnostics + Linux one-shot owner-approved exec **in PR only** (not production; re-review required). Standing shell and MCP-driven command approval remain **not enabled**. See [SAFE_COMMAND.md](SAFE_COMMAND.md) and [remediation](reviews/M4.4-SECURITY-REMEDIATION.md).
 
 ## Data flow and trust boundary
 
