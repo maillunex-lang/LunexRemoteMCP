@@ -31,6 +31,7 @@ from binary_transfer import BinaryChunkRelay, ChunkRelayError, CHUNK_BYTES
 import base64
 import binascii
 from transfer_grants import TransferGrants, TransferGrantError
+from file_broker_queue import WindowsFileQueue, FileQueueError
 from transfer_grants import normalized_scope, inside_scope
 from panel_delegation import PanelDelegation, PanelDelegationError
 
@@ -82,6 +83,8 @@ file_relay = EphemeralFileRelay(security_policy, device_registry) if security_po
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
 binary_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
 panel_delegation = PanelDelegation(OWNER_SESSION_DB) if oauth_provider else None
+WINDOWS_FILE_DB = Path(os.environ.get("LUNEX_REMOTE_WINFILE_DB", "data/state/windows-file.sqlite3"))
+windows_file_queue = WindowsFileQueue(WINDOWS_FILE_DB, transfer_grants, security_policy) if transfer_grants and security_policy else None
 
 
 def cleanup_delegated_resources(affected: dict) -> None:
@@ -494,6 +497,51 @@ if device_registry:
     OWNER_URL = OWNER_ORIGIN + OWNER_PREFIX
     PUBLIC_TLS = _owner_issuer.scheme == "https"
 
+
+    # M4.5-F1 isolated typed file transport, opt-in agent only.
+    @mcp.custom_route("/agent/file/lease", methods=["POST"])
+    async def agent_file_lease(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise FileQueueError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401)
+            job = windows_file_queue.lease(device_id)
+            return JSONResponse({"job": job}, headers={"Cache-Control": "no-store"})
+        except (ValueError, TypeError, KeyError, FileQueueError):
+            return JSONResponse({"error": "Denied"}, status_code=400)
+
+    @mcp.custom_route("/agent/file/alive", methods=["POST"])
+    async def agent_file_alive(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise FileQueueError("Request too large")
+            data = await request.json()
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error": "Denied"}, status_code=401)
+            alive = windows_file_queue.still_active(
+                data["device_id"], data["job_id"], data["lease"])
+            return JSONResponse({"continue": bool(alive)}, headers={"Cache-Control": "no-store"})
+        except (ValueError, TypeError, KeyError, FileQueueError):
+            return JSONResponse({"error": "Denied"}, status_code=400)
+
+    @mcp.custom_route("/agent/file/result", methods=["POST"])
+    async def agent_file_result(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 45000:
+                raise FileQueueError("Request too large")
+            data = await request.json()
+            if not authenticated_agent(request, data["device_id"]):
+                return JSONResponse({"error": "Denied"}, status_code=401)
+            accepted = windows_file_queue.complete(
+                data["device_id"], data["job_id"], data["lease"], data["result"])
+            return JSONResponse({"ok": accepted}, status_code=200 if accepted else 409,
+                                headers={"Cache-Control": "no-store"})
+        except (ValueError, TypeError, KeyError, FileQueueError):
+            return JSONResponse({"error": "Denied"}, status_code=400)
+
     def owner_device_page(body: str, *, status_code: int = 200) -> HTMLResponse:
         return HTMLResponse(
             "<!doctype html><html lang='ru'><meta charset='utf-8'>"
@@ -627,7 +675,18 @@ if device_registry:
             "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>" +
-            "<h2>Файловые разрешения (не запускают передачу)</h2>" +
+            
+            "<h2>M4.5-F1 · Windows File Broker (отключён на агенте по умолчанию)</h2>" +
+            "<p>Для доступа требуются действующее файловое разрешение, политика Windows-устройства "
+            "и явное включение агента. Режим файлов не разрешает PowerShell, CMD или удалённые команды.</p>" +
+            secret_form("file-policy", "Включить только файловое чтение/запись (без shell)",
+                        "<label>Windows Device ID<input name='device_id' required></label>"
+                        "<label><input type='checkbox' name='confirm_file_only' value='1' required>"
+                        "Разрешаю только типизированные файловые операции в папках с отдельными grants</label>", csrf) +
+            secret_form("file-delete-approve", "Подтвердить перенос файла в корзину",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Полный SHA-256 заявки<input name='request_sha256' minlength='64' maxlength='64' required></label>", csrf) +
+"<h2>Файловые разрешения (не запускают передачу)</h2>" +
             "<p>Разрешение только на чтение или запись файлов. Доступ к командам, экрану"
             " и удалению НЕ предоставляется. Для каждой передачи понадобится отдельное"
             " задание по точному пути.</p>" +
@@ -972,6 +1031,43 @@ if device_registry:
         return owner_device_page("<p>Разрешение отозвано.</p>" if success else
                                  "<p>Разрешение не найдено.</p>",
                                  status_code=200 if success else 404)
+
+
+    @mcp.custom_route("/owner/devices/file-policy", methods=["POST"])
+    async def owner_windows_file_policy(request: Request) -> HTMLResponse:
+        try:
+            form = await relay_owner_form(request)
+            if form is None or set(form) != {"device_id", "confirm_file_only", "csrf"} or (
+                    form["confirm_file_only"] != "1"):
+                raise FileQueueError("Owner session/CSRF required")
+            candidates = [d for d in device_registry.list_devices()
+                          if d["id"] == form["device_id"] and d["platform"] == "windows"
+                          and d["status"] == "active"]
+            if len(candidates) != 1:
+                raise FileQueueError("Paired Windows device required")
+            security_policy.set_policy(candidates[0]["id"], "allowlist",
+                                       ["host.info", "files.list", "files.read", "files.write"],
+                                       actor="owner-browser-file-only")
+        except (ValueError, KeyError, FileQueueError, PolicyError):
+            return owner_device_page("<p>Политика файлов не изменена.</p>", status_code=403)
+        return owner_device_page("<p>Разрешены только файловые действия, подчинённые отдельным folder grants. "
+                                 "Для немедленной блокировки отзови grant или установи deny.</p>")
+
+    @mcp.custom_route("/owner/devices/file-delete-approve", methods=["POST"])
+    async def owner_windows_file_delete_approve(request: Request) -> HTMLResponse:
+        try:
+            form = await relay_owner_form(request)
+            if form is None or set(form) != {"job_id", "request_sha256", "csrf"}:
+                raise FileQueueError("Owner session/CSRF required")
+            ok = windows_file_queue.approve_delete(
+                form["job_id"], form["request_sha256"], owner_confirmed=True)
+            if ok:
+                security_policy.record_owner_event("windows.file.delete.approved")
+        except (ValueError, KeyError, FileQueueError):
+            ok = False
+        return owner_device_page("<p>Одноразовое удаление подтверждено.</p>" if ok else
+                                 "<p>Подтверждение не принято.</p>",
+                                 status_code=200 if ok else 403)
 
     @mcp.custom_route("/owner/devices/binary-create", methods=["POST"])
     async def owner_binary_create(request: Request) -> HTMLResponse:
@@ -1535,3 +1631,125 @@ def list_files(relative_path: str = ".") -> dict:
 
 if __name__ == "__main__":
     mcp.run(transport="streamable-http")
+
+
+# M4.5-F1: typed Windows file operations, async jobs, no arbitrary command path.
+def _winfile_request(device_name: str, grant_id: str, operation: str, args: dict) -> dict:
+    if not panel_client_id() or not transfer_scope_allowed():
+        return {"error": "Owner delegation and explicit files:transfer OAuth required"}
+    device = panel_device_named(device_name)
+    if not device or device["platform"] != "windows":
+        return {"error": "Active Windows device required"}
+    try:
+        job = windows_file_queue.propose(device["id"], grant_id, operation, args)
+        if not panel_delegation.active(panel_client_id()):
+            windows_file_queue.cancel(device["id"], job["job_id"])
+            return {"error": "Delegation revoked during proposal"}
+        security_policy.record_delegate_event("windows.file." + operation,
+                                              device_id=device["id"])
+        return {"device_name": device_name, **job,
+                "note": "Agent must opt in; delete additionally requires owner HTTPS approval"}
+    except (ValueError, KeyError, TypeError, FileQueueError, PolicyError):
+        return {"error": "File operation denied by scope, policy or request validation"}
+
+@mcp.tool()
+def panel_fs_drives(device_name: str, grant_id: str) -> dict:
+    """Show only owner-granted Windows drive, never enumerate unapproved disks."""
+    return _winfile_request(device_name, grant_id, "drives", {"path": ""})
+
+@mcp.tool()
+def panel_fs_list(device_name: str, grant_id: str, path: str = "") -> dict:
+    """List entries inside one approved Windows folder."""
+    return _winfile_request(device_name, grant_id, "list", {"path": path})
+
+@mcp.tool()
+def panel_fs_stat(device_name: str, grant_id: str, path: str) -> dict:
+    """Typed file/directory metadata, no content."""
+    return _winfile_request(device_name, grant_id, "stat", {"path": path})
+
+@mcp.tool()
+def panel_fs_search(device_name: str, grant_id: str, path: str = "",
+                    pattern: str = "*") -> dict:
+    """Bounded filename search within a single approved root."""
+    return _winfile_request(device_name, grant_id, "search",
+                            {"path": path, "pattern": pattern})
+
+@mcp.tool()
+def panel_fs_read(device_name: str, grant_id: str, path: str) -> dict:
+    """Read UTF-8 text, maximum 32 KiB; result retrieved via status."""
+    return _winfile_request(device_name, grant_id, "read", {"path": path})
+
+@mcp.tool()
+def panel_fs_read_lines(device_name: str, grant_id: str, path: str,
+                        start: int = 1, count: int = 100) -> dict:
+    """Read a bounded line range of a small UTF-8 file."""
+    return _winfile_request(device_name, grant_id, "read_lines",
+                            {"path": path, "start": start, "count": count})
+
+@mcp.tool()
+def panel_fs_sha256(device_name: str, grant_id: str, path: str) -> dict:
+    """Compute SHA-256 of a file in an approved root."""
+    return _winfile_request(device_name, grant_id, "sha256", {"path": path})
+
+@mcp.tool()
+def panel_fs_mkdir(device_name: str, grant_id: str, path: str) -> dict:
+    """Create one directory under an approved write grant."""
+    return _winfile_request(device_name, grant_id, "mkdir", {"path": path})
+
+@mcp.tool()
+def panel_fs_create_file(device_name: str, grant_id: str, path: str,
+                         text: str) -> dict:
+    """Create a new UTF-8 file; never overwrite an existing path."""
+    return _winfile_request(device_name, grant_id, "create_file",
+                            {"path": path, "text": text, "expected_sha256": "missing"})
+
+@mcp.tool()
+def panel_fs_edit(device_name: str, grant_id: str, path: str,
+                  expected_sha256: str, text: str) -> dict:
+    """Atomic text replace, exact expected SHA-256 required, on-root backup."""
+    return _winfile_request(device_name, grant_id, "edit",
+                            {"path": path, "text": text, "expected_sha256": expected_sha256})
+
+@mcp.tool()
+def panel_fs_copy(device_name: str, grant_id: str, path: str,
+                  destination: str, expected_sha256: str) -> dict:
+    """Copy one small file inside the write-granted root, no overwrite."""
+    return _winfile_request(device_name, grant_id, "copy",
+                            {"path": path, "destination": destination,
+                             "expected_sha256": expected_sha256})
+
+@mcp.tool()
+def panel_fs_move(device_name: str, grant_id: str, path: str,
+                  destination: str, expected_sha256: str) -> dict:
+    """Move one file inside the write-granted root, no overwrite."""
+    return _winfile_request(device_name, grant_id, "move",
+                            {"path": path, "destination": destination,
+                             "expected_sha256": expected_sha256})
+
+@mcp.tool()
+def panel_fs_delete(device_name: str, grant_id: str, path: str,
+                    expected_sha256: str) -> dict:
+    """Propose soft-delete; ALWAYS requires separate owner browser hash confirmation."""
+    return _winfile_request(device_name, grant_id, "delete",
+                            {"path": path, "expected_sha256": expected_sha256})
+
+@mcp.tool()
+def panel_fs_status(device_name: str, job_id: str) -> dict:
+    """Read completed typed-file result; current owner grant is rechecked."""
+    if not panel_client_id() or not transfer_scope_allowed():
+        return {"error": "Owner delegation and files:transfer OAuth required"}
+    device = panel_device_named(device_name)
+    if not device or device["platform"] != "windows":
+        return {"error": "Windows device missing"}
+    job = windows_file_queue.get(device["id"], job_id)
+    return job if job else {"error": "Job missing"}
+
+@mcp.tool()
+def panel_fs_cancel(device_name: str, job_id: str) -> dict:
+    """Cancel an unstarted file job or mark inflight work revoked."""
+    if not panel_client_id() or not transfer_scope_allowed():
+        return {"error": "Owner delegation and files:transfer OAuth required"}
+    device = panel_device_named(device_name)
+    if not device or device["platform"] != "windows":
+        return {"error": "Windows device missing"}
+    return {"cancelled": windows_file_queue.cancel(device["id"], job_id)}
