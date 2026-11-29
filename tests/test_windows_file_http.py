@@ -125,6 +125,10 @@ class WindowsFileHttpTests(unittest.TestCase):
                 json={"device_id": device, "job_id": leased_job["id"],
                       "lease": leased_job["lease"]}, headers=auth)
             assert alive.json()["continue"] is True
+            start = await client.post("/mcplunex/agent/file/started",
+                json={"device_id": device, "job_id": leased_job["id"],
+                      "lease": leased_job["lease"]}, headers=auth)
+            assert start.status_code == 200, start.text
             done = await client.post("/mcplunex/agent/file/result",
                 json={"device_id": device, "job_id": leased_job["id"],
                       "lease": leased_job["lease"], "result": {
