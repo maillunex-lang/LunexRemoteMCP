@@ -1,17 +1,17 @@
 # Lunex Remote MCP: verified status
 
-**Updated 2026-11-29.** Public repo: https://github.com/maillunex-lang/LunexRemoteMCP.
+**Updated 2026-11-29 (M4.4-DEPLOY-01).** Public repo: https://github.com/maillunex-lang/LunexRemoteMCP.
 
 ## Director P0 priority, 2026-11-29
 
-Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 R4 security remediation is in PR #1 (`feature/m4-4-safe-command`); independent re-review required; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled. M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md), [director decision](DIRECTOR_MVP.md).
+Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **Owner PASS_WITH_LIMITATIONS:** PR #1 merged (`b82f7a3`, content `574a2f7`); **isolated test deploy** at `127.0.0.1:18899`; **production unchanged**. Next: practical Linux acceptance → M4.5 → M4.6 → M4.7. Windows Gate B remains disabled. R5-LITE tracked. See [DEPLOY-01](reports/2026-11-29-M4.4-DEPLOY-01.md), [SAFE_COMMAND](SAFE_COMMAND.md), [DIRECTOR_MVP](DIRECTOR_MVP.md).
 
 ## Current snapshot (supersedes historical entries below)
 
-- Three agents online; actual ChatGPT delegation active historically; production gateway/agents unchanged by this PR.
-- M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec: real bubblewrap E2E, AliveWatchdog, cgroup/pidns kill, owner Ed25519 attestation + HMAC transport.
-- Local verification: **264** unittest cases after R4 (real bwrap suite included). No standing shell.
-- [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md) · [R3 review](reviews/M4.4-SECURITY-REVIEW-R3.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
+- Three agents online historically; production gateway/agents **not** modified by DEPLOY-01.
+- M4.4 Gate A + Linux Gate B (escrow Ed25519) available on isolated test; Windows Gate B off.
+- Isolated root `/opt/lunex-m44-test`; rollback `ROLLBACK.sh`; ChatGPT needs owner HTTPS front-door to the test bind.
+- [DEPLOY-01](reports/2026-11-29-M4.4-DEPLOY-01.md) · [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md) · [Next tasks](NEXT_TASKS.md).
 
 ## Historical acceptance snapshot
 
@@ -30,6 +30,7 @@ Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent.
 | M3.8–M3.11 | Gateway deployed; agent opt-in not activated | Strict host.info queue and agent opt-in, cancellation, bounded result, 110 tests, CI 3/3. Windows/VPS remain heartbeat-only deny. |
 | M3.3 | Owner paired iQOO 15R with APK 0.1.1; heartbeat confirmed online | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
 | M3.5, M3.15 | Partially physically accepted | Android 17 owner pairing and heartbeat online proven; background lifetime and Windows reboot remain open. |
+| M4.4 | Merged + isolated test deploy | PASS_WITH_LIMITATIONS; merge `b82f7a3`; physical Linux acceptance open |
 | M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
 | M4.2A | Local-only core tested, NOT network enabled | In-memory text transfer queue, owner/test capability, bounded leases, paired readonly devices, 13 security tests; real relay requires M4.3. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |

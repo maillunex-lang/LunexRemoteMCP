@@ -1052,7 +1052,7 @@
       "id": "M4.4",
       "stage": "M4",
       "title": "Защищённые удалённые команды Windows/Linux: диагностический gate + exact owner-approved exec",
-      "status": "pr_r4_remediated_awaiting_rereview_not_deployed",
+      "status": "merged_isolated_test_deployed_awaiting_physical_acceptance",
       "depends_on": [
         "M3.11",
         "M6.4"
@@ -1063,6 +1063,7 @@
         "docs/SECURITY_POLICIES.md",
         "docs/SAFE_COMMAND.md",
         "docs/reports/2026-11-29-M4.4-safe-command.md",
+        "docs/reports/2026-11-29-M4.4-DEPLOY-01.md",
         "docs/reviews/M4.4-SECURITY-REVIEW.md",
         "docs/reviews/M4.4-SECURITY-REMEDIATION.md",
         "docs/reviews/M4.4-SECURITY-REVIEW-R3.md",
@@ -1071,10 +1072,47 @@
       "acceptance": [
         "Typed diagnostics only, no arbitrary command input",
         "OAuth owner delegation + per-device policy, durable lease, audit, timeout/replay/revoke tests",
-        "PR and CI before live rollout, real E2E separate",
+        "PR merged at approved SHA; isolated test deploy separate from production",
         "Gate B: explicit one-shot owner approval of exact command text/hash/device, no 30-day implicit shell scope; unprivileged OS execution or fail closed",
         "Windows Gate B disabled with documented isolation blocker until reliable restricted-token/S4U path exists",
-        "R4: real bubblewrap CI E2E (no shim), AliveWatchdog, pidns/cgroup kill, owner Ed25519 attestation; independent re-review required before merge"
+        "Owner PASS_WITH_LIMITATIONS; R5-LITE residuals tracked; physical Linux acceptance still open"
+      ]
+    },
+    {
+      "id": "M4.4-R5-LITE-01",
+      "stage": "M4",
+      "title": "R5-LITE: независимое owner Ed25519 (без escrow на gateway)",
+      "status": "planned",
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/SAFE_COMMAND.md",
+        "docs/reviews/M4.4-SECURITY-REMEDIATION-R4.md",
+        "docs/reports/2026-11-29-M4.4-DEPLOY-01.md"
+      ],
+      "acceptance": [
+        "Owner attestation private key never loaded by gateway host in production mode",
+        "Client-side or offline signing path documented and tested",
+        "Agent still verifies Ed25519; escrow mode remains optional for labs only"
+      ]
+    },
+    {
+      "id": "M4.4-R5-LITE-02",
+      "stage": "M4",
+      "title": "R5-LITE: cgroup v2 delegation для kill дерева процессов на агенте",
+      "status": "planned",
+      "depends_on": [
+        "M4.4"
+      ],
+      "docs": [
+        "docs/SAFE_COMMAND.md",
+        "docs/reviews/M4.4-SECURITY-REMEDIATION-R4.md",
+        "docs/reports/2026-11-29-M4.4-DEPLOY-01.md"
+      ],
+      "acceptance": [
+        "Agent unit with writable delegated cgroup; cgroup.kill proven in CI or lab",
+        "Fail-closed or documented fallback when cgroup unavailable (bwrap pidns remains required)"
       ]
     },
     {
