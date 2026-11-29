@@ -19,13 +19,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install SDK
-        run: pip install -r requirements.txt
+      - name: Install SDK and Gate B sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          pip install -r requirements.txt
 
       - name: Unit tests and syntax
         run: |
           python -m unittest discover -s tests -v
-          python -m py_compile server.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py file_relay.py transfer_grants.py binary_transfer.py panel_delegation.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/sandbox_reader.py scripts/binary_source.py
+          python -m py_compile server.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py typed_diagnostics.py approved_exec.py exec_grant.py file_relay.py transfer_grants.py binary_transfer.py panel_delegation.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/typed_worker.py scripts/approved_worker.py scripts/sandbox_reader.py scripts/binary_source.py
           python scripts/roadmap.py --root . validate
           python scripts/roadmap.py --root . plan | grep '"changes": \[\]' >/dev/null
           bash -n scripts/install.sh scripts/update.sh scripts/smoke-test.sh
@@ -94,8 +97,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install SDK and test OAuth provider
+      - name: Install SDK, bubblewrap, and test OAuth provider
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
           python -m pip install -r requirements.txt
           LUNEX_REMOTE_AUTH_MODE=static python -m unittest discover -s tests -v
       - name: Prepare temporary credentials

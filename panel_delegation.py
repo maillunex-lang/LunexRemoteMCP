@@ -45,6 +45,14 @@ class PanelDelegation:
                 job_id TEXT PRIMARY KEY,device_id TEXT NOT NULL,
                 client_id TEXT NOT NULL,created INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS panel_delegate_diag_jobs(
+                job_id TEXT PRIMARY KEY,device_id TEXT NOT NULL,
+                client_id TEXT NOT NULL,created INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS panel_delegate_exec_proposals(
+                proposal_id TEXT PRIMARY KEY,device_id TEXT NOT NULL,
+                client_id TEXT NOT NULL,created INTEGER NOT NULL
+            );
             """)
 
     def _connect(self):
@@ -140,6 +148,31 @@ class PanelDelegation:
                        "VALUES(?,?,?,?)",(job_id,device_id,client_id,int(time.time())))
             return True
 
+    def track_diag_job(self,client_id: str,device_id: str,job_id: str) -> bool:
+        if not isinstance(job_id,str) or not (20<=len(job_id)<=100):
+            return False
+        with self._connect() as db:
+            if db.execute("SELECT 1 FROM panel_delegations WHERE client_id=? "
+                          "AND revoked IS NULL AND expires>?",
+                          (client_id,int(time.time()))).fetchone() is None:
+                return False
+            db.execute("INSERT INTO panel_delegate_diag_jobs(job_id,device_id,client_id,created) "
+                       "VALUES(?,?,?,?)",(job_id,device_id,client_id,int(time.time())))
+            return True
+
+    def track_exec_proposal(self,client_id: str,device_id: str,proposal_id: str) -> bool:
+        if not isinstance(proposal_id,str) or not (20<=len(proposal_id)<=100):
+            return False
+        with self._connect() as db:
+            if db.execute("SELECT 1 FROM panel_delegations WHERE client_id=? "
+                          "AND revoked IS NULL AND expires>?",
+                          (client_id,int(time.time()))).fetchone() is None:
+                return False
+            db.execute(
+                "INSERT INTO panel_delegate_exec_proposals(proposal_id,device_id,client_id,created) "
+                "VALUES(?,?,?,?)",(proposal_id,device_id,client_id,int(time.time())))
+            return True
+
     def remaining_seconds(self,client_id: str) -> int:
         if not isinstance(client_id,str) or len(client_id)>128:return 0
         with self._connect() as db:
@@ -160,8 +193,13 @@ class PanelDelegation:
             "SELECT device_id FROM panel_delegate_policies WHERE "+eligible)]
         readonly=[(r[0],r[1]) for r in db.execute(
             "SELECT device_id,job_id FROM panel_delegate_readonly_jobs WHERE "+eligible)]
+        diag=[(r[0],r[1]) for r in db.execute(
+            "SELECT device_id,job_id FROM panel_delegate_diag_jobs WHERE "+eligible)]
+        exec_proposals=[(r[0],r[1]) for r in db.execute(
+            "SELECT device_id,proposal_id FROM panel_delegate_exec_proposals WHERE "+eligible)]
         return {"grants":grants,"jobs":jobs,
-                "policies":policies,"readonly_jobs":readonly}
+                "policies":policies,"readonly_jobs":readonly,
+                "diag_jobs":diag,"exec_proposals":exec_proposals}
 
     def collect_cleanup(self) -> dict:
         """Automatically expire delegated access. Tracks persist until cleanup.
@@ -186,6 +224,7 @@ class PanelDelegation:
         """Called only AFTER all backend revocations complete successfully."""
         with self._connect() as db:
             for name in ("panel_delegate_grants","panel_delegate_jobs",
-                         "panel_delegate_policies","panel_delegate_readonly_jobs"):
+                         "panel_delegate_policies","panel_delegate_readonly_jobs",
+                         "panel_delegate_diag_jobs","panel_delegate_exec_proposals"):
                 db.execute("DELETE FROM "+name+" WHERE client_id IN "
                            "(SELECT client_id FROM panel_delegations WHERE revoked IS NOT NULL)")

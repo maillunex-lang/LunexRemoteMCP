@@ -4,13 +4,14 @@
 
 ## Director P0 priority, 2026-11-29
 
-Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. M4.4 is assigned to Cursor (PR only), executor NOT implemented/deployed. M6.5+ deprioritized. See [director decision](DIRECTOR_MVP.md) and [Cursor task](CURSOR_TASK_M4_4.md). No runtime services altered by this planning commit.
+Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 R4 security remediation is in PR #1 (`feature/m4-4-safe-command`); independent re-review required; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled. M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md), [director decision](DIRECTOR_MVP.md).
 
 ## Current snapshot (supersedes historical entries below)
 
-- Three agents online; actual ChatGPT delegation active, scoped grant creation/revocation and 70,000-byte Windows→Android transfer verified. No active file grants after test.
-- Gateway da3ac5d; 210 tests; no arbitrary shell, desktop or filesystem writes. Large APK and durable resume pending.
-- [Physical test report](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
+- Three agents online; actual ChatGPT delegation active historically; production gateway/agents unchanged by this PR.
+- M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec: real bubblewrap E2E, AliveWatchdog, cgroup/pidns kill, owner Ed25519 attestation + HMAC transport.
+- Local verification: **264** unittest cases after R4 (real bwrap suite included). No standing shell.
+- [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md) · [R3 review](reviews/M4.4-SECURITY-REVIEW-R3.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
 
 ## Historical acceptance snapshot
 

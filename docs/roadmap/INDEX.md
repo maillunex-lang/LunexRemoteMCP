@@ -13,7 +13,7 @@
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
 | [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | Три агента online; host.info проверен; reboot и расширенные права открыты | 19 |
-| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | P0 СРОЧНО: M4.4 назначен Cursor, shell/SFTP/jobs ещё не приняты | 7 |
+| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.4 R4 remediated (real bwrap E2E + Ed25519), ждёт re-review; не задеплоен; Windows Gate B off | 7 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | M6.3/4 проверены; M6.5+ после срочного независимого MVP | 8 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 1 |
 | [M9: Unity MCP](../stages/M9/INDEX.md) | УТВЕРЖДЕНО, ОЖИДАЕТ | 7 |

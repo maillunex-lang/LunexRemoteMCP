@@ -1052,7 +1052,7 @@
       "id": "M4.4",
       "stage": "M4",
       "title": "Защищённые удалённые команды Windows/Linux: диагностический gate + exact owner-approved exec",
-      "status": "assigned_cursor_pending_pr",
+      "status": "pr_r4_remediated_awaiting_rereview_not_deployed",
       "depends_on": [
         "M3.11",
         "M6.4"
@@ -1060,13 +1060,21 @@
       "docs": [
         "docs/CURSOR_TASK_M4_4.md",
         "docs/DIRECTOR_MVP.md",
-        "docs/SECURITY_POLICIES.md"
+        "docs/SECURITY_POLICIES.md",
+        "docs/SAFE_COMMAND.md",
+        "docs/reports/2026-11-29-M4.4-safe-command.md",
+        "docs/reviews/M4.4-SECURITY-REVIEW.md",
+        "docs/reviews/M4.4-SECURITY-REMEDIATION.md",
+        "docs/reviews/M4.4-SECURITY-REVIEW-R3.md",
+        "docs/reviews/M4.4-SECURITY-REMEDIATION-R4.md"
       ],
       "acceptance": [
         "Typed diagnostics only, no arbitrary command input",
         "OAuth owner delegation + per-device policy, durable lease, audit, timeout/replay/revoke tests",
         "PR and CI before live rollout, real E2E separate",
-        "Gate B: explicit one-shot owner approval of exact command text/hash/device, no 30-day implicit shell scope; unprivileged OS execution or fail closed"
+        "Gate B: explicit one-shot owner approval of exact command text/hash/device, no 30-day implicit shell scope; unprivileged OS execution or fail closed",
+        "Windows Gate B disabled with documented isolation blocker until reliable restricted-token/S4U path exists",
+        "R4: real bubblewrap CI E2E (no shim), AliveWatchdog, pidns/cgroup kill, owner Ed25519 attestation; independent re-review required before merge"
       ]
     },
     {

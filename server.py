@@ -26,6 +26,11 @@ from security_policy import SecurityPolicy, PolicyError
 from task_queue import TaskQueue, TaskError
 from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
 from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
+from typed_diagnostics import TypedDiagnosticsQueue, DiagError, OPERATIONS as DIAG_OPERATIONS
+from approved_exec import (
+    ApprovedExecQueue, ExecError, WINDOWS_GATE_B_BLOCKER,
+    resolve_grant_secret_from_env, resolve_owner_keys_from_env,
+)
 from file_relay import EphemeralFileRelay, FileRelayError
 from binary_transfer import BinaryChunkRelay, ChunkRelayError, CHUNK_BYTES
 import base64
@@ -50,6 +55,10 @@ SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-re
 TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
 OWNER_SESSION_DB = Path(os.environ.get("LUNEX_REMOTE_OWNER_SESSION_DB", "/var/lib/lunex-remote/owner-sessions.sqlite3"))
 READONLY_WORK_DB = Path(os.environ.get("LUNEX_REMOTE_READONLY_WORK_DB", "/var/lib/lunex-remote/readonly-work.sqlite3"))
+TYPED_DIAG_DB = Path(os.environ.get("LUNEX_REMOTE_TYPED_DIAG_DB",
+                                    str(READONLY_WORK_DB.with_name("typed-diagnostics.sqlite3"))))
+APPROVED_EXEC_DB = Path(os.environ.get("LUNEX_REMOTE_APPROVED_EXEC_DB",
+                                       str(READONLY_WORK_DB.with_name("approved-exec.sqlite3"))))
 TRANSFER_GRANTS_DB = Path(os.environ.get("LUNEX_REMOTE_TRANSFER_GRANTS_DB",
                                       str(DEVICE_DB.with_name("transfer-grants.sqlite3"))))
 origin = urlparse(RESOURCE_URL)
@@ -78,6 +87,20 @@ security_policy = SecurityPolicy(SECURITY_DB) if AUTH_MODE == "oauth" else None
 task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
 owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
+typed_diagnostics = TypedDiagnosticsQueue(TYPED_DIAG_DB, security_policy) if security_policy else None
+_exec_grant_secret = resolve_grant_secret_from_env() if security_policy else None
+_owner_pubkey, _owner_signing_key = (
+    resolve_owner_keys_from_env() if security_policy else (None, None)
+)
+approved_exec = (
+    ApprovedExecQueue(
+        APPROVED_EXEC_DB, security_policy,
+        grant_secret=_exec_grant_secret,
+        owner_pubkey=_owner_pubkey,
+        owner_signing_key=_owner_signing_key,
+    )
+    if security_policy else None
+)
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
 binary_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
@@ -90,6 +113,15 @@ def cleanup_delegated_resources(affected: dict) -> None:
         binary_relay.cancel(job_id,owner_confirmed=True)
     for device_id,job_id in affected["readonly_jobs"]:
         readonly_work.cancel(device_id,job_id)
+    for device_id,job_id in affected.get("diag_jobs", []):
+        typed_diagnostics.cancel(device_id, job_id)
+    for _device_id, proposal_id in affected.get("exec_proposals", []):
+        try:
+            approved_exec.cancel_proposal(proposal_id, owner_confirmed=True)
+        except ExecError:
+            pass
+        # Owner-approved one-shots stay until owner cancel/deny policy;
+        # ChatGPT revoke only drops unapproved proposals.
     for grant_id in affected["grants"]:
         transfer_grants.revoke(grant_id,owner_confirmed=True)
     for device_id in affected["policies"]:
@@ -104,7 +136,8 @@ def expire_delegated_access() -> None:
     if not panel_delegation:
         return
     affected=panel_delegation.collect_cleanup()
-    if any(affected[key] for key in ("grants","jobs","policies","readonly_jobs")):
+    if any(affected[key] for key in ("grants","jobs","policies","readonly_jobs",
+                                     "diag_jobs","exec_proposals")):
         cleanup_delegated_resources(affected)
     if affected["expired_count"] and security_policy:
         security_policy.record_owner_event("panel.delegation.expired")
@@ -325,6 +358,115 @@ if device_registry:
                                 headers={"Cache-Control":"no-store"})
         return JSONResponse({"ok":bool(ok)},status_code=200 if ok else 409,
                             headers={"Cache-Control":"no-store"})
+
+    # M4.4 Gate A: typed diagnostics lease/result. Operation ID only, no shell.
+    @mcp.custom_route("/agent/diag/lease", methods=["POST"])
+    async def agent_diag_lease(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise DiagError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            result = typed_diagnostics.lease(device_id)
+        except (ValueError, KeyError, TypeError, DiagError):
+            return JSONResponse({"error": "Denied"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"job": result}, headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/diag/result", methods=["POST"])
+    async def agent_diag_result(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 2048:
+                raise DiagError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            ok = typed_diagnostics.complete(
+                device_id, data["job_id"], data["lease"], data["result"])
+        except (ValueError, KeyError, TypeError, DiagError):
+            return JSONResponse({"error": "Invalid result"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"ok": bool(ok)}, status_code=200 if ok else 409,
+                            headers={"Cache-Control": "no-store"})
+
+    # M4.4 Gate B: one-shot owner-approved command lease/result.
+    @mcp.custom_route("/agent/exec/lease", methods=["POST"])
+    async def agent_exec_lease(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise ExecError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            platform = data.get("platform", "")
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            # Bind lease to the agent-declared platform; server re-validates enablement.
+            result = approved_exec.lease(device_id, platform)
+        except (ValueError, KeyError, TypeError, ExecError):
+            return JSONResponse({"error": "Denied"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"job": result}, headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/exec/result", methods=["POST"])
+    async def agent_exec_result(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 4096:
+                raise ExecError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            ok = approved_exec.complete(
+                device_id, data["job_id"], data["lease"],
+                data["command_sha256"], data["result"])
+        except (ValueError, KeyError, TypeError, ExecError):
+            return JSONResponse({"error": "Invalid result"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"ok": bool(ok)}, status_code=200 if ok else 409,
+                            headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/exec/started", methods=["POST"])
+    async def agent_exec_started(request: Request) -> JSONResponse:
+        try:
+            if len(await request.body()) > 512:
+                raise ExecError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            ok = approved_exec.mark_started(device_id, data["job_id"], data["lease"])
+        except (ValueError, KeyError, TypeError, ExecError):
+            return JSONResponse({"error": "Denied"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"ok": bool(ok)}, status_code=200 if ok else 409,
+                            headers={"Cache-Control": "no-store"})
+
+    @mcp.custom_route("/agent/exec/alive", methods=["POST"])
+    async def agent_exec_alive(request: Request) -> JSONResponse:
+        """Cancel/revoke poll: continue=false means kill process tree now."""
+        try:
+            if len(await request.body()) > 512:
+                raise ExecError("Request too large")
+            data = await request.json()
+            device_id = data["device_id"]
+            if not authenticated_agent(request, device_id):
+                return JSONResponse({"error": "Denied"}, status_code=401,
+                                    headers={"Cache-Control": "no-store"})
+            active = approved_exec.still_active(
+                device_id, data["job_id"], data["lease"])
+        except (ValueError, KeyError, TypeError, ExecError):
+            return JSONResponse({"error": "Denied"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"continue": bool(active)},
+                            headers={"Cache-Control": "no-store"})
 
     # M4.3: explicitly permitted text relay. No server-side file or shell access.
     async def relay_body(request: Request, limit: int = 5500) -> dict:
@@ -606,8 +748,32 @@ if device_registry:
         policy_fields = (
             "<label>Device ID<input name='device_id' required></label>"
             "<label>Режим<select name='policy'><option value='deny'>deny</option>"
-            "<option value='readonly'>readonly</option></select></label>"
+            "<option value='readonly'>readonly</option>"
+            "<option value='allowlist'>allowlist (только command.execute)</option>"
+            "</select></label>"
         )
+        device_options = (
+            "<option value=''>Выберите устройство</option>" +
+            "".join("<option value='" + escape(d["id"], quote=True) + "'>" +
+                    escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
+                    for d in device_registry.list_devices() if d["status"] == "active")
+        )
+        proposals = approved_exec.list_proposals(owner_confirmed=True) if approved_exec else []
+        proposal_rows = "".join(
+            "<li><code>" + escape(p["proposal_id"]) + "</code> · "
+            + escape(next((d["name"] for d in device_registry.list_devices()
+                           if d["id"] == p["device_id"]), p["device_id"]))
+            + " · SHA-256 <code>" + escape(p["command_sha256"]) + "</code>"
+            + "<pre style='white-space:pre-wrap;max-width:40rem'>"
+            + escape(p["command_text"]) + "</pre></li>"
+            for p in proposals
+        ) or "<li>Нет ожидающих предложений команды.</li>"
+        exec_jobs = approved_exec.list_active(owner_confirmed=True) if approved_exec else []
+        exec_rows = "".join(
+            "<li>" + escape(j["id"][:12]) + "… · " + escape(j["status"])
+            + " · " + escape(j["command_sha256"][:16]) + "…</li>"
+            for j in exec_jobs
+        ) or "<li>Нет активных one-shot команд.</li>"
         return owner_device_page(
             delegation_form(csrf) +
             "<h2>Ожидающие устройства</h2>" + rows +
@@ -624,6 +790,53 @@ if device_registry:
             secret_form("readonly-cancel", "Отменить запрос",
                         "<label>Job ID<input name='job_id' required></label>"
                         "<label>Device ID<input name='device_id' required></label>", csrf) +
+            "<h2>M4.4 Gate A · типизированная диагностика</h2>"
+            "<p>Только фиксированные operation ID: os.identity, host.uptime, disk.free. "
+            "Без произвольного shell. Нужна политика readonly.</p>" +
+            secret_form("diag-request", "Запросить диагностику",
+                        "<label>Устройство<select name='device_id' required>" + device_options +
+                        "</select></label>"
+                        "<label>Операция<select name='operation'>"
+                        "<option value='os.identity'>os.identity</option>"
+                        "<option value='host.uptime'>host.uptime</option>"
+                        "<option value='disk.free'>disk.free</option>"
+                        "</select></label>", csrf) +
+            secret_form("diag-result", "Результат диагностики",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            secret_form("diag-cancel", "Отменить диагностику",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            "<h2>M4.4 Gate B · одноразовая команда (только Linux)</h2>"
+            "<p>30-дневная делегация ChatGPT НЕ даёт shell. Нужны: политика allowlist "
+            "(command.execute), явный просмотр текста/SHA-256 и одноразовое одобрение. "
+            "Windows Gate B отключён: " + escape(WINDOWS_GATE_B_BLOCKER) + "</p>"
+            "<h3>Предложения из ChatGPT (ожидают вас)</h3><ul>" + proposal_rows + "</ul>" +
+            secret_form("exec-approve", "Одобрить предложение (one-shot)",
+                        "<label>Proposal ID<input name='proposal_id' required></label>"
+                        "<label>Полный SHA-256 команды<input name='command_sha256' required "
+                        "pattern='[0-9a-f]{64}' minlength='64' maxlength='64'></label>"
+                        "<label>TTL, сек<input type='number' name='ttl' value='300' min='30' max='600'></label>",
+                        csrf) +
+            secret_form("exec-deny", "Отклонить предложение",
+                        "<label>Proposal ID<input name='proposal_id' required></label>", csrf) +
+            secret_form("exec-create", "Создать и одобрить команду вручную",
+                        "<label>Устройство<select name='device_id' required>" + device_options +
+                        "</select></label>"
+                        "<label>Точный текст команды<textarea name='command_text' required "
+                        "rows='3' maxlength='2048' style='width:100%'></textarea></label>"
+                        "<label>Полный SHA-256 этого текста<input name='command_sha256' required "
+                        "pattern='[0-9a-f]{64}' minlength='64' maxlength='64'></label>"
+                        "<label>TTL, сек<input type='number' name='ttl' value='300' min='30' max='600'></label>"
+                        "<label><input type='checkbox' name='confirm_exact' value='1' required> "
+                        "Подтверждаю точный текст, SHA-256, устройство и одноразовость</label>", csrf) +
+            secret_form("exec-result", "Результат one-shot команды",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            secret_form("exec-cancel", "Отменить one-shot команду",
+                        "<label>Job ID<input name='job_id' required></label>"
+                        "<label>Device ID<input name='device_id' required></label>", csrf) +
+            "<h3>Активные/недавние one-shot</h3><ul>" + exec_rows + "</ul>" +
             "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>" +
@@ -775,13 +988,17 @@ if device_registry:
             return owner_device_page("<p>Сессия или CSRF недействительны.</p>", status_code=403)
         device_id = str(form.get("device_id", ""))
         mode = str(form.get("policy", ""))
-        if mode not in ("deny", "readonly"):
-            return owner_device_page("<p>Режим записи пока запрещён.</p>", status_code=403)
+        if mode not in ("deny", "readonly", "allowlist"):
+            return owner_device_page("<p>Режим full/desktop пока запрещён.</p>", status_code=403)
         active = any(d["id"] == device_id and d["status"] == "active"
                      for d in device_registry.list_devices())
         if not active:
             return owner_device_page("<p>Устройство не подключено.</p>", status_code=404)
-        security_policy.set_policy(device_id, mode, actor="owner-session")
+        # Allowlist is intentionally minimal: typed reads + exact one-shot exec.
+        # Still requires separate owner approval ticket/hash for each command.
+        allow = (["host.info", "host.diagnostics", "command.execute"]
+                 if mode == "allowlist" else None)
+        security_policy.set_policy(device_id, mode, allow, actor="owner-session")
         return owner_device_page("<p>Политика устройства изменена на "
                                  + escape(mode) + ".</p>")
 
@@ -844,6 +1061,173 @@ if device_registry:
                                  "<p>Запрос не найден или уже завершён.</p>",
                                  status_code=200 if ok else 404)
 
+    @mcp.custom_route("/owner/devices/diag-request", methods=["POST"])
+    async def owner_diag_request(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        operation = str(form.get("operation", ""))
+        registered = any(d["id"] == device_id and d["status"] == "active"
+                         for d in device_registry.list_devices())
+        if not registered:
+            return owner_device_page("<p>Устройство не подключено.</p>", status_code=404)
+        try:
+            result = typed_diagnostics.request(
+                device_id, operation, secrets.token_urlsafe(24))
+            security_policy.record_owner_event("diag.requested", device_id=device_id)
+        except (ValueError, DiagError, PolicyError):
+            return owner_device_page("<p>Диагностика отклонена политикой или operation ID.</p>",
+                                     status_code=403)
+        return owner_device_page(
+            "<p>Диагностика принята. Job ID: <code>" + escape(result["id"]) +
+            "</code> · operation <code>" + escape(operation) + "</code>.</p>")
+
+    @mcp.custom_route("/owner/devices/diag-result", methods=["POST"])
+    async def owner_diag_result(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        job = typed_diagnostics.get(device_id, str(form.get("job_id", "")))
+        if job is None:
+            return owner_device_page("<p>Запрос не найден.</p>", status_code=404)
+        if not security_policy.evaluate(device_id, "host.diagnostics")["allowed"]:
+            return owner_device_page("<p>Доступ к результату запрещён.</p>", status_code=403)
+        display = "<p>Статус: " + escape(job["status"]) + " · " + escape(job["operation"]) + "</p>"
+        if job["result"] is not None:
+            # Typed fields only — never dump unbounded command output here.
+            display += "<pre>" + escape(str(job["result"])) + "</pre>"
+        return owner_device_page(display)
+
+    @mcp.custom_route("/owner/devices/diag-cancel", methods=["POST"])
+    async def owner_diag_cancel(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        ok = typed_diagnostics.cancel(device_id, str(form.get("job_id", "")))
+        if ok:
+            security_policy.record_owner_event("diag.cancelled", device_id=device_id)
+        return owner_device_page("<p>Диагностика отменена.</p>" if ok else
+                                 "<p>Запрос не найден или уже завершён.</p>",
+                                 status_code=200 if ok else 404)
+
+    @mcp.custom_route("/owner/devices/exec-approve", methods=["POST"])
+    async def owner_exec_approve(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        try:
+            ttl = int(str(form.get("ttl", "300")))
+        except ValueError:
+            return owner_device_page("<p>Некорректный TTL.</p>", status_code=400)
+        try:
+            result = approved_exec.owner_decide_proposal(
+                str(form.get("proposal_id", "")), approved=True,
+                owner_confirmed=True, ttl_seconds=ttl,
+                expected_sha256=str(form.get("command_sha256", "")).strip().lower())
+        except ExecError as exc:
+            return owner_device_page("<p>" + escape(str(exc)) + "</p>", status_code=403)
+        if not result:
+            return owner_device_page("<p>Предложение не найдено или истекло.</p>", status_code=404)
+        if result.get("status") != "approved":
+            security_policy.record_owner_event(
+                "command.denied", device_id=result.get("device_id"),
+                outcome="denied")
+            return owner_device_page("<p>Предложение отклонено политикой/платформой.</p>",
+                                     status_code=403)
+        security_policy.record_owner_event("command.approved", device_id=result["device_id"])
+        return owner_device_page(
+            "<p>Одноразовая команда одобрена. Job ID: <code>" +
+            escape(result["job_id"]) + "</code> · SHA-256 <code>" +
+            escape(result["command_sha256"]) + "</code>. Approval ID выдан один раз "
+            "(хранится только как хеш на сервере).</p>")
+
+    @mcp.custom_route("/owner/devices/exec-deny", methods=["POST"])
+    async def owner_exec_deny(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        result = approved_exec.owner_decide_proposal(
+            str(form.get("proposal_id", "")), approved=False, owner_confirmed=True)
+        if not result:
+            return owner_device_page("<p>Предложение не найдено.</p>", status_code=404)
+        security_policy.record_owner_event(
+            "command.denied", device_id=result.get("device_id"), outcome="denied")
+        return owner_device_page("<p>Предложение отклонено.</p>")
+
+    @mcp.custom_route("/owner/devices/exec-create", methods=["POST"])
+    async def owner_exec_create(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        if str(form.get("confirm_exact", "")) != "1":
+            return owner_device_page("<p>Требуется явное подтверждение точного текста.</p>",
+                                     status_code=403)
+        device_id = str(form.get("device_id", ""))
+        command_text = str(form.get("command_text", ""))
+        try:
+            ttl = int(str(form.get("ttl", "300")))
+        except ValueError:
+            return owner_device_page("<p>Некорректный TTL.</p>", status_code=400)
+        device = next((d for d in device_registry.list_devices()
+                       if d["id"] == device_id and d["status"] == "active"), None)
+        if device is None:
+            return owner_device_page("<p>Устройство не подключено.</p>", status_code=404)
+        try:
+            result = approved_exec.owner_create(
+                device_id, device["platform"], command_text,
+                owner_confirmed=True, ttl_seconds=ttl,
+                expected_sha256=str(form.get("command_sha256", "")).strip().lower())
+            security_policy.record_owner_event("command.approved", device_id=device_id)
+        except ExecError as exc:
+            return owner_device_page("<p>" + escape(str(exc)) + "</p>", status_code=403)
+        return owner_device_page(
+            "<p>Команда одобрена одноразово. Job ID: <code>" + escape(result["job_id"]) +
+            "</code> · SHA-256 <code>" + escape(result["command_sha256"]) + "</code>.</p>")
+
+    @mcp.custom_route("/owner/devices/exec-result", methods=["POST"])
+    async def owner_exec_result(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        job = approved_exec.get(device_id, str(form.get("job_id", "")),
+                                include_previews=True)
+        if job is None:
+            return owner_device_page("<p>Задание не найдено.</p>", status_code=404)
+        # Owner session may see bounded redacted previews; MCP gets metadata-only.
+        display = ("<p>Статус: " + escape(job["status"]) +
+                   " · SHA-256 <code>" + escape(job["command_sha256"]) + "</code></p>")
+        if job["result"] is not None:
+            preview = job["result"]
+            display += ("<p>exit=" + escape(str(preview.get("exit_code"))) +
+                        " outcome=" + escape(str(preview.get("outcome"))) +
+                        " timed_out=" + escape(str(preview.get("timed_out"))) +
+                        " cancelled=" + escape(str(preview.get("cancelled"))) + "</p>"
+                        "<p>stdout sha256: <code>" +
+                        escape(preview.get("stdout_sha256") or "") + "</code></p>"
+                        "<p>stderr sha256: <code>" +
+                        escape(preview.get("stderr_sha256") or "") + "</code></p>"
+                        "<p>stdout preview (redacted, ≤512B):</p><pre>" +
+                        escape(preview.get("stdout_preview") or "") + "</pre>"
+                        "<p>stderr preview (redacted, ≤512B):</p><pre>" +
+                        escape(preview.get("stderr_preview") or "") + "</pre>")
+        return owner_device_page(display)
+
+    @mcp.custom_route("/owner/devices/exec-cancel", methods=["POST"])
+    async def owner_exec_cancel(request: Request) -> HTMLResponse:
+        form = await request.form()
+        if not valid_owner_action(request, form):
+            return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+        device_id = str(form.get("device_id", ""))
+        ok = approved_exec.cancel(device_id, str(form.get("job_id", "")))
+        if ok:
+            security_policy.record_owner_event("command.cancelled", device_id=device_id)
+        return owner_device_page("<p>Команда отменена.</p>" if ok else
+                                 "<p>Задание не найдено или уже завершено.</p>",
+                                 status_code=200 if ok else 404)
 
     async def relay_owner_form(request: Request, *, max_bytes: int = 1200,
                                max_fields: int = 6) -> dict | None:
@@ -1262,8 +1646,11 @@ def panel_status() -> dict:
     return {"delegated":enabled,
             "client_name":"ChatGPT" if token and enabled else None,
             "capabilities":["devices","file_grants","file_transfers",
-                            "device_readonly_policy","host_info"] if enabled else [],
-            "note":"Only owner browser can enable or revoke. No shell, secrets, desktop or arbitrary file access."}
+                            "device_readonly_policy","host_info",
+                            "typed_diagnostics","command_propose_only"] if enabled else [],
+            "note":("Only owner browser can enable or revoke. Typed diagnostics need "
+                    "readonly policy. Shell requires separate one-shot owner approval "
+                    "of exact command hash; 30-day delegation alone never grants shell.")}
 
 
 @mcp.tool()
@@ -1478,6 +1865,149 @@ def panel_host_info_cancel(device_name: str,job_id: str) -> dict:
     ok=readonly_work.cancel(device["id"],job_id)
     if ok:security_policy.record_delegate_event("panel.readonly.cancel",device_id=device["id"])
     return {"cancelled":bool(ok)}
+
+
+@mcp.tool()
+def panel_diag_request(device_name: str, operation_id: str) -> dict:
+    """Queue one fixed diagnostics operation (os.identity|host.uptime|disk.free).
+
+    No command text, scripts or arbitrary argv. Device must already be readonly.
+    """
+    client_id = panel_client_id()
+    if not client_id:
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if device is None:
+        return {"error": "Device not found"}
+    if operation_id not in DIAG_OPERATIONS:
+        return {"error": "Unknown diagnostics operation ID"}
+    if device["platform"] not in ("windows", "linux"):
+        return {"error": "Typed diagnostics support Windows/Linux only"}
+    try:
+        request = typed_diagnostics.request(
+            device["id"], operation_id, secrets.token_urlsafe(24))
+        if not panel_delegation.track_diag_job(client_id, device["id"], request["id"]):
+            typed_diagnostics.cancel(device["id"], request["id"])
+            return {"error": "Delegation revoked during request"}
+        try:
+            security_policy.record_delegate_event(
+                "panel.diag.request", device_id=device["id"])
+        except BaseException:
+            typed_diagnostics.cancel(device["id"], request["id"])
+            raise
+        return {"device_name": device_name, "job_id": request["id"],
+                "operation": operation_id, "state": request["status"]}
+    except (ValueError, DiagError, PolicyError, KeyError):
+        return {"error": "Device must be readonly and paired"}
+
+
+@mcp.tool()
+def panel_diag_result(device_name: str, job_id: str) -> dict:
+    """Fetch one typed diagnostics result; never returns shell output or secrets."""
+    if not panel_client_id():
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if device is None:
+        return {"error": "Device not found"}
+    result = typed_diagnostics.get(device["id"], job_id)
+    if not result:
+        return {"error": "No such diagnostics job"}
+    if not security_policy.evaluate(device["id"], "host.diagnostics")["allowed"]:
+        return {"error": "Readonly/diagnostics policy disabled"}
+    return {"device_name": device_name, "operation": result["operation"],
+            "state": result["status"], "result": result["result"]}
+
+
+@mcp.tool()
+def panel_diag_cancel(device_name: str, job_id: str) -> dict:
+    """Cancel a queued typed diagnostics job."""
+    if not panel_client_id():
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if not device:
+        return {"error": "Device not found"}
+    ok = typed_diagnostics.cancel(device["id"], job_id)
+    if ok:
+        security_policy.record_delegate_event("panel.diag.cancel", device_id=device["id"])
+    return {"cancelled": bool(ok)}
+
+
+@mcp.tool()
+def panel_command_propose(device_name: str, command_text: str, ttl_seconds: int = 300) -> dict:
+    """Propose ONE exact command for owner HTTPS approval. Does NOT execute.
+
+    Delegation alone never runs shell. Owner must approve exact SHA-256 + device
+    in the browser. Windows proposals are rejected (Gate B isolation blocker).
+    """
+    client_id = panel_client_id()
+    if not client_id:
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if device is None:
+        return {"error": "Device not found"}
+    try:
+        proposal = approved_exec.propose(
+            device["id"], device["platform"], command_text,
+            proposer="delegated-mcp", ttl_seconds=ttl_seconds)
+        if not panel_delegation.track_exec_proposal(
+                client_id, device["id"], proposal["proposal_id"]):
+            approved_exec.cancel_proposal(proposal["proposal_id"], owner_confirmed=True)
+            return {"error": "Delegation revoked during propose"}
+        try:
+            security_policy.record_delegate_event(
+                "panel.command.propose", device_id=device["id"])
+        except BaseException:
+            approved_exec.cancel_proposal(proposal["proposal_id"], owner_confirmed=True)
+            raise
+        return {
+            "device_name": device_name,
+            "proposal_id": proposal["proposal_id"],
+            "command_sha256": proposal["command_sha256"],
+            "status": proposal["status"],
+            "expires": proposal["expires"],
+            "note": proposal["note"],
+        }
+    except ExecError as exc:
+        return {"error": str(exc)}
+
+
+@mcp.tool()
+def panel_command_status(device_name: str, job_id: str) -> dict:
+    """Status/result of an owner-approved one-shot command job (never proposes).
+
+    Returns metadata-only results (hashes/outcome); no stdout/stderr previews.
+    """
+    if not panel_client_id():
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if device is None:
+        return {"error": "Device not found"}
+    job = approved_exec.get(device["id"], job_id, include_previews=False)
+    if not job:
+        return {"error": "No such command job"}
+    return {
+        "device_name": device_name,
+        "job_id": job["id"],
+        "command_sha256": job["command_sha256"],
+        "status": job["status"],
+        "consumed": job["consumed"],
+        "started_at": job.get("started_at"),
+        "result": job["result"],
+    }
+
+
+@mcp.tool()
+def panel_gate_b_status(device_name: str) -> dict:
+    """Report whether Gate B one-shot exec is enabled for this device platform."""
+    if not panel_client_id():
+        return {"error": "Owner panel delegation is disabled"}
+    device = panel_device_named(device_name)
+    if device is None:
+        return {"error": "Device not found"}
+    status = approved_exec.gate_b_status(device["platform"])
+    status["device_name"] = device_name
+    status["policy"] = security_policy.policy(device["id"])["policy"]
+    return status
 
 
 @mcp.tool()

@@ -16,9 +16,12 @@ from pathlib import Path
 
 DEVICE_RE = re.compile(r"^[0-9a-f]{32}$")
 APPROVAL_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
-ACTIONS = frozenset({"device.inventory", "host.info", "files.list", "files.read", "command.execute", "files.write", "desktop.control"})
+ACTIONS = frozenset({"device.inventory", "host.info", "host.diagnostics", "files.list", "files.read",
+                     "command.execute", "files.write", "desktop.control"})
 PERMISSIONS = frozenset({"deny", "readonly", "allowlist", "full"})
-READ_ACTIONS = frozenset({"device.inventory", "host.info", "files.list", "files.read"})
+READ_ACTIONS = frozenset({"device.inventory", "host.info", "host.diagnostics", "files.list", "files.read"})
+# Owner-panel allowlist may only enable these high-risk actions (never desktop/write via UI).
+OWNER_UI_ALLOWLIST_ACTIONS = frozenset({"command.execute"})
 APPROVAL_TTL_SECONDS = 300
 
 
@@ -227,7 +230,10 @@ class SecurityPolicy:
                          "file.grant.created", "file.grant.revoked",
                          "file.task.created", "file.task.cancelled",
                          "panel.delegation.enabled", "panel.delegation.revoked",
-                         "panel.delegation.expired"):
+                         "panel.delegation.expired",
+                         "diag.requested", "diag.cancelled",
+                         "command.proposed", "command.approved", "command.denied",
+                         "command.cancelled"):
             raise PolicyError("Unknown owner audit event")
         if outcome not in ("success", "denied", "failed"):
             raise PolicyError("Invalid owner audit outcome")
@@ -243,7 +249,9 @@ class SecurityPolicy:
         allowed={"panel.device.policy", "panel.file.grant", "panel.file.revoke",
                  "panel.file.request", "panel.file.cancel",
                  "panel.readonly.request","panel.readonly.cancel",
-                 "panel.device.approve","panel.device.revoke"}
+                 "panel.device.approve","panel.device.revoke",
+                 "panel.diag.request","panel.diag.cancel",
+                 "panel.command.propose"}
         if event not in allowed or outcome not in ("success","denied","failed"):
             raise PolicyError("Invalid delegation audit event")
         if device_id is not None:

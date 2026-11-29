@@ -35,7 +35,7 @@ async def main():
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = [tool.name for tool in (await session.list_tools()).tools]
-            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "file_transfer_request", "file_transfer_status", "file_transfer_cancel", "panel_status", "panel_devices", "panel_file_grants", "panel_file_grant", "panel_file_revoke", "panel_transfer_request", "panel_transfer_status", "panel_transfer_cancel", "panel_device_policy", "panel_host_info_request", "panel_host_info_result", "panel_pending_devices", "panel_device_approve", "panel_device_revoke", "panel_host_info_cancel", "panel_security_audit", "ping", "vps_info", "list_files"], tools
+            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "file_transfer_request", "file_transfer_status", "file_transfer_cancel", "panel_status", "panel_devices", "panel_file_grants", "panel_file_grant", "panel_file_revoke", "panel_transfer_request", "panel_transfer_status", "panel_transfer_cancel", "panel_device_policy", "panel_host_info_request", "panel_host_info_result", "panel_pending_devices", "panel_device_approve", "panel_device_revoke", "panel_host_info_cancel", "panel_diag_request", "panel_diag_result", "panel_diag_cancel", "panel_command_propose", "panel_command_status", "panel_gate_b_status", "panel_security_audit", "ping", "vps_info", "list_files"], tools
             ping = await session.call_tool("ping", {})
             assert not ping.isError and '"ok": true' in str(ping.content)
             roadmap = await session.call_tool("roadmap_overview", {})

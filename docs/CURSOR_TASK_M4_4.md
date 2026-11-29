@@ -1,6 +1,6 @@
 # Задание Cursor M4.4, P0, двухступенчатая приёмка
 
-Репозиторий: maillunex-lang/LunexRemoteMCP. Статус: НАЗНАЧЕНО, не принято. Только feature branch и PR. Не деплоить.
+Репозиторий: maillunex-lang/LunexRemoteMCP. Статус: R2 REMEDIATED (ожидает independent re-review + CI), merge/deploy запрещены. Только feature branch и PR #1. Не деплоить.
 
 Читай AGENTS.md, docs/roadmap/AGENT_ROUTER.md, docs/DIRECTOR_MVP.md, docs/SECURITY_POLICIES.md, docs/READONLY_WORK.md, docs/OWNER_SECURITY.md, docs/TASK_QUEUE.md, docs/PANEL_DELEGATION.md. Обследуй server.py, readonly_work.py, security_policy.py, scripts/agent.py, scripts/readonly_worker.py и тесты. Переиспользуй существующие OAuth, device registry, owner delegation, SQLite queue, audit.
 
