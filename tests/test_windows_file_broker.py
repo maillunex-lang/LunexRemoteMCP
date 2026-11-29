@@ -169,6 +169,7 @@ class FileQueueTests(unittest.TestCase):
         lease = self.queue.lease(self.device)
         self.assertEqual(lease["operation"], "list")
         self.assertTrue(self.queue.still_active(self.device, lease["id"], lease["lease"]))
+        self.assertTrue(self.queue.mark_started(self.device, lease["id"], lease["lease"]))
         self.assertTrue(self.queue.complete(self.device, lease["id"], lease["lease"],
                                             {"ok": True, "data": {"entries": []}}))
         self.assertEqual(self.queue.get(self.device, lease["id"])["status"], "completed")
