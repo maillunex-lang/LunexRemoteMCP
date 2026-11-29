@@ -4,14 +4,14 @@
 
 ## Director P0 priority, 2026-11-29
 
-Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 R2 security remediation is in PR #1 (`feature/m4-4-safe-command`); independent re-review required; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled. M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [remediation](reviews/M4.4-SECURITY-REMEDIATION.md), [director decision](DIRECTOR_MVP.md).
+Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent. **M4.4 R4 security remediation is in PR #1 (`feature/m4-4-safe-command`); independent re-review required; not merged/deployed; no physical live acceptance.** Windows Gate B remains disabled. M6.5+ deprioritized. See [SAFE_COMMAND](SAFE_COMMAND.md), [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md), [director decision](DIRECTOR_MVP.md).
 
 ## Current snapshot (supersedes historical entries below)
 
 - Three agents online; actual ChatGPT delegation active historically; production gateway/agents unchanged by this PR.
-- M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec with streaming caps, bwrap fail-closed sandbox, mid-flight cancel, HMAC grants.
-- Local verification: **246** unittest cases green after R2 (+ symlink allowlist CI fix); CI **green** on PR #1 head `f365753`. No standing shell.
-- [Remediation](reviews/M4.4-SECURITY-REMEDIATION.md) · [R1 review](reviews/M4.4-SECURITY-REVIEW.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
+- M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec: real bubblewrap E2E, AliveWatchdog, cgroup/pidns kill, owner Ed25519 attestation + HMAC transport.
+- Local verification: **264** unittest cases after R4 (real bwrap suite included). No standing shell.
+- [R4 remediation](reviews/M4.4-SECURITY-REMEDIATION-R4.md) · [R3 review](reviews/M4.4-SECURITY-REVIEW-R3.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
 
 ## Historical acceptance snapshot
 

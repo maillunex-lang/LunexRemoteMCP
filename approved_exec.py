@@ -1,11 +1,12 @@
-"""M4.4 Gate B: one-shot owner-approved remote command execution (R2 hardened).
+"""M4.4 Gate B: one-shot owner-approved remote command execution (R4).
 
 Critical invariants:
 - 30-day panel delegation NEVER authorizes shell by itself.
 - Owner must explicitly approve exact command text for one device in the HTTPS panel.
 - Approval is bound to device_id + SHA-256(command_utf8) + TTL + one-shot approval ID.
-- Lease emits an HMAC-signed grant; agent verifies independently and anti-replays locally.
+- Owner Ed25519 attestation is required; HMAC is transport-only (gateway↔agent).
 - SecurityPolicy one-shot ticket is consumed at lease (defense in depth).
+- started_at means process spawned (agent calls mark_started via on_spawned).
 - Replay / cancel / revoke fail closed; mid-flight cancel via still_active().
 - Windows Gate B DISABLED.
 """
@@ -21,7 +22,12 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from exec_grant import GrantError, load_secret, sign_grant
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from exec_grant import (
+    GrantError, load_secret, sign_grant, sign_owner_attestation,
+    resolve_owner_pubkey_from_env, resolve_owner_signing_key_from_env,
+)
 from security_policy import SecurityPolicy, validate_device
 
 WORK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
@@ -108,10 +114,14 @@ def metadata_only_result(obj: dict) -> dict:
 
 class ApprovedExecQueue:
     def __init__(self, path: str | Path, security: SecurityPolicy,
-                 grant_secret: bytes | None = None):
+                 grant_secret: bytes | None = None,
+                 owner_pubkey: bytes | None = None,
+                 owner_signing_key: Ed25519PrivateKey | None = None):
         self.path = Path(path)
         self.security = security
         self.grant_secret = grant_secret
+        self.owner_pubkey = owner_pubkey
+        self.owner_signing_key = owner_signing_key
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.executescript(
@@ -135,7 +145,10 @@ class ApprovedExecQueue:
                        started_at INTEGER,
                        result_json TEXT,
                        completed INTEGER,
-                       consumed INTEGER NOT NULL DEFAULT 0
+                       consumed INTEGER NOT NULL DEFAULT 0,
+                       owner_signature TEXT NOT NULL DEFAULT '',
+                       attestation_nonce TEXT NOT NULL DEFAULT '',
+                       expires_epoch INTEGER NOT NULL DEFAULT 0
                    );
                    CREATE INDEX IF NOT EXISTS approved_exec_pending
                        ON approved_exec(device_id,status,expires);
@@ -158,6 +171,15 @@ class ApprovedExecQueue:
                     "ALTER TABLE approved_exec ADD COLUMN approval_cipher TEXT NOT NULL DEFAULT ''")
             if "started_at" not in cols:
                 con.execute("ALTER TABLE approved_exec ADD COLUMN started_at INTEGER")
+            if "owner_signature" not in cols:
+                con.execute(
+                    "ALTER TABLE approved_exec ADD COLUMN owner_signature TEXT NOT NULL DEFAULT ''")
+            if "attestation_nonce" not in cols:
+                con.execute(
+                    "ALTER TABLE approved_exec ADD COLUMN attestation_nonce TEXT NOT NULL DEFAULT ''")
+            if "expires_epoch" not in cols:
+                con.execute(
+                    "ALTER TABLE approved_exec ADD COLUMN expires_epoch INTEGER NOT NULL DEFAULT 0")
 
     @contextmanager
     def _connect(self):
@@ -215,6 +237,22 @@ class ApprovedExecQueue:
                 "LUNEX_EXEC_GRANT_SECRET required for Gate B (fail closed)")
         return self.grant_secret
 
+    def _require_owner_crypto(self) -> None:
+        if not self.owner_pubkey:
+            raise ExecError(
+                "LUNEX_OWNER_EXEC_PUBKEY required for Gate B (fail closed)")
+
+    def _sign_owner_attestation(self, fields: dict,
+                                owner_signature: str | None = None) -> str:
+        """Prefer external owner signature; escrow signing key is optional."""
+        if isinstance(owner_signature, str) and len(owner_signature) == 128:
+            return owner_signature.lower()
+        if self.owner_signing_key is None:
+            raise ExecError(
+                "Owner Ed25519 signature required (provide signature or "
+                "configure LUNEX_OWNER_EXEC_SIGNING_KEY_FILE escrow)")
+        return sign_owner_attestation(self.owner_signing_key, fields)
+
     def _issue_policy_ticket(self, device_id: str) -> str:
         ticket = self.security.new_approval(device_id, ACTION, actor="owner-browser")
         if not self.security.decide(ticket["request_id"], True, actor="owner-browser"):
@@ -226,6 +264,7 @@ class ApprovedExecQueue:
             platform in SUPPORTED_PLATFORMS
             and (platform != "windows" or WINDOWS_GATE_B_ENABLED)
             and bool(self.grant_secret)
+            and bool(self.owner_pubkey)
         )
         blocker = None
         if platform == "windows":
@@ -234,7 +273,20 @@ class ApprovedExecQueue:
             blocker = "Platform not enabled for Gate B"
         elif not self.grant_secret:
             blocker = "Grant signing secret not configured"
-        return {"platform": platform, "enabled": enabled, "blocker": blocker}
+        elif not self.owner_pubkey:
+            blocker = "Owner Ed25519 public key not configured"
+        mode = "disabled"
+        if self.owner_pubkey and self.owner_signing_key is not None:
+            mode = "escrow-ed25519+hmac-transport"
+        elif self.owner_pubkey:
+            mode = "independent-ed25519+hmac-transport"
+        return {
+            "platform": platform,
+            "enabled": enabled,
+            "blocker": blocker,
+            "trust_model": mode,
+            "signing_escrow": self.owner_signing_key is not None,
+        }
 
     def propose(self, device_id: str, platform: str, command_text: str,
                 *, proposer: str, ttl_seconds: int = REQUEST_TTL_DEFAULT) -> dict:
@@ -306,9 +358,11 @@ class ApprovedExecQueue:
     def owner_decide_proposal(self, proposal_id: str, *, approved: bool,
                               owner_confirmed: bool = False,
                               ttl_seconds: int = REQUEST_TTL_DEFAULT,
-                              expected_sha256: str | None = None) -> dict | None:
+                              expected_sha256: str | None = None,
+                              owner_signature: str | None = None) -> dict | None:
         if owner_confirmed is not True:
             raise ExecError("Owner browser approval required")
+        self._require_owner_crypto()
         if not isinstance(proposal_id, str) or not WORK_ID_RE.fullmatch(proposal_id):
             return None
         if type(ttl_seconds) is not int or not (30 <= ttl_seconds <= REQUEST_TTL_MAX):
@@ -354,17 +408,28 @@ class ApprovedExecQueue:
             ticket = self._issue_policy_ticket(row["device_id"])
             job_id = secrets.token_urlsafe(27)
             expires = now + ttl_seconds
+            attestation_nonce = secrets.token_urlsafe(27)
+            owner_fields = {
+                "device_id": row["device_id"],
+                "job_id": job_id,
+                "command_sha256": row["command_sha256"],
+                "approval_id_hash": _digest(ticket),
+                "expires_epoch": expires,
+                "attestation_nonce": attestation_nonce,
+            }
+            signature = self._sign_owner_attestation(owner_fields, owner_signature)
             con.execute(
                 "UPDATE approved_exec_propose SET status='approved',command_cipher='' WHERE id=?",
                 (proposal_id,)
             )
             con.execute(
                 "INSERT INTO approved_exec(id,approval_id_hash,approval_cipher,device_id,platform,"
-                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed,"
+                "owner_signature,attestation_nonce,expires_epoch) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)",
                 (job_id, _digest(ticket), self._seal(ticket), row["device_id"], row["platform"],
                  row["command_sha256"], row["command_cipher"], "approved",
-                 row["proposer"], now, expires, now)
+                 row["proposer"], now, expires, now, signature, attestation_nonce, expires)
             )
             return {
                 "proposal_id": proposal_id,
@@ -379,9 +444,11 @@ class ApprovedExecQueue:
     def owner_create(self, device_id: str, platform: str, command_text: str,
                      *, owner_confirmed: bool = False,
                      ttl_seconds: int = REQUEST_TTL_DEFAULT,
-                     expected_sha256: str | None = None) -> dict:
+                     expected_sha256: str | None = None,
+                     owner_signature: str | None = None) -> dict:
         if owner_confirmed is not True:
             raise ExecError("Owner browser approval required")
+        self._require_owner_crypto()
         validate_device(device_id)
         validate_platform(platform)
         digest = command_sha256(command_text)
@@ -411,12 +478,24 @@ class ApprovedExecQueue:
             ticket = self._issue_policy_ticket(device_id)
             job_id = secrets.token_urlsafe(27)
             expires = now + ttl_seconds
+            attestation_nonce = secrets.token_urlsafe(27)
+            owner_fields = {
+                "device_id": device_id,
+                "job_id": job_id,
+                "command_sha256": digest,
+                "approval_id_hash": _digest(ticket),
+                "expires_epoch": expires,
+                "attestation_nonce": attestation_nonce,
+            }
+            signature = self._sign_owner_attestation(owner_fields, owner_signature)
             con.execute(
                 "INSERT INTO approved_exec(id,approval_id_hash,approval_cipher,device_id,platform,"
-                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                "command_sha256,command_cipher,status,proposer,created,expires,approved_at,consumed,"
+                "owner_signature,attestation_nonce,expires_epoch) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)",
                 (job_id, _digest(ticket), self._seal(ticket), device_id, platform, digest,
-                 self._seal(command_text), "approved", "owner-browser", now, expires, now)
+                 self._seal(command_text), "approved", "owner-browser", now, expires, now,
+                 signature, attestation_nonce, expires)
             )
         return {
             "job_id": job_id,
@@ -474,6 +553,13 @@ class ApprovedExecQueue:
                     (row["id"],)
                 )
                 return None
+            if not row["owner_signature"] or not row["attestation_nonce"]:
+                con.execute(
+                    "UPDATE approved_exec SET status='cancelled',lease_hash=NULL,"
+                    "command_cipher='',consumed=1 WHERE id=?",
+                    (row["id"],)
+                )
+                return None
             fields = {
                 "device_id": device_id,
                 "job_id": row["id"],
@@ -496,10 +582,13 @@ class ApprovedExecQueue:
                 "deadline_epoch": deadline,
                 "grant_nonce": nonce,
                 "grant_signature": signature,
+                "owner_signature": row["owner_signature"],
+                "attestation_nonce": row["attestation_nonce"],
+                "expires_epoch": int(row["expires_epoch"] or row["expires"]),
             }
 
     def mark_started(self, device_id: str, job_id: str, lease: str) -> bool:
-        """Durable execution-start receipt (MEDIUM-03)."""
+        """Durable spawn receipt — agent must call only after successful Popen."""
         validate_device(device_id)
         if not isinstance(job_id, str) or not WORK_ID_RE.fullmatch(job_id):
             return False
@@ -670,6 +759,10 @@ def resolve_grant_secret_from_env() -> bytes | None:
     except GrantError:
         return None
     return None
+
+
+def resolve_owner_keys_from_env() -> tuple[bytes | None, Ed25519PrivateKey | None]:
+    return resolve_owner_pubkey_from_env(), resolve_owner_signing_key_from_env()
 
 
 def _digest(token: str) -> str:

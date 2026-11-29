@@ -15,6 +15,7 @@ from mcp.shared.auth import OAuthClientInformationFull
 from pydantic import AnyUrl
 
 from owner_auth import make_password_hash
+from exec_grant import generate_owner_keypair, owner_private_key_hex
 
 
 class M44HttpTests(unittest.TestCase):
@@ -25,6 +26,11 @@ class M44HttpTests(unittest.TestCase):
         owner.write_text(make_password_hash("synthetic-browser-only-owner"))
         secret = path / "exec-grant-secret"
         secret.write_text("ci-test-exec-grant-secret-value-32b-min")
+        priv, pub = generate_owner_keypair()
+        pubkey_file = path / "owner-exec-pubkey"
+        sign_file = path / "owner-exec-signing-key"
+        pubkey_file.write_text(pub.hex())
+        sign_file.write_text(owner_private_key_hex(priv))
         self.env = patch.dict(os.environ, {
             "LUNEX_REMOTE_AUTH_MODE": "oauth",
             "LUNEX_REMOTE_OWNER_PASSWORD_FILE": str(owner),
@@ -38,6 +44,8 @@ class M44HttpTests(unittest.TestCase):
             "LUNEX_REMOTE_APPROVED_EXEC_DB": str(path / "approved-exec.sqlite3"),
             "LUNEX_REMOTE_TRANSFER_GRANTS_DB": str(path / "transfer-grants.sqlite3"),
             "LUNEX_EXEC_GRANT_SECRET_FILE": str(secret),
+            "LUNEX_OWNER_EXEC_PUBKEY_FILE": str(pubkey_file),
+            "LUNEX_OWNER_EXEC_SIGNING_KEY_FILE": str(sign_file),
             "LUNEX_REMOTE_ALLOWED_HOSTS": "rikagro.ru,127.0.0.1:*",
             "LUNEX_REMOTE_ISSUER_URL": "https://rikagro.ru/mcplunex",
             "LUNEX_REMOTE_RESOURCE_URL": "https://rikagro.ru/mcplunex/mcp",

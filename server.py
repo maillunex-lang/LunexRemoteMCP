@@ -29,7 +29,7 @@ from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
 from typed_diagnostics import TypedDiagnosticsQueue, DiagError, OPERATIONS as DIAG_OPERATIONS
 from approved_exec import (
     ApprovedExecQueue, ExecError, WINDOWS_GATE_B_BLOCKER,
-    resolve_grant_secret_from_env,
+    resolve_grant_secret_from_env, resolve_owner_keys_from_env,
 )
 from file_relay import EphemeralFileRelay, FileRelayError
 from binary_transfer import BinaryChunkRelay, ChunkRelayError, CHUNK_BYTES
@@ -89,8 +89,16 @@ owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
 typed_diagnostics = TypedDiagnosticsQueue(TYPED_DIAG_DB, security_policy) if security_policy else None
 _exec_grant_secret = resolve_grant_secret_from_env() if security_policy else None
+_owner_pubkey, _owner_signing_key = (
+    resolve_owner_keys_from_env() if security_policy else (None, None)
+)
 approved_exec = (
-    ApprovedExecQueue(APPROVED_EXEC_DB, security_policy, grant_secret=_exec_grant_secret)
+    ApprovedExecQueue(
+        APPROVED_EXEC_DB, security_policy,
+        grant_secret=_exec_grant_secret,
+        owner_pubkey=_owner_pubkey,
+        owner_signing_key=_owner_signing_key,
+    )
     if security_policy else None
 )
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None

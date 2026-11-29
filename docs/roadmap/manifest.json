@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "0d0d2d7ede14cc9af93630e7d99227a0ddb0a36c446899573faeee350dc0448f",
+    "docs/ROADMAP.md": "614ac679ce05729b47cb4e174c49092f826603a34d581f8b7258c21c3d84e7ed",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "47cd5223d38cbc48ff4951765287bb88daff6112075b69dd19736f3f12bbf102",
+    "docs/roadmap/INDEX.md": "43bee5c250c6930f727bbf6eb37c0f8290a8b27512619f3a17520e36629cf37b",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -51,11 +51,11 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "f221527cd8401d3e33e82584aad93b119a060661524b03115fd77c721df7c8f2",
+    "docs/stages/M4/INDEX.md": "9903cdef6a9db1a05ddf9022b0cb7fe8323da0652fe7a5466f9d888cab771008",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
-    "docs/stages/M4/tasks/M4.4.md": "65a389c5abfdad75bfbcc4102a4872b0d2079792e6cf703444fc3c78bf4ecc44",
+    "docs/stages/M4/tasks/M4.4.md": "695dd231033e4c3a2ae715223bf59e70841ac9eea684959c9fcbe32f269ff746",
     "docs/stages/M4/tasks/M4.5.md": "8ca619f67be1be248d50279392e912feced20f55f8d2092331a7df3a343a3adf",
     "docs/stages/M4/tasks/M4.6.md": "7d2b4da089a108fc7faf2574c44413049878906ecd59c6237567a9bb5837e495",
     "docs/stages/M4/tasks/M4.7.md": "1026a3fc11084ab37380d5950c36059d32d2685c0643dc44d451105248372067",
@@ -83,7 +83,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "ebb283d8ef5536396f53d74120657d587b9a97ddca471c960f8678cab40e1d45",
+  "source_sha256": "cfc56844e2b04ce45cd299901f8513f3f7e2af153ea897b2a313465af131f60c",
   "stages": [
     {
       "docs": [
@@ -219,7 +219,7 @@
       "order": 5,
       "path": "docs/stages/M4/INDEX.md",
       "priority": "P0",
-      "status": "M4.4 R2 remediated, ждёт re-review; не задеплоен; Windows Gate B off",
+      "status": "M4.4 R4 remediated (real bwrap E2E + Ed25519), ждёт re-review; не задеплоен; Windows Gate B off",
       "summary": "Вызовы hosts_list, generate_password, ssh_exec, ssh_exec_many, job_start/status/stop/list, sftp_list/read/write/delete/rename/mkdir, многопоточность и безопасный отказ",
       "tasks": [
         "M4.1",
@@ -1452,7 +1452,7 @@
         "PR and CI before live rollout, real E2E separate",
         "Gate B: explicit one-shot owner approval of exact command text/hash/device, no 30-day implicit shell scope; unprivileged OS execution or fail closed",
         "Windows Gate B disabled with documented isolation blocker until reliable restricted-token/S4U path exists",
-        "M4.4-R1 findings remediated with regression tests; independent re-review required before merge"
+        "R4: real bubblewrap CI E2E (no shim), AliveWatchdog, pidns/cgroup kill, owner Ed25519 attestation; independent re-review required before merge"
       ],
       "depends_on": [
         "M3.11",
@@ -1465,12 +1465,14 @@
         "docs/SAFE_COMMAND.md",
         "docs/reports/2026-11-29-M4.4-safe-command.md",
         "docs/reviews/M4.4-SECURITY-REVIEW.md",
-        "docs/reviews/M4.4-SECURITY-REMEDIATION.md"
+        "docs/reviews/M4.4-SECURITY-REMEDIATION.md",
+        "docs/reviews/M4.4-SECURITY-REVIEW-R3.md",
+        "docs/reviews/M4.4-SECURITY-REMEDIATION-R4.md"
       ],
       "id": "M4.4",
       "path": "docs/stages/M4/tasks/M4.4.md",
       "stage": "M4",
-      "status": "pr_remediated_awaiting_rereview_not_deployed",
+      "status": "pr_r4_remediated_awaiting_rereview_not_deployed",
       "title": "Защищённые удалённые команды Windows/Linux: диагностический gate + exact owner-approved exec"
     },
     {
