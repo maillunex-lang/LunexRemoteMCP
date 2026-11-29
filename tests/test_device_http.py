@@ -29,6 +29,7 @@ class DeviceHTTPTests(unittest.TestCase):
             "LUNEX_REMOTE_TASK_DB": str(path / "tasks.sqlite3"),
             "LUNEX_REMOTE_OWNER_SESSION_DB": str(path / "owner-sessions.sqlite3"),
             "LUNEX_REMOTE_READONLY_WORK_DB": str(path / "readonly-work.sqlite3"),
+            "LUNEX_REMOTE_TRANSFER_GRANTS_DB": str(path / "transfer-grants.sqlite3"),
             "LUNEX_REMOTE_ALLOWED_HOSTS": "127.0.0.1:*,localhost:*",
             "LUNEX_REMOTE_ISSUER_URL": "http://127.0.0.1:18798",
             "LUNEX_REMOTE_RESOURCE_URL": "http://127.0.0.1:18798/mcp",
