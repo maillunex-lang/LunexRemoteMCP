@@ -158,7 +158,11 @@ class WindowsFileQueue:
         db.execute("UPDATE windows_file_jobs SET status='expired',args_json='{}',"
                    "lease_hash=NULL WHERE status IN ('approved','awaiting_owner') AND expires<?", (now,))
         db.execute("UPDATE windows_file_jobs SET status='unknown',args_json='{}',"
-                   "lease_hash=NULL WHERE status='leased' AND leased_until<?", (now,))
+                   "lease_hash=NULL WHERE status='leased' AND started IS NOT NULL "
+                   "AND leased_until<?", (now,))
+        db.execute("UPDATE windows_file_jobs SET status='expired',args_json='{}',"
+                   "lease_hash=NULL WHERE status='leased' AND started IS NULL "
+                   "AND leased_until<?", (now,))
 
     def pending_deletes(self, *, owner_confirmed: bool = False) -> list[dict]:
         """Exact path+file digest shown ONLY in authenticated owner dashboard."""
@@ -212,8 +216,8 @@ class WindowsFileQueue:
                 lease = secrets.token_urlsafe(36)
                 limit = min(now + LEASE_TTL, row["expires"])
                 db.execute("UPDATE windows_file_jobs SET status='leased',lease_hash=?,"
-                           "leased_until=?,started=? WHERE id=? AND status='approved'",
-                           (_sha(lease), limit, now, row["id"]))
+                           "leased_until=? WHERE id=? AND status='approved'",
+                           (_sha(lease), limit, row["id"]))
                 return {"id": row["id"], "device_id": device_id, "lease": lease,
                         "operation": row["operation"], "args": args, "scope": row["scope"],
                         "grant_id": row["grant_id"], "max_bytes": grant["max_bytes"],
@@ -236,6 +240,16 @@ class WindowsFileQueue:
             except (FileQueueError, ValueError):
                 return False
 
+    def mark_started(self, device_id: str, job_id: str, lease: str) -> bool:
+        """Record that authenticated agent completed local preflight."""
+        if not self.still_active(device_id, job_id, lease):
+            return False
+        with self._db() as db:
+            return db.execute(
+                "UPDATE windows_file_jobs SET started=? WHERE id=? AND device_id=? "
+                "AND lease_hash=? AND status='leased' AND started IS NULL",
+                (int(time.time()), job_id, device_id, _sha(lease))).rowcount == 1
+
     def complete(self, device_id: str, job_id: str, lease: str, result: dict) -> bool:
         if not isinstance(result, dict) or len(json.dumps(result).encode("utf-8")) > MAX_RESULT:
             return False
@@ -244,7 +258,7 @@ class WindowsFileQueue:
         with self._db() as db:
             self._prune(db, int(time.time()))
             row = db.execute("SELECT * FROM windows_file_jobs WHERE id=? AND device_id=? AND "
-                             "status='leased'", (job_id, device_id)).fetchone()
+                             "status='leased' AND started IS NOT NULL", (job_id, device_id)).fetchone()
             if row is None or not secrets.compare_digest(row["lease_hash"], _sha(lease)):
                 return False
             try:
