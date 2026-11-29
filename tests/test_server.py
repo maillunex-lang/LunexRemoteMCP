@@ -18,7 +18,7 @@ class ServerTests(unittest.TestCase):
     def test_registered_tools(self):
         names = [tool.name for tool in asyncio.run(server.mcp.list_tools())]
         self.assertEqual(names, ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context",  "connected_devices", "file_transfer_request", "file_transfer_status",
-                                 "file_transfer_cancel", "panel_status", "panel_devices", "panel_file_grants", "panel_file_grant", "panel_file_revoke", "panel_transfer_request", "panel_transfer_status", "panel_transfer_cancel", "panel_device_policy", "panel_host_info_request", "panel_host_info_result", "panel_pending_devices", "panel_device_approve", "panel_device_revoke", "panel_host_info_cancel", "panel_security_audit", "ping", "vps_info", "list_files"])
+                                 "file_transfer_cancel", "panel_status", "panel_devices", "panel_file_grants", "panel_file_grant", "panel_file_revoke", "panel_transfer_request", "panel_transfer_status", "panel_transfer_cancel", "panel_device_policy", "panel_host_info_request", "panel_host_info_result", "panel_pending_devices", "panel_device_approve", "panel_device_revoke", "panel_host_info_cancel", "panel_security_audit", "ping", "vps_info", "list_files", "panel_fs_drives", "panel_fs_list", "panel_fs_stat", "panel_fs_search", "panel_fs_read", "panel_fs_read_lines", "panel_fs_sha256", "panel_fs_mkdir", "panel_fs_create_file", "panel_fs_edit", "panel_fs_copy", "panel_fs_move", "panel_fs_delete", "panel_fs_status", "panel_fs_cancel"])
 
     def test_roadmap_read_only_tools(self):
         summary = server.roadmap_overview()
