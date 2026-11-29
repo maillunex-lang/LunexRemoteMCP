@@ -13,7 +13,7 @@
 |---|---|---|
 | M6.1 | [Отдельные owner-confirmed отзывные разрешения на передачу файлов по выбранным папкам](tasks/M6.1.md) | owner_scope_grants_live_ci_pass_no_transfer_executor |
 | M6.2 | [Протокол поточной отправки бинарных файлов через 64-КиБ фрагменты с одноразовыми lease](tasks/M6.2.md) | local_only_binary_core_tested_not_online |
-| M6.3 | [Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope](tasks/M6.3.md) | planned_not_online |
+| M6.3 | [Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope](tasks/M6.3.md) | integrated_branch_ci_pass_staging_pass_pending_main_merge_and_phone |
 
 ## Связанные документы
 

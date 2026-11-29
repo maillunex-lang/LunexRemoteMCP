@@ -216,3 +216,7 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - CI [46235841876](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46235841876) 3/3 success after isolated test DB path correction. 187 local unittests, roadmap validate 19 stages 47 tasks.
 - Six SQLite state backups `/root/lunex-backups/m61-before-20261129T065915Z`, checked integrity OK; live gateway `e1d7873` healthy. Owner 200, unauthorized grant 403, relay unauthorized 401, all 3 paired devices online deny, security audit true. New transfer-grants database check OK; no active owner grants issued automatically.
 - M6.2 local binary stream relay implemented (64KiB chunks, max 4 parallel, 2GiB per job, in-memory only, token expiry, chunk/hash, simulated retry). NOT exposed as public API, NOT on Windows/Android agents; no actual large transfer. M6.3 elevated OAuth + device file streaming + physical E2E pending. VPN/game services unaffected.
+
+## M6 gateway+Android integrated test branch (2026-11-29)
+
+See [M6_INTEGRATION_STATUS.md](M6_INTEGRATION_STATUS.md). 206 local tests and independent green CI; isolated localhost staging healthy and unauthorized requests denied, then stopped. This is NOT a live file-transfer rollout. Main worktree is concurrently under development; no merge or end-to-end file transfer performed.

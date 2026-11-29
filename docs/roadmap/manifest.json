@@ -55,10 +55,10 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "8953093d431d26de21c7a224ba656eb93cea7115aaf24d7a7ca87763b0f35c30",
+    "docs/stages/M6/INDEX.md": "4eb672a4e02c2e2767ae492c25f817b9e22d01b63dd2131fc042df9a96eda94d",
     "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
     "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
-    "docs/stages/M6/tasks/M6.3.md": "5b2519ac295b6aa84fb3912376ae27becca938fc897e04fd4c7f09f4b758c7df",
+    "docs/stages/M6/tasks/M6.3.md": "3e961a26a93952aaa440a58929dca7776ccc26120dfab04628b2c390047e505d",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -1259,7 +1259,13 @@
         "Hardened Windows/Linux reader and Android stream writer/SAF, chunks/resume/bounded usage",
         "End-to-end authorized Windows→Android real binary APK and SHA match",
         "App-private/SAF destination not accessed outside consent, no shell/delete/desktop rights",
-        "Full negative security regression and restore device policies deny"
+        "Full negative security regression and restore device policies deny",
+        "Combined GitHub branch m6-full-integration-20261129 at eb44ad8; 206 local tests and Android 0.1.3 compiled/signed",
+        "GitHub Actions 46236401948 server 3/3 success and 46236401746 Android 1/1 success",
+        "Synthetic isolated Docker port 127.0.0.1:18821 health 200; unauthenticated binary source/destination 401; source/submit missing fields 400, MCP unauth 401",
+        "Staging Docker container stopped after checks; current live gateway and Android 0.1.2 remain unchanged; no physical E2E yet",
+        "Scoped OAuth transfer permissions and file metadata probe from ChatGPT not yet implemented; no unrestricted disk access granted",
+        "Memory-only relay 64 KiB chunks and one-hour TTL not yet sufficient for guaranteed multi-GB resume across a gateway restart"
       ],
       "depends_on": [
         "M6.2",
@@ -1272,7 +1278,7 @@
       "id": "M6.3",
       "path": "docs/stages/M6/tasks/M6.3.md",
       "stage": "M6",
-      "status": "planned_not_online",
+      "status": "integrated_branch_ci_pass_staging_pass_pending_main_merge_and_phone",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
     }
   ],
