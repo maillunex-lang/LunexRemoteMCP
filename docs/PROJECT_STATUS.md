@@ -178,3 +178,9 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Requires explicit owner boolean flag, two different active registered devices, both with `readonly`. Old ticket cannot reactivate after policy flip, using monotonically increasing policy.change audit ID. By default all physical devices remain `deny`; no actual user file is read.
 - 13 tests cover positive synthetic payload, replay, owner auth, device isolation, policy revoke-and-regrant, bad file paths, oversize/binary, expiry, cancellation and concurrency. The security model must be retested after HTTP integration, as a cross-store policy revocation race is not yet a formal guarantee.
 - Public MCP / live agents / Android APK unchanged for M4.2A. Next M4.3: owner+agent HTTPS with authentication, owner CSRF, auditable transfer, Android app-private inbox. APK chunks/resume remain M6.
+
+## M4.2A local-only acceptance and safe live checks (2026-11-29)
+
+- Source [94e5f96](https://github.com/maillunex-lang/LunexRemoteMCP/commit/94e5f96). CI [46234183037](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46234183037): 3/3 success, full unittest suite 156 tests.
+- Current production gateway intentionally remains SHA `081703d` (healthy) because this module is a *local-only* preparatory library. No public remote file API, no credential changes and no APK update.
+- Three real devices online with `deny`; security audit valid, nginx and VPS agent active. M4.3 requires explicit owner-signed HTTPS routes, agent sandbox bridge, Android private inbox and physical owner-approved E2E test.

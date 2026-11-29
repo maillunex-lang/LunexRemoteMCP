@@ -12,7 +12,7 @@
 | ID | Задача | Статус |
 |---|---|---|
 | M4.1 | [Локальная изолированная песочница чтения текста с защитой от выхода за корень](tasks/M4.1.md) | accepted_local_windows_linux |
-| M4.2 | [Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей](tasks/M4.2.md) | local_only_relay_core_tested_pending_transport |
+| M4.2 | [Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей](tasks/M4.2.md) | accepted_local_only_network_gate_open |
 | M4.3 | [Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android](tasks/M4.3.md) | planned_not_public |
 
 ## Связанные документы

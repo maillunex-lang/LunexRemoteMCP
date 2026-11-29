@@ -50,9 +50,9 @@
     "docs/stages/M3/tasks/M3.7.md": "b3ea2a27975370e7eb4cc82e1668cc148989cffa1e719b31ea03b7e297ef1c36",
     "docs/stages/M3/tasks/M3.8.md": "6cca8c820cc66b2f3ee93452c0fd03a51e254a2b0943bc9838104f1ea2ef67e1",
     "docs/stages/M3/tasks/M3.9.md": "bbd26aa8eed111fcd422448d38d38ff1494b33f6ed6a6b088caaab062f2bf15a",
-    "docs/stages/M4/INDEX.md": "3cf4cf5c2625f0334d0752099cc54b8a27060d7d0e7756f4b3e4fc78e8b6252d",
+    "docs/stages/M4/INDEX.md": "abff9028c9a9bc3b0c5c6d49032bc3e400162660bc3c04ac948e7f32cb465ad9",
     "docs/stages/M4/tasks/M4.1.md": "390819abe248188e36cf07aaa48f685c93502727b3a297ba2c9e61a2f5f97ce4",
-    "docs/stages/M4/tasks/M4.2.md": "3ca7a7973db9a0c03ab8e6ade77d1439c0fccb5a53e66dd9d7d71a5b6ad38dc2",
+    "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "1220ed87dd7fc3f773140b5bb32cada039ee22e4eea12efcd839313d04e27126",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
     "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
@@ -1028,7 +1028,10 @@
         "file_relay.py: in-memory source→destination UTF-8 transfer state machine only, not public API",
         "4 KiB per payload, max 8 active, 180-second TTL, 45-second single-use lease, SHA-256 integrity",
         "Owner boolean flag + active registered device + explicit readonly policies on both sides; old ticket invalid after policy revision",
-        "13 negative and concurrency security tests PASS; no arbitrary path, shell or file writes"
+        "13 negative and concurrency security tests PASS; no arbitrary path, shell or file writes",
+        "Local full suite 156 PASS, GitHub Actions 46234183037: 3/3 success",
+        "Real gateway remains unmodified at 081703d and healthy; all three live devices online with policies deny and hash-chained audit valid",
+        "M4.3 required before any real file network transfer; no device file read or Android APK update performed"
       ],
       "depends_on": [
         "M4.1",
@@ -1042,7 +1045,7 @@
       "id": "M4.2",
       "path": "docs/stages/M4/tasks/M4.2.md",
       "stage": "M4",
-      "status": "local_only_relay_core_tested_pending_transport",
+      "status": "accepted_local_only_network_gate_open",
       "title": "Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей"
     },
     {
