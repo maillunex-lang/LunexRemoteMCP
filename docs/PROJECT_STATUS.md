@@ -164,3 +164,9 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Exported Task Scheduler XML to the private Windows user backup folder before changing triggers. Task now has AtStartup + AtLogOn(maill), StartWhenAvailable=true, existing S4U and Limited. Windows reboot test remains pending; no reboot requested. VPN still active.
 - Agent Python source now has bounded transient network retries (max 300 s), while 401/403 still stops on revocation. Six new targeted tests pass (suite 143). Rollout to Windows/VPS is a separate step, with backups.
 - Android 0.1.1 screenshot showed Online and public VPS registry independently showed device online with policy deny. Actual real-life background longevity remains unverified.
+
+## M3.19 deployed physical acceptance (2026-11-29)
+
+- Source `e4383c8`, CI `46233889734` green (3/3), suite 143. Both Windows and VPS agents updated from immutable source SHA-256 `1253f78669136ac2bb98e33c2a583ea3c4257eb0ad35d579ecdab0587892c3bf` after private backups; Windows task and VPS service restarted individually only.
+- Windows Task Scheduler: one running monitor, S4U, AtStartup+AtLogOn and StartWhenAvailable enabled; VPN still running. VPS systemd agent active without restart loop.
+- Three real devices online with `deny`, security audit valid. Android iQOO heartbeat physically observed. Windows **physical reboot** test still outstanding. No game services/Nginx/SSH/VPN modified.

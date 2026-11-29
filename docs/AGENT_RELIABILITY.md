@@ -26,3 +26,11 @@
 ## Ограничения
 
 Проверка самоподнятия агента после **физического reboot** Windows и сценарий зависимого от сети запуска остаются M3.14. Новое обновление не даёт прав shell, SFTP или экрану.
+
+## Реальное внедрение
+
+- CI [46233889734](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233889734): 3/3 green.
+- Windows: резервная копия `%LOCALAPPDATA%\LunexRemoteMCP\backups\agent-before-m319-20261129T113245.py`; новый файл сверён по SHA-256 `1253f78669136ac2bb98e33c2a583ea3c4257eb0ad35d579ecdab0587892c3bf`. Перезапущена только штатная scheduled task, результат Running/1 процесс. VPN active.
+- VPS: backup `/root/lunex-backups/vps-agent-m319-before-20261129T063301Z.py`; установлен тот же SHA-256 с владельцем gamedev и 0600, перезапущен только `lunex-vps-agent.service`, active, NRestarts=0.
+- Сервер: iQOO 15R, Windows LUNEX, VPS Lunex **online**, все политики `deny`, audit chain OK, Nginx и VPS agent active.
+- M3.14 не закрыт: после реального Windows reboot требуется подтвердить, что AtStartup с S4U сам восстановил heartbeat.

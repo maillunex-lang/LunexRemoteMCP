@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "6f8526d22b06eb3697347703d4333bd242f7b0539d2859c33f5fde7eca764bec",
+    "docs/ROADMAP.md": "956b0a056f0d9d0da0d3096bffc197f874629349712cfa48e4e8be63b2a0b45a",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "c927347d6791b6ad58958524e8eb5d924f74504d6250e7b8049c0dd6e7c39d8f",
+    "docs/roadmap/INDEX.md": "8b2328cc0355586948855a025274f659e72c41459144524aecc1c7c3c432aaf6",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -30,7 +30,7 @@
     "docs/stages/M18/tasks/M18.7.md": "15369e74194b016fe2a6ea5c8d3e87c54eddfcce222a3591b8ddf766efffb320",
     "docs/stages/M18/tasks/M18.8.md": "4a257b9a8f174d70bd4fee905b99bdd7b55c7af3c97576ee522a1f024429d833",
     "docs/stages/M2/INDEX.md": "b6238da18fd568e3f0a49085b87c0063d40a28ff3af7a31789873298b0149c8e",
-    "docs/stages/M3/INDEX.md": "a2b18572bb67df969b2229d02e45e075e5adbdad7b03f5b54d71253bfaddd4b3",
+    "docs/stages/M3/INDEX.md": "9f502cb3192105a01d992a14881234ac10fb48933773b5e07c589d96eb40853a",
     "docs/stages/M3/tasks/M3.1.md": "9b6c24d24606ad8cecb726629cf4e1cdc3318b25578719f662efecb1aab2d920",
     "docs/stages/M3/tasks/M3.10.md": "550b0c6adee2120013f57bb66b6044f5b2082851a8608b03aabe692a6195a1ed",
     "docs/stages/M3/tasks/M3.11.md": "cd14333b8a5baeddd2d57137476ce9c666c10577dfebc82648b2ba7add8eb1fe",
@@ -41,7 +41,7 @@
     "docs/stages/M3/tasks/M3.16.md": "b90517fcd79cbcdaa00eec274e438de60d8a4a2ef0e16781f04074f60b468b0f",
     "docs/stages/M3/tasks/M3.17.md": "d8805c52b94db6e07d51025cc8c4275d74f00a65429fcc380afdae606f0bea3d",
     "docs/stages/M3/tasks/M3.18.md": "e7e5683c10cab0b01c743829dc261331f866c2f4d99a2f538d3af4754448438e",
-    "docs/stages/M3/tasks/M3.19.md": "98d0ebe4a8eb114d0cd7b626ef000e2a625d8ac97ea87a564148c764cf219b9c",
+    "docs/stages/M3/tasks/M3.19.md": "f17dd54725b5665d6b625f34e5d9f637fe51baafcaa1c59c99bdd3d9898d06a3",
     "docs/stages/M3/tasks/M3.2.md": "a8e0585e8639fb6bae058a304eca009290975312318de818ea998b235aabc207",
     "docs/stages/M3/tasks/M3.3.md": "c582f32e91cdbc9012207890da83642d27366888f354751444a0794d0bab5cb9",
     "docs/stages/M3/tasks/M3.4.md": "f751f426275bfda74a8b6454a0d6cb12076eafdc9a5855c7bf2f34f448bff774",
@@ -68,7 +68,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "d76cc8b97081185f30e65a7d87b3bf2dc1f604a515b29566fcfb242c6b0696e9",
+  "source_sha256": "0013c6b0241fada96f9af2e5c2d077d9d1520ad8db44a4a68dfd41f685a68fe8",
   "stages": [
     {
       "docs": [
@@ -167,7 +167,7 @@
       "order": 4,
       "path": "docs/stages/M3/INDEX.md",
       "priority": "P0",
-      "status": "M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS RETRY IN WORK, M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
+      "status": "M3.3 ANDROID 0.1.1 ONLINE ЧЕРЕЗ VPS, M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 PAIRED / M3.19 WINDOWS/VPS RETRY ACCEPTED (REBOOT PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN",
       "summary": "Windows + Linux исходящий транспорт с включённым VPN; pairing, отзываемые устройства, scoped tokens, full/allowlist/readonly, approval center, immutable audit, secret redaction, dry-run; автозапуск",
       "tasks": [
         "M3.1",
@@ -1136,7 +1136,11 @@
         "HTTP 401 и 403 завершают работу; нет утечки токенов/текста сетевых исключений",
         "На Windows Task Scheduler добавлены AtStartup и AtLogOn (maill), сохранены S4U и VPN",
         "Шесть тестов reconnect, общий suite 143 PASS",
-        "Развёртывание обновлённого агента и физическая приёмка после reboot отмечаются отдельно"
+        "Развёртывание обновлённого агента и физическая приёмка после reboot отмечаются отдельно",
+        "GitHub CI 46233889734 3/3 success",
+        "Windows owner task retains S4U, boot+logon triggers, StartWhenAvailable; restarted with one process, VPN active",
+        "Windows and VPS agent.py exact SHA-256 1253f78669136ac2bb98e33c2a583ea3c4257eb0ad35d579ecdab0587892c3bf and backups; three devices online with deny",
+        "Reboot physical acceptance remains pending M3.14"
       ],
       "depends_on": [
         "M3.13"
@@ -1148,7 +1152,7 @@
       "id": "M3.19",
       "path": "docs/stages/M3/tasks/M3.19.md",
       "stage": "M3",
-      "status": "tested_source_pending_agent_rollout",
+      "status": "accepted_windows_linux_no_reboot",
       "title": "Устойчивое переподключение Windows/Linux agents и AtStartup Windows без перезагрузки"
     }
   ],
