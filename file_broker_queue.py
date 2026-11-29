@@ -160,6 +160,23 @@ class WindowsFileQueue:
         db.execute("UPDATE windows_file_jobs SET status='unknown',args_json='{}',"
                    "lease_hash=NULL WHERE status='leased' AND leased_until<?", (now,))
 
+    def pending_deletes(self, *, owner_confirmed: bool = False) -> list[dict]:
+        """Exact path+file digest shown ONLY in authenticated owner dashboard."""
+        if owner_confirmed is not True:
+            return []
+        with self._db() as db:
+            self._prune(db, int(time.time()))
+            rows = db.execute(
+                "SELECT id,device_id,scope,args_json,request_sha256,expires "
+                "FROM windows_file_jobs WHERE status='awaiting_owner' "
+                "ORDER BY created LIMIT 20").fetchall()
+            return [{"job_id": x["id"], "device_id": x["device_id"],
+                     "scope": x["scope"],
+                     "path": json.loads(x["args_json"]).get("path", ""),
+                     "file_sha256": json.loads(x["args_json"]).get("expected_sha256", ""),
+                     "request_sha256": x["request_sha256"], "expires": x["expires"]}
+                    for x in rows]
+
     def approve_delete(self, job_id: str, expected_hash: str, *, owner_confirmed=False) -> bool:
         if owner_confirmed is not True or not isinstance(job_id, str) or not isinstance(expected_hash, str):
             return False
