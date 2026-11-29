@@ -16,7 +16,7 @@ command -v zip >/dev/null
 mkdir -p "${OUT}/classes" "${OUT}/generated" "${OUT}/dex" "${OUT}/packed"
 rm -f "${OUT}/packed/compiled.zip" "${OUT}/unsigned.apk" "${OUT}/aligned.apk"
 "${TOOLS}/aapt2" compile --dir "${SRC}/res" -o "${OUT}/packed/compiled.zip"
-"${TOOLS}/aapt2" link -o "${OUT}/unsigned.apk" -I "${ANDROID_JAR}" --manifest "${SRC}/AndroidManifest.xml" -R "${OUT}/packed/compiled.zip" --auto-add-overlay --min-sdk-version 29 --target-sdk-version 36 --version-code 1 --version-name 0.1.0 --java "${OUT}/generated"
+"${TOOLS}/aapt2" link -o "${OUT}/unsigned.apk" -I "${ANDROID_JAR}" --manifest "${SRC}/AndroidManifest.xml" -R "${OUT}/packed/compiled.zip" --auto-add-overlay --min-sdk-version 29 --target-sdk-version 36 --version-code 2 --version-name 0.1.1 --java "${OUT}/generated"
 find "${OUT}/classes" -type f -name '*.class' -delete
 javac -source 8 -target 8 -encoding UTF-8 -cp "${ANDROID_JAR}" -d "${OUT}/classes" $(find "${SRC}/java" "${OUT}/generated" -type f -name '*.java' -print)
 "${TOOLS}/d8" --min-api 29 --lib "${ANDROID_JAR}" --output "${OUT}/dex" $(find "${OUT}/classes" -type f -name '*.class' -print)
@@ -32,7 +32,7 @@ if [[ ! -f "${KEYSTORE}" ]]; then
     keytool -genkeypair -keystore "${KEYSTORE}" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Lunex Android Test, O=Lunex, C=DE" -noprompt >/dev/null 2>&1
     chmod 600 "${KEYSTORE}"
 fi
-APK="${OUT}/Lunex-Agent-0.1.0-test.apk"
+APK="${OUT}/Lunex-Agent-0.1.1-test.apk"
 "${TOOLS}/apksigner" sign --ks "${KEYSTORE}" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "${APK}" "${OUT}/aligned.apk"
 "${TOOLS}/apksigner" verify --verbose "${APK}" | head -8
 sha256sum "${APK}"

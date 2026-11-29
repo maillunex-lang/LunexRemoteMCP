@@ -747,6 +747,26 @@
         "Реальный headless Chromium с мобильным профилем: POST формы посылает Origin=https://rikagro.ru, неверный пароль проходит Origin check и отклоняется по паролю",
         "Windows/VPS онлайн, политики deny, аудит OK; работа браузера iQOO требует физического повторного теста"
       ]
+    },
+    {
+      "id": "M3.18",
+      "stage": "M3",
+      "title": "Исправить AES-GCM Android Keystore и выпустить APK 0.1.1 с диагностикой сопряжения",
+      "status": "built_pending_ci_and_physical_android",
+      "depends_on": [
+        "M3.3"
+      ],
+      "docs": [
+        "docs/ANDROID_AGENT.md",
+        "docs/AGENT_TRANSPORT.md"
+      ],
+      "acceptance": [
+        "Подтверждён серверный HTTP 201 от iQOO 15R перед локальной ошибкой 0.1.0",
+        "Keystore генерирует IV для шифрования AES-GCM, сохранено безопасное шифрование и прежний формат данных",
+        "Версия APK 0.1.1/2, тот же certificate SHA-256 digest что 0.1.0",
+        "Разные диагностические сообщения HTTP, HTTPS, Android Keystore, без вывода credential/nonce",
+        "137 Python тестов, APK собрана на VPS; отдельная GitHub CI и физическая установка владельцем ожидаются"
+      ]
     }
   ]
 }

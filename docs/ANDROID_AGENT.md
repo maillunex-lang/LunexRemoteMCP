@@ -1,6 +1,6 @@
 # Lunex Agent для Android · M3.3
 
-**Дата:** 2026-11-29. **Версия:** 0.1.0, тестовая. **Статус:** исходники и сборка APK готовы, установка и физическое сопряжение iQOO 15R владельцем ещё не подтверждены.
+**Дата:** 2026-11-29. **Актуальная тестовая версия:** 0.1.1. **Статус:** исправлена причина отказа Keystore; APK собрана, ожидается независимый CI и повторная проверка iQOO 15R. Исторический предрелиз 0.1.0 сохранён ниже.
 
 ## Исследование GitHub
 
@@ -63,3 +63,16 @@
 - SHA-256: `980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef`. Скачанный из GitHub asset проверен повторно на VPS, совпадает с исходным APK.
 - GitHub Actions: Android [46193911036](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46193911036) success; MCP [46193911037](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46193911037) success, 3/3. Локальных тестов 132.
 - **Остаётся:** владелец устанавливает APK, проводит pairing на реальном iQOO 15R; до этого никакого третьего live-агента нет.
+
+## 0.1.1 · Исправление сбоя сопряжения на iQOO 15R
+
+**Обнаружено по снимку приложения и журналу сервера:** два запроса Android 17 / I2508 на `/agent/pair/start` успешно получили HTTP 201, однако приложение показало «Ошибка подключения к VPS». Причина в исходниках 0.1.0: после успешного ответа сервера `SecureStore.write` передавал собственный IV в `Cipher.init(ENCRYPT_MODE, AndroidKeyStore-key, GCMParameterSpec)`, что Keystore при обязательной рандомизации отклоняет. Это согласуется с документацией Android `KeyGenParameterSpec.Builder.setRandomizedEncryptionRequired` (https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder).
+
+**Решение:** `Cipher.init(Cipher.ENCRYPT_MODE, key())`, затем `cipher.getIV()` после шифрования; проверяем длину 12 байт и сохраняем прежний формат IV + AES-GCM ciphertext/tag. Дешифрование по сохранённому IV не меняется. Рандомизация **не** отключается, ключи не экспортируются. Приложение теперь различает этапы: отказ VPS HTTP, HTTPS ошибка, ошибка шифрования локального Request ID, ошибка сохранения выданного после подтверждения устройства credential. Тексты исключают значения ключей, IV, nonce, Request ID и внутренний exception message.
+
+- `versionCode=2`, `versionName=0.1.1`, package `ru.rikagro.lunexagent`, SDK min29/target36.
+- Тот же **локальный тестовый ключ подписи** на VPS, SHA-256 сертификата `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`. Значит, файл устанавливается **поверх 0.1.0** без удаления приложения и его сохранённых данных. Не используйте отдельную GitHub Actions APK, подписанную временным ключом CI, для обновления поверх VPS-сборки.
+- Новые статические регрессионные тесты `tests/test_android_keystore_fix.py`; сборка VPS, апксигнатура/zipalign, общий suite (137) успешны. Действительная Android Keystore проверяется только на телефоне после обновления APK.
+- Действующие Nginx, MCP, Windows, Linux, игра и Amnezia VPN не изменяются. Верификация owner-approved pairing и heartbeat остаётся этапом M3.15.
+
+**Исторические значения SHA-256 и ссылки выше относятся только к старому выпуску 0.1.0.** Новую ссылку и SHA-256 указать после создания предрелиза 0.1.1.

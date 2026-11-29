@@ -88,7 +88,7 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 ## M3.13 Windows recovered: verified live S4U + host.info (2026-11-29)
 
 - Root cause of Windows Task Scheduler status 267011: task required the InteractiveToken of user `maill`, but active desktop/RDP session was under `lunexrdp`. A separate minimal scheduled probe also never ran. `267011 = 0x41303` means task never executed, not a Python error.
-- Before changing the task, exported Task Scheduler XML backup in `%LOCALAPPDATA%\LunexRemoteMCP\backups\`. Task's principal changed to S4U (same maill SID, no interactive logon), **no user passwords, VPN, accounts or Windows login were modified**. Test Start-ScheduledTask succeeded: State `Running`, LastTaskResult 267009 (running).
+- Before changing the task, exported Task Scheduler XML backup in `%LOCALAPPDATA%\LunexRemoteMCP\backups`. Task's principal changed to S4U (same maill SID, no interactive logon), **no user passwords, VPN, accounts or Windows login were modified**. Test Start-ScheduledTask succeeded: State `Running`, LastTaskResult 267009 (running).
 - Enabled `--readonly-work` in the scheduled task; restarted ONLY LunexRemoteAgent scheduled task and observed one durable process outside SSH session. No duplicate Python agent.
 - Physical host.info via HTTPS from Windows finished: `platform=windows, system=Windows, release=11, cpu_count=16`. Owner-authorized temporary policy `readonly` was restored to `deny`; audit hash-chain validates. VPS also online with deny; MCP unauthenticated endpoint still returns 401. Amnezia process remains running.
 - M3.13 accepted except reboot resilience, which remains a dedicated M3.14 test. No reboot was performed. No shell, file access, screen control, or Android APK was enabled.
@@ -143,3 +143,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Commit `081703d` deployed successfully after CI [46194817469](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46194817469) 3/3 green. Public GET returns `Referrer-Policy: same-origin`.
 - Real Chromium 159 in mobile emulation submitted invalid diagnostic password via actual HTML form; request Origin matched `https://rikagro.ru`, password rejection not origin rejection. This validates desktop Chromium mobile emulation only, **not the owner's iQOO physical browser**.
 - Both existing Windows/VPS agents online under `deny`; audit chain valid; Nginx/VPS agent active. No change to VPN, Windows, Android APK or game services.
+
+## M3.18: Android iQOO Keystore pairing failure fix (2026-11-29)
+
+- Physical screenshot: original Android app displays generic VPS connection failure. Nginx already recorded **two requests from Android 17 I2508 with 201**, narrowing problem to client post-response handling. Source `SecureStore.write` independently confirms Android Keystore caller-supplied IV policy mismatch.
+- Native Android Agent `0.1.1`: provider-generated GCM IV from `Cipher.getIV()`, exact persisted data format kept. Added sanitized UI diagnostics for HTTP, HTTPS and Keystore failures, without raw tokens, passwords or exception messages.
+- Test upgrade: versionCode 2, same APK application ID, same VPS private test signing certificate as 0.1.0 (digest `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`). APK local build passed; suite 137 tests. This is a **test-signed APK**, not a production release.
+- Android 17 installation and actual handshake are NOT accepted until user upgrades, retries pairing and agent appears on server. Do not silently weaken Android Keystore or clear app data.

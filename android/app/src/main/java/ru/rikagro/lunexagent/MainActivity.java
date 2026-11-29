@@ -245,7 +245,7 @@ public class MainActivity extends Activity {
             health.addView(text("Доступная ОЗУ: " + (memory.availMem / (1024 * 1024)) + " МБ", 15, FOREGROUND, false));
         }
         health.addView(text("Показатели здесь остаются на устройстве.", 12, SECONDARY, false));
-        content.addView(text("Lunex Agent 0.1.0 · тестовая версия", 12, SECONDARY, false));
+        content.addView(text("Lunex Agent 0.1.1 · тестовая версия", 12, SECONDARY, false));
     }
 
     private void browser() {
@@ -271,16 +271,29 @@ public class MainActivity extends Activity {
                 JSONObject payload = new JSONObject().put("label", name)
                         .put("device_type", "android").put("client_nonce", nonce);
                 Gateway.Reply response = Gateway.post("/agent/pair/start", payload, null);
-                if (response.status != 201) throw new Exception("HTTP " + response.status);
+                if (response.status != 201) {
+                    final int code = response.status;
+                    runOnUiThread(() -> statusMessage("VPS отклонил заявку: HTTP " + code));
+                    return;
+                }
                 JSONObject state = new JSONObject().put("state", "pending")
                         .put("request_id", response.body.getString("request_id"))
                         .put("pairing_code", response.body.getString("pairing_code"))
                         .put("client_nonce", nonce)
                         .put("expires_at", System.currentTimeMillis() + 600000);
-                store.write(state);
-                runOnUiThread(() -> { busy = false; draw(); });
+                try {
+                    store.write(state);
+                } catch (Exception storageFailure) {
+                    // No exception details, request IDs, nonces or credentials in logs/UI.
+                    runOnUiThread(() -> statusMessage("Android Keystore: не удалось сохранить заявку"));
+                    return;
+                }
+                runOnUiThread(this::draw);
             } catch (Exception e) {
-                runOnUiThread(() -> { busy = false; statusMessage("Ошибка подключения к VPS"); });
+                // A network failure is different from local Keystore storage failure.
+                runOnUiThread(() -> statusMessage("HTTPS: не удалось связаться с VPS"));
+            } finally {
+                busy = false;
             }
         });
     }
@@ -304,11 +317,20 @@ public class MainActivity extends Activity {
                     JSONObject identity = new JSONObject().put("state", "paired")
                             .put("device_id", result.body.getString("device_id"))
                             .put("credential", result.body.getString("credential"));
-                    store.write(identity);
+                    try {
+                        store.write(identity);
+                    } catch (Exception storageFailure) {
+                        runOnUiThread(() -> statusMessage("Android Keystore: не удалось сохранить ключ"));
+                        return;
+                    }
                     runOnUiThread(() -> { statusMessage("iQOO 15R подключён!"); draw(); });
+                } else if (result.status != 202) {
+                    final int code = result.status;
+                    runOnUiThread(() -> statusMessage("Сопряжение: HTTP " + code));
                 }
             } catch (Exception e) {
-                // Retry only while pairing screen is visible. Do not log nonce/credential.
+                // Retry while the pairing screen remains visible. Do not log secrets.
+                runOnUiThread(() -> statusMessage("HTTPS: ошибка проверки сопряжения"));
             } finally { busy = false; }
         });
     }

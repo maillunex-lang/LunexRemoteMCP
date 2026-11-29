@@ -8,7 +8,6 @@ import android.util.Base64;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
-import java.security.SecureRandom;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -52,11 +51,15 @@ public final class SecureStore {
     public synchronized void write(JSONObject state) throws Exception {
         byte[] plain = state.toString().getBytes(StandardCharsets.UTF_8);
         if (plain.length > 2048) throw new SecurityException("Identity too large");
-        byte[] iv = new byte[12];
-        new SecureRandom().nextBytes(iv);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key(), new GCMParameterSpec(128, iv));
+        // Android Keystore requires the cipher to generate a fresh random IV.
+        // Caller-supplied IVs on ENCRYPT_MODE are rejected by default.
+        cipher.init(Cipher.ENCRYPT_MODE, key());
         byte[] encrypted = cipher.doFinal(plain);
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length != 12) {
+            throw new SecurityException("Unexpected AES-GCM IV length");
+        }
         byte[] all = new byte[iv.length + encrypted.length];
         System.arraycopy(iv, 0, all, 0, iv.length);
         System.arraycopy(encrypted, 0, all, iv.length, encrypted.length);
