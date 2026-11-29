@@ -225,7 +225,9 @@ class SecurityPolicy:
         """Log a fixed event name, never request bodies, passwords or token material."""
         if event not in ("device.pair.approved", "device.revoked", "device.paired",
                          "file.grant.created", "file.grant.revoked",
-                         "file.task.created", "file.task.cancelled"):
+                         "file.task.created", "file.task.cancelled",
+                         "panel.delegation.enabled", "panel.delegation.revoked",
+                         "panel.delegation.expired"):
             raise PolicyError("Unknown owner audit event")
         if outcome not in ("success", "denied", "failed"):
             raise PolicyError("Invalid owner audit outcome")
@@ -234,6 +236,20 @@ class SecurityPolicy:
         with self._db() as con:
             self._log(con, device_id, event, "owner" if event != "device.paired" else "agent",
                       outcome, "")
+
+    def record_delegate_event(self,event: str, *, device_id: str | None=None,
+                              outcome: str="success") -> None:
+        """Hash-chained owner-panel operations, no path or secret disclosure."""
+        allowed={"panel.device.policy", "panel.file.grant", "panel.file.revoke",
+                 "panel.file.request", "panel.file.cancel",
+                 "panel.readonly.request","panel.readonly.cancel",
+                 "panel.device.approve","panel.device.revoke"}
+        if event not in allowed or outcome not in ("success","denied","failed"):
+            raise PolicyError("Invalid delegation audit event")
+        if device_id is not None:
+            validate_device(device_id)
+        with self._db() as con:
+            self._log(con,device_id,event,"delegated-mcp",outcome,"")
 
     def audit(self, *, limit: int = 20) -> list[dict]:
         if not isinstance(limit, int) or limit < 1 or limit > 100:

@@ -142,3 +142,8 @@ Native Android application under [android/app/src/main](android/app/src/main). B
 ## File relay pilot (local core only)
 
 `file_relay.py` is an isolated, memory-only, owner-gated test contract for small UTF-8 transfers (up to 4 KiB). It is **not wired to any public HTTP, MCP or device agent endpoint**; real transfers are pending authorization/audit and Android app-private receiving support. See [docs/FILE_RELAY.md](docs/FILE_RELAY.md).
+
+
+### M6.4 · Owner-controlled delegated panel
+
+Owner may opt in for 30 days to a registered ChatGPT OAuth client from \`/mcplunex/owner/devices\`, then revoke in one click. Scope is limited to typed safe panel MCP actions, not shell or arbitrary filesystem access. See [security and setup](docs/PANEL_DELEGATION.md). Default OFF.

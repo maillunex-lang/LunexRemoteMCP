@@ -31,6 +31,8 @@ from binary_transfer import BinaryChunkRelay, ChunkRelayError, CHUNK_BYTES
 import base64
 import binascii
 from transfer_grants import TransferGrants, TransferGrantError
+from transfer_grants import normalized_scope, inside_scope
+from panel_delegation import PanelDelegation, PanelDelegationError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -79,6 +81,37 @@ readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
 transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
 binary_relay = BinaryChunkRelay(transfer_grants) if transfer_grants else None
+panel_delegation = PanelDelegation(OWNER_SESSION_DB) if oauth_provider else None
+
+
+def cleanup_delegated_resources(affected: dict) -> None:
+    """Fail closed: rights marked revoked before clean-up; replay on restart."""
+    for job_id in affected["jobs"]:
+        binary_relay.cancel(job_id,owner_confirmed=True)
+    for device_id,job_id in affected["readonly_jobs"]:
+        readonly_work.cancel(device_id,job_id)
+    for grant_id in affected["grants"]:
+        transfer_grants.revoke(grant_id,owner_confirmed=True)
+    for device_id in affected["policies"]:
+        if any(d["id"]==device_id and d["status"]=="active"
+               for d in device_registry.list_devices()):
+            security_policy.set_policy(device_id,"deny",actor="owner-delegation-revoked")
+    panel_delegation.complete_cleanup()
+
+
+def expire_delegated_access() -> None:
+    """Called on startup, owner dashboard, and authenticated device heartbeats."""
+    if not panel_delegation:
+        return
+    affected=panel_delegation.collect_cleanup()
+    if any(affected[key] for key in ("grants","jobs","policies","readonly_jobs")):
+        cleanup_delegated_resources(affected)
+    if affected["expired_count"] and security_policy:
+        security_policy.record_owner_event("panel.delegation.expired")
+
+
+# Recover incomplete prior owner revocations before accepting HTTP traffic.
+expire_delegated_access()
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -247,6 +280,8 @@ if device_registry:
                 raise ValueError("Missing credential")
             data = await request.json()
             valid = device_registry.heartbeat(data["device_id"], credentials[7:])
+            if valid:
+                expire_delegated_access()
         except (ValueError, KeyError, TypeError, DeviceError):
             valid = False
         return JSONResponse({"ok": True} if valid else {"error": "Denied"},
@@ -507,7 +542,39 @@ if device_registry:
             "<button type='submit'>Открыть заявки</button></form>"
         )
 
+    def delegation_form(csrf: str) -> str:
+        clients=oauth_provider.list_chatgpt_clients()
+        current=panel_delegation.current()
+        header="<h2>Управление через ChatGPT</h2>"
+        description=("<p>Отзывное делегирование зарегистрированному ChatGPT. "
+                     "Срок 30 дней, доступ прекращается немедленно после отзыва. "
+                     "Разрешены только доступные и проверенные MCP-действия панели: "
+                     "устройства, ограниченные файловые разрешения, передачи и "
+                     "диагностика. Без shell, секретов, удаления системных файлов "
+                     "или обхода локальных ограничений агента.</p>")
+        if current:
+            listed="; ".join("ChatGPT ("+escape(c["client_id"][:10])+"), до "+
+                             escape(time.strftime("%d.%m.%Y %H:%M UTC",
+                                                 time.gmtime(c["expires"])))
+                             for c in current)
+            return (header+description+"<p><b>Доступ включён:</b> "+listed+"</p>"+
+                    secret_form("delegate-revoke","НЕМЕДЛЕННО ОТОЗВАТЬ ДОСТУП ChatGPT","",csrf))
+        if not clients:
+            return header+description+"<p>Зарегистрированный ChatGPT не найден. Подключи MCP через OAuth.</p>"
+        if len(clients)==1:
+            choice=("<input type='hidden' name='client_id' value='"+
+                    escape(clients[0]["client_id"],quote=True)+"'>")
+        else:
+            choice=("<label>Подключение<select name='client_id' required>"+
+                    "".join("<option value='"+escape(c["client_id"],quote=True)+"'>"
+                            +escape(c["name"]+" ("+c["client_id"][:10]+")")+"</option>"
+                            for c in clients)+"</select></label>")
+        return (header+description+"<p><b>Сейчас выключено.</b></p>"+
+                secret_form("delegate-enable","Предоставить доступ ChatGPT на 30 дней",
+                            choice,csrf))
+
     def owner_device_dashboard(csrf: str) -> HTMLResponse:
+        expire_delegated_access()
         items = device_registry.list_pending()
         rows = "".join(
             "<p>" + escape(i["label"]) + " (" + escape(i["platform"]) + ") "
@@ -542,6 +609,7 @@ if device_registry:
             "<option value='readonly'>readonly</option></select></label>"
         )
         return owner_device_page(
+            delegation_form(csrf) +
             "<h2>Ожидающие устройства</h2>" + rows +
             secret_form("approve", "Разрешить подключение", approve_fields, csrf) +
             "<h2>Подключённые устройства</h2><ul>" + entries + "</ul>" +
@@ -823,6 +891,42 @@ if device_registry:
                         escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
                         for d in options) + "</select></label>")
 
+    def revoke_panel_resources() -> dict:
+        affected=panel_delegation.revoke_all(owner_confirmed=True)
+        cleanup_delegated_resources(affected)
+        return affected
+
+    @mcp.custom_route("/owner/devices/delegate-enable", methods=["POST"])
+    async def owner_delegate_enable(request: Request) -> HTMLResponse:
+        try:
+            form=await relay_owner_form(request)
+            if form is None or set(form)!={"client_id","csrf"}:
+                return owner_device_page("<p>Сессия или CSRF недействительны.</p>",status_code=403)
+            client=form["client_id"]
+            if client not in {x["client_id"] for x in oauth_provider.list_chatgpt_clients()}:
+                return owner_device_page("<p>Незарегистрированный клиент отклонён.</p>",status_code=403)
+            revoke_panel_resources()
+            panel_delegation.enable(client,30,owner_confirmed=True)
+            try:
+                security_policy.record_owner_event("panel.delegation.enabled")
+            except BaseException:
+                revoke_panel_resources()
+                raise
+        except (ValueError,TypeError,PanelDelegationError,PolicyError):
+            return owner_device_page("<p>Не удалось включить доступ.</p>",status_code=403)
+        return owner_device_page("<p>Доступ ChatGPT включён на 30 дней. "
+                                 "В любой момент можно отозвать в кабинете.</p>")
+
+    @mcp.custom_route("/owner/devices/delegate-revoke", methods=["POST"])
+    async def owner_delegate_revoke(request: Request) -> HTMLResponse:
+        form=await relay_owner_form(request)
+        if form is None or set(form)!={"csrf"}:
+            return owner_device_page("<p>Сессия или CSRF недействительны.</p>",status_code=403)
+        revoke_panel_resources()
+        security_policy.record_owner_event("panel.delegation.revoked")
+        return owner_device_page("<p>Доступ ChatGPT отозван. "
+                                 "Делегированные разрешения и задания отменены.</p>")
+
     @mcp.custom_route("/owner/devices/file-grant", methods=["POST"])
     async def owner_file_grant(request: Request) -> HTMLResponse:
         created_grant_id = None
@@ -1007,12 +1111,66 @@ def transfer_scope_allowed() -> bool:
     return bool(token is not None and "files:transfer" in token.scopes)
 
 
+def panel_client_id() -> str | None:
+    """Only OAuth token's verified client ID + current owner-side delegation."""
+    if not oauth_provider or not panel_delegation:
+        return None
+    expire_delegated_access()
+    token=get_access_token()
+    if token is None or "remote:read" not in token.scopes:
+        return None
+    client_id=token.client_id
+    return client_id if panel_delegation.active(client_id) else None
+
+
+def panel_device_named(name: str):
+    if not isinstance(name,str) or not name or len(name)>128:
+        return None
+    matches=[d for d in device_registry.list_devices()
+             if d["name"]==name and d["status"]=="active"]
+    return matches[0] if len(matches)==1 else None
+
+
+def panel_safe_scope(kind: str, scope: str) -> bool:
+    """Reject system/credential directories even for a delegated panel."""
+    try:
+        scope=normalized_scope(scope,kind)
+    except TransferGrantError:
+        return False
+    if kind=="android":
+        return scope=="app-private:relay-inbox"
+    if kind=="windows":
+        # No drive roots, user profile, or system configuration.
+        parts=scope.lower().replace("/","\\").split("\\")
+        if len(parts)<3 or not all(parts[:2]):
+            return False
+        segments=parts[1:]
+        if segments[0] in ("windows","program files","program files (x86)",
+                           "programdata","$recycle.bin","system volume information"):
+            return False
+        if segments[0]=="users":
+            return len(segments)>=6 and segments[2:6]==[
+                "appdata","local","lunexremotemcp","binary-test"]
+        if any(x in (".ssh",".config",".lunex-agent","secrets","credentials",
+                     ".git",".env","keys") for x in segments):
+            return False
+        return len(segments)>=2
+    if kind=="linux":
+        return ((scope.startswith("/home/gamedev/exports/") or
+                 scope=="/home/gamedev/exports" or
+                 scope.startswith("/srv/exports/") or scope=="/srv/exports")
+                and not any(x in (".ssh",".config",".env","secrets","keys")
+                            for x in scope.split("/")))
+    return False
+
+
 def file_request_internal(*, source_name: str, destination_name: str,
-                          source_path: str, total_bytes: int, sha256: str) -> dict:
+                          source_path: str, total_bytes: int, sha256: str,
+                          delegated: bool = False) -> dict:
     if not oauth_provider or not device_registry or not transfer_grants or not binary_relay:
         return {"error":"File transfer gateway not configured"}
-    if not transfer_scope_allowed():
-        return {"error":"files:transfer authorization required. Reconnect with owner consent."}
+    if not (transfer_scope_allowed() or (delegated and panel_client_id() is not None)):
+        return {"error":"files:transfer or active owner delegation required."}
     from pathlib import PureWindowsPath, PurePosixPath
     if not isinstance(source_name,str) or not isinstance(destination_name,str):
         return {"error":"Device names required"}
@@ -1094,6 +1252,245 @@ def file_transfer_cancel(job_id: str) -> dict:
     if ok:
         security_policy.record_owner_event("file.task.cancelled")
     return {"cancelled":bool(ok)}
+
+
+@mcp.tool()
+def panel_status() -> dict:
+    """Is this exact OAuth client delegated by the owner? Does not enable anything."""
+    token=get_access_token()
+    enabled=panel_client_id() is not None
+    return {"delegated":enabled,
+            "client_name":"ChatGPT" if token and enabled else None,
+            "capabilities":["devices","file_grants","file_transfers",
+                            "device_readonly_policy","host_info"] if enabled else [],
+            "note":"Only owner browser can enable or revoke. No shell, secrets, desktop or arbitrary file access."}
+
+
+@mcp.tool()
+def panel_devices() -> dict:
+    """Read paired devices and their policy after owner delegated ChatGPT."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    return connected_devices()
+
+
+@mcp.tool()
+def panel_file_grants() -> dict:
+    """List current folder-specific send/receive grants after delegation."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    grants=transfer_grants.list_grants(owner_confirmed=True)
+    names={d["id"]:d["name"] for d in device_registry.list_devices()}
+    return {"grants":[{"grant_id":g["grant_id"],"device_name":names.get(g["device_id"],"unknown"),
+                       "direction":g["direction"],"scope":g["scope"],
+                       "max_bytes":g["max_bytes"],"expires":g["expires"]} for g in grants]}
+
+
+@mcp.tool()
+def panel_file_grant(device_name: str, direction: str, directory: str,
+                     max_mb: int = 50, days: int = 1) -> dict:
+    """Grant a bounded safe folder to a paired device with delegated owner authority.
+
+    Denies system/profile credential paths, drive roots, and Android external
+    storage. No shell/delete access, max 500MiB for at most 7 days.
+    """
+    client_id=panel_client_id()
+    if not client_id:return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if not device or direction not in ("send","receive") or type(max_mb) is not int or not (
+            1<=max_mb<=500) or type(days) is not int or not (1<=days<=7) or not (
+            panel_safe_scope(device["platform"],directory)):
+        return {"error":"Directory/device/direction rejected by delegated safety policy"}
+    try:
+        seconds=min(days*86400,panel_delegation.remaining_seconds(client_id))
+        if seconds < 60:
+            return {"error":"Delegation expires too soon for this folder grant"}
+        result=transfer_grants.grant(device["id"],device["platform"],direction,directory,
+                                     max_mb*1048576,seconds,owner_confirmed=True)
+        if not panel_delegation.track_grant(client_id,result["grant_id"]):
+            transfer_grants.revoke(result["grant_id"],owner_confirmed=True)
+            return {"error":"Delegation expired or revoked"}
+        try:
+            security_policy.record_delegate_event("panel.file.grant",device_id=device["id"])
+        except BaseException:
+            transfer_grants.revoke(result["grant_id"],owner_confirmed=True)
+            raise
+        return {"grant_id":result["grant_id"],"device_name":device_name,
+                "direction":direction,"directory":directory,"max_mb":max_mb,
+                "expires":result["expires"]}
+    except (ValueError,TypeError,TransferGrantError,PolicyError):
+        return {"error":"Scoped folder grant rejected"}
+
+
+@mcp.tool()
+def panel_file_revoke(grant_id: str) -> dict:
+    """Revoke one folder permission; prevents further source/dest chunk leases."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    grants=transfer_grants.list_grants(owner_confirmed=True)
+    match=next((x for x in grants if x["grant_id"]==grant_id),None)
+    if match is None:return {"revoked":False}
+    ok=transfer_grants.revoke(grant_id,owner_confirmed=True)
+    if ok:security_policy.record_delegate_event("panel.file.revoke",device_id=match["device_id"])
+    return {"revoked":ok}
+
+
+@mcp.tool()
+def panel_transfer_request(source_name: str,destination_name: str,
+                           source_path: str,total_bytes: int,sha256: str) -> dict:
+    """Queue ONE exact-file send. Needs separate active source/destination grants.
+
+    Sender agent's local directory root still applies. Never runs OS commands.
+    """
+    client_id=panel_client_id()
+    if not client_id:return {"error":"Owner panel delegation is disabled"}
+    result=file_request_internal(source_name=source_name,destination_name=destination_name,
+        source_path=source_path,total_bytes=total_bytes,sha256=sha256,delegated=True)
+    if "id" not in result:return result
+    if not panel_delegation.track_job(client_id,result["id"]):
+        binary_relay.cancel(result["id"],owner_confirmed=True)
+        return {"error":"Delegation revoked during transfer request"}
+    try:
+        security_policy.record_delegate_event("panel.file.request")
+    except BaseException:
+        binary_relay.cancel(result["id"],owner_confirmed=True)
+        raise
+    return result
+
+
+@mcp.tool()
+def panel_transfer_status(job_id: str) -> dict:
+    """Get progress for an exact-file transfer after owner delegation."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    return binary_relay.receipt(job_id,owner_confirmed=True) or {"error":"No such transfer"}
+
+
+@mcp.tool()
+def panel_transfer_cancel(job_id: str) -> dict:
+    """Cancel transfer without shell or file deletion."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    ok=binary_relay.cancel(job_id,owner_confirmed=True)
+    if ok:security_policy.record_delegate_event("panel.file.cancel")
+    return {"cancelled":bool(ok)}
+
+
+@mcp.tool()
+def panel_device_policy(device_name: str,mode: str) -> dict:
+    """Owner-delegated deny/readonly only, never full or arbitrary commands."""
+    client_id=panel_client_id()
+    if not client_id:return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if device is None or mode not in ("deny","readonly"):
+        return {"error":"Only active paired device and deny/readonly permitted"}
+    if mode=="readonly" and not panel_delegation.track_policy(client_id,device["id"]):
+        return {"error":"Delegation expired"}
+    if not panel_delegation.active(client_id):
+        return {"error":"Delegation revoked"}
+    security_policy.set_policy(device["id"],mode,actor="owner-delegated-mcp")
+    if mode=="readonly" and not panel_delegation.active(client_id):
+        security_policy.set_policy(device["id"],"deny",actor="owner-delegation-revoked")
+        return {"error":"Delegation revoked"}
+    try:
+        security_policy.record_delegate_event("panel.device.policy",device_id=device["id"])
+    except BaseException:
+        if mode=="readonly":
+            security_policy.set_policy(device["id"],"deny",actor="owner-delegation-failclosed")
+        raise
+    return {"device_name":device_name,"policy":mode}
+
+
+@mcp.tool()
+def panel_host_info_request(device_name: str) -> dict:
+    """Queue typed host.info (not shell) for a device already on readonly."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if device is None:return {"error":"Device not found"}
+    try:
+        request=readonly_work.request(device["id"],"host.info",secrets.token_urlsafe(24))
+        if not panel_delegation.track_readonly_job(panel_client_id() or "",device["id"],request["id"]):
+            readonly_work.cancel(device["id"],request["id"])
+            return {"error":"Delegation revoked during request"}
+        try:
+            security_policy.record_delegate_event("panel.readonly.request",device_id=device["id"])
+        except BaseException:
+            readonly_work.cancel(device["id"],request["id"])
+            raise
+        return {"device_name":device_name,"job_id":request["id"],"state":request["status"]}
+    except (ValueError,WorkError,PolicyError,KeyError):
+        return {"error":"Device must be readonly and paired"}
+
+
+@mcp.tool()
+def panel_host_info_result(device_name: str,job_id: str) -> dict:
+    """Get one typed host.info result; never exposes files or secret credentials."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if device is None:return {"error":"Device not found"}
+    result=readonly_work.get(device["id"],job_id)
+    if not result:return {"error":"No such readonly job"}
+    if not security_policy.evaluate(device["id"],"host.info")["allowed"]:
+        return {"error":"Readonly policy disabled"}
+    return {"device_name":device_name,"state":result["status"],"result":result["result"]}
+
+
+@mcp.tool()
+def panel_pending_devices() -> dict:
+    """List pending device pairing requests, but never disclose pairing codes."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    return {"pending":device_registry.list_pending()}
+
+
+@mcp.tool()
+def panel_device_approve(request_id: str,pairing_code: str) -> dict:
+    """Approve a physical pairing request with the nine-digit code supplied by user.
+
+    Never issues or guesses device codes; user must possess the agent display.
+    """
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    ok=device_registry.approve(request_id,pairing_code)
+    security_policy.record_delegate_event("panel.device.approve",
+                                           outcome="success" if ok else "denied")
+    return {"approved":bool(ok)}
+
+
+@mcp.tool()
+def panel_device_revoke(device_name: str) -> dict:
+    """Revoke one named paired device, requiring later physical re-pairing.
+
+    Only use on explicit user instruction. This cannot revoke the owner login.
+    """
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if device is None:return {"revoked":False}
+    ok=device_registry.revoke(device["id"])
+    if ok:
+        for grant in transfer_grants.list_grants(owner_confirmed=True):
+            if grant["device_id"]==device["id"]:
+                transfer_grants.revoke(grant["grant_id"],owner_confirmed=True)
+        security_policy.record_delegate_event("panel.device.revoke",
+                                               device_id=device["id"])
+    return {"revoked":bool(ok),"device_name":device_name}
+
+
+@mcp.tool()
+def panel_host_info_cancel(device_name: str,job_id: str) -> dict:
+    """Cancel a queued typed host.info job; no shell or file changes."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    device=panel_device_named(device_name)
+    if not device:return {"error":"Device not found"}
+    ok=readonly_work.cancel(device["id"],job_id)
+    if ok:security_policy.record_delegate_event("panel.readonly.cancel",device_id=device["id"])
+    return {"cancelled":bool(ok)}
+
+
+@mcp.tool()
+def panel_security_audit(limit: int=20) -> dict:
+    """Read recent hash-chain audit outcomes without secrets or request bodies."""
+    if not panel_client_id():return {"error":"Owner panel delegation is disabled"}
+    if type(limit) is not int or not (1<=limit<=50):
+        return {"error":"Invalid audit limit"}
+    entries=security_policy.audit(limit=limit)
+    return {"integrity_ok":security_policy.verify_audit(),
+            "events":[{"time":r["happened_at"],"event":r["event"],
+                       "actor":r["actor"],"outcome":r["outcome"]}
+                      for r in entries]}
 
 
 @mcp.tool()

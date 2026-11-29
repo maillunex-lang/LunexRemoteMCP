@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "7e92472e000a0854a0d6195c767f09a8c210489f73d222d931cc43a3c9ef6f9f",
+    "docs/ROADMAP.md": "b96106d1879d6fe0ff37b73aaedee65bdbe3f586894fbad4e6ea6bac6d91f3c4",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "a2a2360a9a26978101577579621a08ec622e164f1c8473a8dfe5435e8f56fc9a",
+    "docs/roadmap/INDEX.md": "f8f365ba2368debe1de5a45b0d74e9adc382e7f2536c6f438d2b6d8fd0f8fa60",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -55,10 +55,11 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "b8c750d85c5cbd4e60199501a0b6c375ffc171b0966f92526c401e8e0d7f66dd",
+    "docs/stages/M6/INDEX.md": "b5523429e1bd4e7c6f40bbfab075135244c8251838dd03a0f485326c0a7cc876",
     "docs/stages/M6/tasks/M6.1.md": "973aae4806ff2182de4ad8021f3e094165c2eefc646314fa28a5a4390451a8e2",
     "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
     "docs/stages/M6/tasks/M6.3.md": "c0a88ad768b2ae373d2d5d085c4ead0d11d654f6d6da61fb8c4f436ed5f2b7c8",
+    "docs/stages/M6/tasks/M6.4.md": "f77d7f603370666501fabf60e059d91b27cef25d4e4219d3d3033e675f588d0c",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -72,7 +73,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "3793681aef7ed2f401d82f11290c14b86553769770fb1edcb7770d01a300674f",
+  "source_sha256": "a4a540b453e35ae143941f6196ff30c097e0aa0a4413a269aa297e7d89bc89a0",
   "stages": [
     {
       "docs": [
@@ -218,18 +219,20 @@
     {
       "docs": [
         "docs/FEATURE_BACKLOG.md",
-        "docs/FILE_TRANSFER_GRANTS.md"
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/PANEL_DELEGATION.md"
       ],
       "id": "M6",
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "M6.3 GATEWAY И WINDOWS DEPLOYED, APK 0.1.3 PUBLISHED, ФИЗИЧЕСКИЙ E2E ОЖИДАЕТ",
+      "status": "M6.4 КНОПКА ДЕЛЕГИРОВАНИЯ И MCP-ПРАВА В РАЗРАБОТКЕ; M6.3 E2E ОЖИДАЕТ",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
       "tasks": [
         "M6.1",
         "M6.2",
-        "M6.3"
+        "M6.3",
+        "M6.4"
       ],
       "title": "M6: большие файлы и сборки"
     },
@@ -1288,6 +1291,32 @@
       "stage": "M6",
       "status": "gateway_windows_deployed_apk_013_published_physical_e2e_open",
       "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
+    },
+    {
+      "acceptance": [
+        "Owner panel has a one-click 30-day enable for verified registered ChatGPT OAuth client; disabled by default",
+        "No Device ID, grant ID, secret or password manually shared with ChatGPT; strict owner HTTPS origin/session/CSRF",
+        "Every delegated tool requires authenticated remote:read bearer with exactly owner-delegated OAuth client_id and active SQLite state",
+        "16 scoped panel MCP actions (devices, pairing, revocation, policies, host.info, grants, transfer/status/cancel, audit), no shell or arbitrary file deletions",
+        "Owner one-click revoke immediately rejects new calls, cancels delegated transfers+host.info, revokes delegated grants, returns policies to deny",
+        "Expire in 30 days, cleanup on startup/heartbeat/request and persistent replay of unfinished cleanup after restart",
+        "All privileged actions logged in hash-chained audit; do not expose owner secrets or bypass local sender root",
+        "Test HTTP login/CSRF/Origin, other OAuth client denial, revocation/expiry, grants/scope validation and fail-closed",
+        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click"
+      ],
+      "depends_on": [
+        "M6.3"
+      ],
+      "docs": [
+        "docs/PANEL_DELEGATION.md",
+        "docs/OWNER_SECURITY.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "id": "M6.4",
+      "path": "docs/stages/M6/tasks/M6.4.md",
+      "stage": "M6",
+      "status": "source_and_http_tests_pass_pending_ci_backup_and_live_deploy",
+      "title": "Одной кнопкой делегировать ChatGPT доступ к реализованной панели с немедленным отзывом"
     }
   ],
   "warnings": []

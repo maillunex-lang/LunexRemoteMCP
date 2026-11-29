@@ -29,3 +29,7 @@
 ## Deployment evidence
 
 GitHub Actions run 46189533596: green across all three jobs. Live Docker version `845d076` confirmed healthy; Windows/VPS heartbeat preserved; read-only inventory shows two active devices, both denied remote operations by default. MCP read-only tool discovery inside Docker confirms seven tools; ChatGPT plugin discovery may remain cached until refreshed and has **not** yet proved the new tool call.
+
+## M6.4 · Delegated owner dashboard
+
+The existing remote:read OAuth scope stays read-only unless the owner explicitly activates a time-bounded, client_id-bound delegation on the HTTPS owner page. Each delegated MCP tool rechecks the verified OAuth client ID and SQLite state. Revocation/expiry block new actions immediately and cancel tracked queued jobs and grants; interrupted cleanup replays on restart. The privilege ceiling is only typed panel operations (pairing, safe grants, transfer requests, host.info, deny/readonly), never shell, desktop, arbitrary file reads/deletions or owner credentials. Full implementation and limitations: docs/PANEL_DELEGATION.md.

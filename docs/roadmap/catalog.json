@@ -27,7 +27,8 @@
     ],
     "M6": [
       "docs/FEATURE_BACKLOG.md",
-      "docs/FILE_TRANSFER_GRANTS.md"
+      "docs/FILE_TRANSFER_GRANTS.md",
+      "docs/PANEL_DELEGATION.md"
     ],
     "M7": [
       "docs/DOMAIN_AND_OAUTH.md"
@@ -919,6 +920,31 @@
         "GitHub Android 0.1.3 prerelease test APK byte-identical to local, vCode4, same test signer as 0.1.2",
         "Physical iQOO Android install and real Windows→Android file transfer remain NOT ACCEPTED; offline progress resume and speed constraints unresolved",
         "ChatGPT old OAuth remote:read cannot request files; files:transfer requires explicit new consent and valid owner source/destination grants"
+      ]
+    },
+    {
+      "id": "M6.4",
+      "stage": "M6",
+      "title": "Одной кнопкой делегировать ChatGPT доступ к реализованной панели с немедленным отзывом",
+      "status": "source_and_http_tests_pass_pending_ci_backup_and_live_deploy",
+      "depends_on": [
+        "M6.3"
+      ],
+      "docs": [
+        "docs/PANEL_DELEGATION.md",
+        "docs/OWNER_SECURITY.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "acceptance": [
+        "Owner panel has a one-click 30-day enable for verified registered ChatGPT OAuth client; disabled by default",
+        "No Device ID, grant ID, secret or password manually shared with ChatGPT; strict owner HTTPS origin/session/CSRF",
+        "Every delegated tool requires authenticated remote:read bearer with exactly owner-delegated OAuth client_id and active SQLite state",
+        "16 scoped panel MCP actions (devices, pairing, revocation, policies, host.info, grants, transfer/status/cancel, audit), no shell or arbitrary file deletions",
+        "Owner one-click revoke immediately rejects new calls, cancels delegated transfers+host.info, revokes delegated grants, returns policies to deny",
+        "Expire in 30 days, cleanup on startup/heartbeat/request and persistent replay of unfinished cleanup after restart",
+        "All privileged actions logged in hash-chained audit; do not expose owner secrets or bypass local sender root",
+        "Test HTTP login/CSRF/Origin, other OAuth client denial, revocation/expiry, grants/scope validation and fail-closed",
+        "Live activation only by owner after CI and backup; permissions must remain disabled until explicit click"
       ]
     }
   ]

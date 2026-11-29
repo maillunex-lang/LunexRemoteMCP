@@ -132,6 +132,27 @@ class SQLiteOAuthProvider:
                 (client_info.client_id, client_info.model_dump_json()),
             )
 
+    def list_chatgpt_clients(self) -> list[dict]:
+        """Only pre-registered ChatGPT callback clients, never user-entered IDs."""
+        from urllib.parse import urlsplit
+        result=[]
+        with self.lock, self._connect() as con:
+            for row in con.execute("SELECT client_id,metadata FROM clients"):
+                try:
+                    value=json.loads(row["metadata"])
+                    redirects=value.get("redirect_uris",[])
+                    if value.get("client_name")!="ChatGPT" or not redirects:
+                        continue
+                    if not all(urlsplit(str(uri)).scheme=="https" and
+                               urlsplit(str(uri)).hostname=="chatgpt.com" and
+                               urlsplit(str(uri)).port in (None,443)
+                               for uri in redirects):
+                        continue
+                    result.append({"client_id":row["client_id"],"name":"ChatGPT"})
+                except (TypeError,ValueError,KeyError):
+                    continue
+        return result
+
     async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
         if params.resource is not None and params.resource != self.resource_url:
             raise AuthorizeError("invalid_request", "Incorrect resource identifier")
