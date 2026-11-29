@@ -150,3 +150,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Native Android Agent `0.1.1`: provider-generated GCM IV from `Cipher.getIV()`, exact persisted data format kept. Added sanitized UI diagnostics for HTTP, HTTPS and Keystore failures, without raw tokens, passwords or exception messages.
 - Test upgrade: versionCode 2, same APK application ID, same VPS private test signing certificate as 0.1.0 (digest `d3e4037e2948f33648da5479511f98b5f51dd08855db20fcb04f91b007003501`). APK local build passed; suite 137 tests. This is a **test-signed APK**, not a production release.
 - Android 17 installation and actual handshake are NOT accepted until user upgrades, retries pairing and agent appears on server. Do not silently weaken Android Keystore or clear app data.
+
+
+## M3.18 Android Keystore hotfix published (2026-11-29)
+
+- GitHub test prerelease [0.1.1](https://github.com/maillunex-lang/LunexRemoteMCP/releases/tag/android-agent-v0.1.1-alpha). HTTPS downloaded APK SHA-256 `103937142047609a166179e20f35b4e23367cf40ff092dcb16139356ff3750ec` matches local source binary byte-for-byte; published asset 29170 bytes.
+- Android CI [46233313915](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313915) successful; gateway CI [46233313910](https://github.com/maillunex-lang/LunexRemoteMCP/actions/runs/46233313910) 3/3 successful. Local 137 tests, apksigner and zipalign PASS.
+- Same signing certificate as VPS-signed 0.1.0; upgrade in place should work. **Actual iQOO 15R install, Keystore write, pairing and heartbeat remain unverified pending owner phone action.** No server deploy required.

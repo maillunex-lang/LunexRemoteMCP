@@ -12,7 +12,7 @@
 | [M17: Roadmap Intelligence Engine](../stages/M17/INDEX.md) | ЯДРО ГОТОВО | 7 |
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
-| [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.3 ANDROID APK ОПУБЛИКОВАН (УСТАНОВКА ОЖИДАЕТ), M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 FIX BUILT, M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | 18 |
+| [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | M3.3 ANDROID APK ОПУБЛИКОВАН (УСТАНОВКА ОЖИДАЕТ), M3.16 OWNER ORIGIN FIX DEPLOYED, M3.17 MOBILE CHROMIUM TEST PASS, M3.18 ANDROID 0.1.1 APK PUBLISHED (PHONE RETEST PENDING), M3.1–M3.2 ПОДКЛЮЧЕНО, M3.4 ЧАСТИЧНО, M3.6 УСТАНОВЛЕНО, M3.7 УСТАНОВЛЕНО, M3.8–M3.11 УСТАНОВЛЕНЫ, VPS E2E ПРИНЯТ, WINDOWS E2E ПРИНЯТ, REBOOT CHECK OPEN | 18 |
 | [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.1 ПРИНЯТА НА WINDOWS/VPS, M4.2 ТРАНСПОРТ В ПЛАНЕ | 2 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 0 |

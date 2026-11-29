@@ -80,3 +80,6 @@ Windows-агент использует S4U для неинтерактивно�
 Добавлен собственный Android APK (Java, SDK 36) без зависимости от Termux и платных SDK. Исходники и тесты описаны в [ANDROID_AGENT.md](ANDROID_AGENT.md). Обмен ключом использует существующие endpoints /agent/pair/start и /agent/pair/exchange, owner password остаётся только в браузере. Тестовый APK собран, но ещё **не установлен и не сопряжён** с реальным iQOO 15R. Android 15+ ограничивает длительность работы dataSync foreground-сервиса; 24/7 соединение не обещаем. Файлы, экран и shell недоступны.
 
 Android test 0.1.0 опубликован: [GitHub Releases](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.0-alpha/Lunex-Agent-0.1.0-test.apk). Проверка APK с GitHub: SHA-256 980a675b1d7338acd51c93bdf8179c27e0a7534be1eb5e9a6fbe1f6e2c66b5ef. Независимая Android-сборка GitHub Actions 46193911036 success; серверный CI 46193911037 3/3 success. Установка и сопряжение на телефоне владельца ещё не проводились.
+
+
+Android M3.18 Keystore hotfix 0.1.1 published: [signed test APK](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.1-alpha/Lunex-Agent-0.1.1-test.apk). Keeps the same test signing key as 0.1.0 and adds separate network/HTTP/Keystore errors. GitHub Android CI 46233313915 and server CI 46233313910 pass. Phone-side owner pairing remains required.
