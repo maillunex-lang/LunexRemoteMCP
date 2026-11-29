@@ -13,7 +13,7 @@
 | [M2: ChatGPT OAuth](../stages/M2/INDEX.md) | ПОДКЛЮЧЕНО, ДОРАБОТКИ | 0 |
 | [M18: Intelligence Engine](../stages/M18/INDEX.md) | M18.1 ГОТОВО | 8 |
 | [M3: защищённые агенты + permissions](../stages/M3/INDEX.md) | Три агента online; host.info проверен; reboot и расширенные права открыты | 19 |
-| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.4 R4 remediated (real bwrap E2E + Ed25519), ждёт re-review; не задеплоен; Windows Gate B off | 7 |
+| [M4: команды, файлы и фоновые задания](../stages/M4/INDEX.md) | M4.4 merged + isolated test deploy; physical Linux acceptance open; Windows Gate B off; R5-LITE tracked | 9 |
 | [M6: большие файлы и сборки](../stages/M6/INDEX.md) | M6.3/4 проверены; M6.5+ после срочного независимого MVP | 8 |
 | [M7: backup/update/restore](../stages/M7/INDEX.md) | ОЖИДАЕТ | 1 |
 | [M9: Unity MCP](../stages/M9/INDEX.md) | УТВЕРЖДЕНО, ОЖИДАЕТ | 7 |
@@ -27,4 +27,4 @@
 | [M8: выпуск и полная приёмка v1.0](../stages/M8/INDEX.md) | ОЖИДАЕТ | 0 |
 | [M16: необязательные расширения](../stages/M16/INDEX.md) | ОЖИДАЕТ | 0 |
 
-**Этапов:** 19. **Задач:** 58.
+**Этапов:** 19. **Задач:** 60.
