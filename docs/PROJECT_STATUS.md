@@ -10,7 +10,7 @@ Termalin expiration risk makes safe Windows/VPS commands, files and jobs urgent.
 
 - Three agents online; actual ChatGPT delegation active historically; production gateway/agents unchanged by this PR.
 - M4.4 Gate A typed diagnostics + Gate B Linux one-shot exec with streaming caps, bwrap fail-closed sandbox, mid-flight cancel, HMAC grants.
-- Local verification: **246** unittest cases green after R2; CI must re-run on push. No standing shell.
+- Local verification: **246** unittest cases green after R2 (+ symlink allowlist CI fix `8e9fa84`); awaiting CI on PR head. No standing shell.
 - [Remediation](reviews/M4.4-SECURITY-REMEDIATION.md) · [R1 review](reviews/M4.4-SECURITY-REVIEW.md) · [M6 E2E](reports/2026-11-29-M6-E2E.md) · [Next tasks](NEXT_TASKS.md).
 
 ## Historical acceptance snapshot
