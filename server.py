@@ -44,7 +44,8 @@ SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-re
 TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
 OWNER_SESSION_DB = Path(os.environ.get("LUNEX_REMOTE_OWNER_SESSION_DB", "/var/lib/lunex-remote/owner-sessions.sqlite3"))
 READONLY_WORK_DB = Path(os.environ.get("LUNEX_REMOTE_READONLY_WORK_DB", "/var/lib/lunex-remote/readonly-work.sqlite3"))
-TRANSFER_GRANTS_DB = Path(os.environ.get("LUNEX_REMOTE_TRANSFER_GRANTS_DB", "/var/lib/lunex-remote/transfer-grants.sqlite3"))
+TRANSFER_GRANTS_DB = Path(os.environ.get("LUNEX_REMOTE_TRANSFER_GRANTS_DB",
+                                      str(DEVICE_DB.with_name("transfer-grants.sqlite3"))))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
