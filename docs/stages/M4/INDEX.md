@@ -14,7 +14,7 @@
 | M4.1 | [Локальная изолированная песочница чтения текста с защитой от выхода за корень](tasks/M4.1.md) | accepted_local_windows_linux |
 | M4.2 | [Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей](tasks/M4.2.md) | accepted_local_only_network_gate_open |
 | M4.3 | [Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android](tasks/M4.3.md) | gateway_windows_deployed_apk_published_waiting_phone_acceptance |
-| M4.4 | [Безопасные удалённые диагностические команды Windows/Linux](tasks/M4.4.md) | assigned_cursor_pending_pr |
+| M4.4 | [Защищённые удалённые команды Windows/Linux: диагностический gate + exact owner-approved exec](tasks/M4.4.md) | assigned_cursor_pending_pr |
 | M4.5 | [Scoped SFTP для Windows и VPS](tasks/M4.5.md) | planned |
 | M4.6 | [Постоянные удалённые задачи start/status/stop/list](tasks/M4.6.md) | planned |
 | M4.7 | [Физическая приёмка Termalin OFF на Windows и VPS](tasks/M4.7.md) | planned |

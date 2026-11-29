@@ -4,7 +4,7 @@
 
 | Порядок | Задача | Статус |
 |---|---|---|
-| 1 | M4.4: typed safe command execution Windows/Linux | Cursor назначен, ожидается PR |
+| 1 | M4.4: typed diagnostics + owner-approved one-shot command Windows/Linux | Cursor назначен, ожидается PR |
 | 2 | M4.5: scoped file read/write | Planned |
 | 3 | M4.6: durable job operations | Planned |
 | 4 | M7.1: independent backup/deploy/rollback/recovery | Planned |
