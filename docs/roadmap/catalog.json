@@ -26,7 +26,8 @@
       "docs/FILE_RELAY.md"
     ],
     "M6": [
-      "docs/FEATURE_BACKLOG.md"
+      "docs/FEATURE_BACKLOG.md",
+      "docs/FILE_TRANSFER_GRANTS.md"
     ],
     "M7": [
       "docs/DOMAIN_AND_OAUTH.md"
@@ -840,6 +841,65 @@
         "Live gateway 8c34ee3 healthy; HTTPS owner 200; unauthenticated relay source/destination 401; unchanged all devices online deny; audit valid",
         "Windows new agent SHA-256 de783e4bdbd3c3e0861aa446d5e93f0efa94eec1876467acd983d0525cff2ef7, original backup saved, task Running, VPN active, source opt-in only",
         "Android 0.1.2 prerelease published, SHA-256 6dad4cfbd0cd976a8352aae013afc7b71e95ee68057ed2ea499c85790de09ae0, VPS-signed debug cert matches 0.1.1; physical phone install and E2E transfer PENDING"
+      ]
+    },
+    {
+      "id": "M6.1",
+      "stage": "M6",
+      "title": "Отдельные owner-confirmed отзывные разрешения на передачу файлов по выбранным папкам",
+      "status": "source_http_tests_pass_pending_ci_and_deploy",
+      "depends_on": [
+        "M4.3"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "acceptance": [
+        "SQLite transfer-grants.sqlite3, 64 active rights, per-device scope/direction/expiry/cap and revoke",
+        "Owner form with device dropdown, Origin+CSRF+session required; no manual device IDs",
+        "Audit file.grant.created/revoked with no filenames, secrets or raw paths",
+        "No implicit file transfer, no shell/desktop/full/readonly permission",
+        "9 unit tests + 1 owner HTTPS ASGI integration; physical per-file workflow not yet available"
+      ]
+    },
+    {
+      "id": "M6.2",
+      "stage": "M6",
+      "title": "Протокол поточной отправки бинарных файлов через 64-КиБ фрагменты с одноразовыми lease",
+      "status": "local_only_binary_core_tested_not_online",
+      "depends_on": [
+        "M6.1"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "acceptance": [
+        "One 64 KiB chunk in VPS RAM per transfer, max 4 transfers, 1 h TTL, ≤2 GiB",
+        "SHA-256 chunks and complete file, source/destination grants, revoke blocks subsequent operations",
+        "Retryable lease/source/destination polling, no entire APK buffered",
+        "8 local protocol tests PASS, no live agent/API support yet"
+      ]
+    },
+    {
+      "id": "M6.3",
+      "stage": "M6",
+      "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope",
+      "status": "planned_not_online",
+      "depends_on": [
+        "M6.2",
+        "M3.15"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/ANDROID_AGENT.md"
+      ],
+      "acceptance": [
+        "Separate OAuth transfer scope, per-file task intent, grants and cancellation",
+        "Hardened Windows/Linux reader and Android stream writer/SAF, chunks/resume/bounded usage",
+        "End-to-end authorized Windows→Android real binary APK and SHA match",
+        "App-private/SAF destination not accessed outside consent, no shell/delete/desktop rights",
+        "Full negative security regression and restore device policies deny"
       ]
     }
   ]

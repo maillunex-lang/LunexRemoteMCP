@@ -200,3 +200,12 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Windows source-only agent updated with private .py backup and SHA-256 verification; Scheduled Task Running one Python monitor `--relay-source`, Windows Amnezia VPN still running. Neither game folders nor regular user documents read.
 - Android 0.1.2 test-signed APK available [direct download](https://github.com/maillunex-lang/LunexRemoteMCP/releases/download/android-agent-v0.1.2-alpha/Lunex-Agent-0.1.2-test.apk), verified SHA-256 `6dad4cfbd0cd976a8352aae013afc7b71e95ee68057ed2ea499c85790de09ae0`, same test signer as 0.1.1; **not yet installed** by owner.
 - M4.3 physical Windows→VPS→iQOO transfer **pending**. No real file transfer conducted; all policies remain deny. M6 APK streaming is not implemented. Reboot acceptance Windows M3.14 remains separately open.
+
+
+## M6.1/M6.2 file-only scoped owner permissions and binary chunk core (2026-11-29)
+
+- Source `transfer_grants.py`: SQLite owner-approved file grants with direction/path scope, limits/expiry/revoke and active paired-device checks, 9 tests. Owner form provides device dropdown and authenticated CSRF/Origin validation, 1 ASGI test. Grant/revoke audit names added without personal paths/credentials in audit.
+- Source `binary_transfer.py`: one 64-KiB binary chunk resident per queued transfer (max 4, ≤2 GiB), retryable leases and two-sided hash check, 8 local tests. NOT wired to any live agent or HTTP API.
+- File grants grant no shell/delete/desktop rights and do not initiate file transfers. Existing device policy deny remains unaffected.
+- Current user request motivates the next M6.3 effort: specific OAuth transfer scope and exact-path job via the chat, hardened Windows reader and Android app-private/SAF receiver, physical end-to-end testing.
+- No change to Windows agent, Android APK, VPN or game services in this source-only stage.

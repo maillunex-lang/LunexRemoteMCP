@@ -26,6 +26,7 @@ from task_queue import TaskQueue, TaskError
 from owner_session import OwnerSessionStore, COOKIE_NAME, CSRF_COOKIE_NAME, SESSION_TTL
 from readonly_work import ReadonlyWorkQueue, WorkError, validate_report
 from file_relay import EphemeralFileRelay, FileRelayError
+from transfer_grants import TransferGrants, TransferGrantError
 
 TOKEN_FILE = Path(os.environ.get("LUNEX_REMOTE_TOKEN_FILE", "/etc/lunex-remote/token"))
 ALLOWED_ROOT = Path(os.environ.get("LUNEX_REMOTE_READ_ROOT", "/opt/lunex-remote")).resolve()
@@ -43,6 +44,7 @@ SECURITY_DB = Path(os.environ.get("LUNEX_REMOTE_SECURITY_DB", "/var/lib/lunex-re
 TASK_DB = Path(os.environ.get("LUNEX_REMOTE_TASK_DB", "/var/lib/lunex-remote/tasks.sqlite3"))
 OWNER_SESSION_DB = Path(os.environ.get("LUNEX_REMOTE_OWNER_SESSION_DB", "/var/lib/lunex-remote/owner-sessions.sqlite3"))
 READONLY_WORK_DB = Path(os.environ.get("LUNEX_REMOTE_READONLY_WORK_DB", "/var/lib/lunex-remote/readonly-work.sqlite3"))
+TRANSFER_GRANTS_DB = Path(os.environ.get("LUNEX_REMOTE_TRANSFER_GRANTS_DB", "/var/lib/lunex-remote/transfer-grants.sqlite3"))
 origin = urlparse(RESOURCE_URL)
 if origin.scheme not in ("https", "http") or not origin.netloc:
     raise ValueError("Invalid LUNEX_REMOTE_RESOURCE_URL")
@@ -70,6 +72,7 @@ task_queue = TaskQueue(TASK_DB, security_policy) if security_policy else None
 owner_sessions = OwnerSessionStore(OWNER_SESSION_DB) if oauth_provider else None
 readonly_work = ReadonlyWorkQueue(READONLY_WORK_DB, security_policy) if security_policy else None
 file_relay = EphemeralFileRelay(security_policy, device_registry) if security_policy else None
+transfer_grants = TransferGrants(TRANSFER_GRANTS_DB, device_registry) if device_registry else None
 
 mcp = FastMCP(
     "Lunex Remote",
@@ -455,15 +458,47 @@ if device_registry:
             "<h2>Очередь запросов (без выполнения команд)</h2><ul>" + tasks + "</ul>" +
             "<h2>Журнал безопасности</h2><p>Проверка цепочки: " + escape(audit_check) + "</p>"
             "<ul>" + events + "</ul>" +
+            "<h2>Файловые разрешения (не запускают передачу)</h2>" +
+            "<p>Разрешение только на чтение или запись файлов. Доступ к командам, экрану"
+            " и удалению НЕ предоставляется. Для каждой передачи понадобится отдельное"
+            " задание по точному пути.</p>" +
+            "<ul>" + "".join("<li>" + escape(d["name"] + " | " + d["direction"] + " | " +
+                        d["scope"] + " | до " + str(d["max_bytes"]//1048576) + " МБ | ID " +
+                        d["grant_id"]) + "</li>"
+                        for d in transfer_grants.list_grants(owner_confirmed=True)) + "</ul>" +
+            secret_form("file-grant", "Разрешить указанную папку",
+                        "<label>Устройство<select name='device_id' required>"
+                        "<option value=''>Выберите устройство</option>" +
+                        "".join("<option value='" + escape(d["id"], quote=True) + "'>" +
+                                escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
+                                for d in device_registry.list_devices() if d["status"] == "active") +
+                        "</select></label>"
+                        "<label>Тип<select name='direction'><option value='send'>Отправлять</option>"
+                        "<option value='receive'>Получать</option></select></label>"
+                        "<label>Папка на устройстве<input name='scope' required "
+                        "placeholder='C:\\LunexMMORPG\\Builds'></label>"
+                        "<label>Максимальный размер файла, МБ<input type='number' name='max_mb' value='500' min='1' max='2048' required></label>"
+                        "<label>Срок действия, дней<input type='number' name='days' value='7' min='1' max='30' required></label>", csrf) +
+            secret_form("file-revoke", "Отозвать файловый доступ",
+                        "<label>Разрешение<select name='grant_id' required>"
+                        "<option value=''>Выберите разрешение</option>" +
+                        "".join("<option value='" + escape(g["grant_id"],quote=True) + "'>" +
+                                escape(next((d["name"] for d in device_registry.list_devices() if d["id"]==g["device_id"]),
+                                            "Устройство") + " | " + g["direction"] + " | " + g["scope"]) + "</option>"
+                                for g in transfer_grants.list_grants(owner_confirmed=True)) +
+                        "</select></label>", csrf) +
             "<h2>Пробная передача текста (до 4 КБ)</h2>" +
             secret_form("relay-create", "Создать заявку на передачу",
-                        "<label>Source Device ID<input name='source' required></label>"
-                        "<label>Destination Device ID<input name='destination' required></label>"
-                        "<label>Имя файла из выделенной песочницы<input name='filename' required></label>", csrf) +
+                        select_device("source") + select_device("destination") +
+                        "<label>Имя файла из выделенной песочницы<input name='filename' required "
+                        "value='probe_m41.txt'></label>", csrf) +
+            "<h3>Передачи</h3><ul>" +
+            "".join("<li>" + escape(g["filename"] + " | " + g["state"]) + "</li>"
+                    for g in file_relay.list_receipts(owner_authenticated=True)) + "</ul>" +
             secret_form("relay-status", "Проверить передачу",
-                        "<label>Transfer ID<input name='transfer_id' required></label>", csrf) +
+                        select_transfer(), csrf) +
             secret_form("relay-cancel", "Отменить передачу",
-                        "<label>Transfer ID<input name='transfer_id' required></label>", csrf) +
+                        select_transfer(), csrf) +
             secret_form("logout", "Выйти", "", csrf)
         )
 
@@ -621,6 +656,69 @@ if device_registry:
         if not form or any(len(values) != 1 for values in form.values()) or form.get("csrf") != [csrf]:
             return None
         return {key: values[0] for key, values in form.items()}
+
+    def select_transfer() -> str:
+        return ("<label>Передача<select name='transfer_id' required>"
+                "<option value=''>Выберите передачу</option>" +
+                "".join("<option value='" + escape(r["id"],quote=True) + "'>" +
+                        escape(r["filename"] + " | " + r["state"]) + "</option>"
+                        for r in file_relay.list_receipts(owner_authenticated=True)) +
+                "</select></label>")
+
+    def select_device(label: str) -> str:
+        # Owner form shows names, not user-entered raw device IDs.
+        options = [d for d in device_registry.list_devices() if d["status"] == "active"]
+        return ("<label>" + escape(label) + "<select name='" + escape(label, quote=True) +
+                "' required>" + "<option value=''>Выберите устройство</option>" +
+                "".join("<option value='" + escape(d["id"], quote=True) + "'>" +
+                        escape(d["name"] + " (" + d["platform"] + ")") + "</option>"
+                        for d in options) + "</select></label>")
+
+    @mcp.custom_route("/owner/devices/file-grant", methods=["POST"])
+    async def owner_file_grant(request: Request) -> HTMLResponse:
+        created_grant_id = None
+        try:
+            form = await relay_owner_form(request)
+            if form is None or set(form) != {"device_id","direction","scope","max_mb","days","csrf"}:
+                return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+            listed = [d for d in device_registry.list_devices()
+                      if d["id"] == form["device_id"] and d["status"] == "active"]
+            if len(listed) != 1:
+                raise TransferGrantError("Unknown device")
+            limit_mb = int(form["max_mb"])
+            days = int(form["days"])
+            if not (1 <= limit_mb <= 2048 and 1 <= days <= 30):
+                raise TransferGrantError("Invalid grant bounds")
+            result = transfer_grants.grant(
+                listed[0]["id"], listed[0]["platform"], form["direction"],
+                form["scope"], limit_mb * 1024 * 1024, days * 86400,
+                owner_confirmed=True)
+            created_grant_id = result["grant_id"]
+            security_policy.record_owner_event(
+                "file.grant.created", device_id=listed[0]["id"])
+        except (ValueError, KeyError, TypeError, TransferGrantError):
+            if created_grant_id:
+                transfer_grants.revoke(created_grant_id,owner_confirmed=True)
+            return owner_device_page("<p>Файловое разрешение отклонено.</p>",status_code=403)
+        return owner_device_page("<p>Файловое разрешение добавлено. Можно отозвать ниже."
+                                 " Оно НЕ включает выполнение команд или автоматическую передачу.</p>")
+
+    @mcp.custom_route("/owner/devices/file-revoke", methods=["POST"])
+    async def owner_file_revoke(request: Request) -> HTMLResponse:
+        try:
+            form = await relay_owner_form(request)
+            if form is None or set(form) != {"grant_id","csrf"}:
+                return owner_device_page("<p>Недействительная сессия или CSRF.</p>", status_code=403)
+            before = [g for g in transfer_grants.list_grants(owner_confirmed=True)
+                      if g["grant_id"] == form["grant_id"]]
+            success = transfer_grants.revoke(form["grant_id"],owner_confirmed=True)
+            if success and before:
+                security_policy.record_owner_event("file.grant.revoked", device_id=before[0]["device_id"])
+        except (ValueError, KeyError, TypeError, TransferGrantError):
+            success = False
+        return owner_device_page("<p>Разрешение отозвано.</p>" if success else
+                                 "<p>Разрешение не найдено.</p>",
+                                 status_code=200 if success else 404)
 
     @mcp.custom_route("/owner/devices/relay-create", methods=["POST"])
     async def relay_owner_create(request: Request) -> HTMLResponse:

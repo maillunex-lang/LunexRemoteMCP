@@ -241,6 +241,15 @@ class EphemeralFileRelay:
             ticket.state = "cancelled"
             return True
 
+    def list_receipts(self, *, owner_authenticated: bool = False) -> list[dict]:
+        if owner_authenticated is not True:
+            return []
+        with self._lock:
+            self._prune(int(time.time()))
+            return [{"id": job.id, "filename": job.filename,
+                     "state": job.state, "delivered": job.delivered}
+                    for job in list(self._tickets.values())[-16:]]
+
     def receipt(self, transfer_id: str, *, owner_authenticated: bool = False) -> dict | None:
         if owner_authenticated is not True or not isinstance(transfer_id, str):
             return None

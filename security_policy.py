@@ -223,7 +223,8 @@ class SecurityPolicy:
     def record_owner_event(self, event: str, *, device_id: str | None = None,
                            outcome: str = "success") -> None:
         """Log a fixed event name, never request bodies, passwords or token material."""
-        if event not in ("device.pair.approved", "device.revoked", "device.paired"):
+        if event not in ("device.pair.approved", "device.revoked", "device.paired",
+                         "file.grant.created", "file.grant.revoked"):
             raise PolicyError("Unknown owner audit event")
         if outcome not in ("success", "denied", "failed"):
             raise PolicyError("Invalid owner audit outcome")

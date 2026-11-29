@@ -1,8 +1,8 @@
 {
   "managed_sha256": {
-    "docs/ROADMAP.md": "eafaed28026806d8ffd702a39d8e560199b6af805ec9d504fde28975cda28c6f",
+    "docs/ROADMAP.md": "5c151927a1e42d87ab336515347edf30aae699cedf1b380a8260acc1c7edd80b",
     "docs/roadmap/AGENT_ROUTER.md": "22ba241b7973206934c1b635f06c663b9c1c663c108b01f34c75ec8d259bdc98",
-    "docs/roadmap/INDEX.md": "f2ef50c70de091dcc40f45c14ad9b797fa750f76b332172d82270dfb1b611873",
+    "docs/roadmap/INDEX.md": "c7af14a30d4ec59fe6695f0d4f9c5ec2e0d61d7ed42714248075987d23ed982d",
     "docs/stages/M0/INDEX.md": "57c803c8e2fc17080fc47865ccedd5f9df920188e0eb9c085380906ce951a357",
     "docs/stages/M1/INDEX.md": "a1a70807d33f6abd631435e101db284779784b6810aba67a9247f5ffc16e3e41",
     "docs/stages/M10/INDEX.md": "42d8bc1afaac6e521a7e7a4f4d80f6c7f281c4015aa2881ab9cbbd25e5149342",
@@ -55,7 +55,10 @@
     "docs/stages/M4/tasks/M4.2.md": "3cb58352d888027afc15ae02a6fda27a0b173f7d266303fae7b1d8c175c753a3",
     "docs/stages/M4/tasks/M4.3.md": "eeb02dcd2d8784827aa179c0e5929586a527470bef5438442e8d1823cd5f0cd9",
     "docs/stages/M5/INDEX.md": "470f0af62cd177a14f783b868a2dc10d6f40cb3de739e533b8a5e609aec08590",
-    "docs/stages/M6/INDEX.md": "6f6cce7c0c4c8c223f5eba953b9d6c5005dc6210ea6cc5d541af504b6d3d141c",
+    "docs/stages/M6/INDEX.md": "3abecc1a58c4da46a5c006bb364085a72962309f7831d89db0b81a6a40fac66e",
+    "docs/stages/M6/tasks/M6.1.md": "6c3505a2ab7cadccde09469d2293b8655b2eeaddf2dd0018d9dc3fcc5bd3b4bc",
+    "docs/stages/M6/tasks/M6.2.md": "1945c684191fa1680f055fda8533487a8003afda67a39471e5bfe937c3e46d05",
+    "docs/stages/M6/tasks/M6.3.md": "5b2519ac295b6aa84fb3912376ae27becca938fc897e04fd4c7f09f4b758c7df",
     "docs/stages/M7/INDEX.md": "3387848017cc0fd675c6efdaa42766c342942266cd92d1b101755293c61cc8bf",
     "docs/stages/M8/INDEX.md": "9246f6ef9e546e56a17dab1a3df647ef05a3841a1e49524897cfb8d50897f521",
     "docs/stages/M9/INDEX.md": "6a12ef66c202805f0d3183d81064b07103070c7c5b32908251996cb9a5ada587",
@@ -69,7 +72,7 @@
   },
   "master_path": "docs/ROADMAP.md",
   "schema_version": 1,
-  "source_sha256": "5b19dabea393f2b41830a0657562ea6f4b7e043c5c3beb445fbbfc0a53a1c05e",
+  "source_sha256": "5abafd4145e55b659e2d4da309fbf7ad446345c87dbb4ca572c2042dcab8f577",
   "stages": [
     {
       "docs": [
@@ -214,15 +217,20 @@
     },
     {
       "docs": [
-        "docs/FEATURE_BACKLOG.md"
+        "docs/FEATURE_BACKLOG.md",
+        "docs/FILE_TRANSFER_GRANTS.md"
       ],
       "id": "M6",
       "order": 6,
       "path": "docs/stages/M6/INDEX.md",
       "priority": "P1",
-      "status": "ОЖИДАЕТ",
+      "status": "M6.1 GRANT-КОД ГОТОВ, M6.2 ЯДРО ГОТОВО, M6.3 E2E ОЖИДАЕТ",
       "summary": "Передача бинарных файлов по частям, resume/SHA, большие APK без переполнения чат-контекста, приватные временные URL, задания Unity/Godot/Android, логи и отмена",
-      "tasks": [],
+      "tasks": [
+        "M6.1",
+        "M6.2",
+        "M6.3"
+      ],
       "title": "M6: большие файлы и сборки"
     },
     {
@@ -1199,6 +1207,68 @@
       "stage": "M4",
       "status": "gateway_windows_deployed_apk_published_waiting_phone_acceptance",
       "title": "Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android"
+    },
+    {
+      "acceptance": [
+        "SQLite transfer-grants.sqlite3, 64 active rights, per-device scope/direction/expiry/cap and revoke",
+        "Owner form with device dropdown, Origin+CSRF+session required; no manual device IDs",
+        "Audit file.grant.created/revoked with no filenames, secrets or raw paths",
+        "No implicit file transfer, no shell/desktop/full/readonly permission",
+        "9 unit tests + 1 owner HTTPS ASGI integration; physical per-file workflow not yet available"
+      ],
+      "depends_on": [
+        "M4.3"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "id": "M6.1",
+      "path": "docs/stages/M6/tasks/M6.1.md",
+      "stage": "M6",
+      "status": "source_http_tests_pass_pending_ci_and_deploy",
+      "title": "Отдельные owner-confirmed отзывные разрешения на передачу файлов по выбранным папкам"
+    },
+    {
+      "acceptance": [
+        "One 64 KiB chunk in VPS RAM per transfer, max 4 transfers, 1 h TTL, ≤2 GiB",
+        "SHA-256 chunks and complete file, source/destination grants, revoke blocks subsequent operations",
+        "Retryable lease/source/destination polling, no entire APK buffered",
+        "8 local protocol tests PASS, no live agent/API support yet"
+      ],
+      "depends_on": [
+        "M6.1"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md"
+      ],
+      "id": "M6.2",
+      "path": "docs/stages/M6/tasks/M6.2.md",
+      "stage": "M6",
+      "status": "local_only_binary_core_tested_not_online",
+      "title": "Протокол поточной отправки бинарных файлов через 64-КиБ фрагменты с одноразовыми lease"
+    },
+    {
+      "acceptance": [
+        "Separate OAuth transfer scope, per-file task intent, grants and cancellation",
+        "Hardened Windows/Linux reader and Android stream writer/SAF, chunks/resume/bounded usage",
+        "End-to-end authorized Windows→Android real binary APK and SHA match",
+        "App-private/SAF destination not accessed outside consent, no shell/delete/desktop rights",
+        "Full negative security regression and restore device policies deny"
+      ],
+      "depends_on": [
+        "M6.2",
+        "M3.15"
+      ],
+      "docs": [
+        "docs/FILE_TRANSFER_GRANTS.md",
+        "docs/ANDROID_AGENT.md"
+      ],
+      "id": "M6.3",
+      "path": "docs/stages/M6/tasks/M6.3.md",
+      "stage": "M6",
+      "status": "planned_not_online",
+      "title": "Физическая передача Windows→Android и автономные файловые задания по OAuth elevated scope"
     }
   ],
   "warnings": []

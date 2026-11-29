@@ -27,6 +27,7 @@ services:
       LUNEX_REMOTE_TASK_DB: /state/tasks.sqlite3
       LUNEX_REMOTE_OWNER_SESSION_DB: /state/owner-sessions.sqlite3
       LUNEX_REMOTE_READONLY_WORK_DB: /state/readonly-work.sqlite3
+      LUNEX_REMOTE_TRANSFER_GRANTS_DB: /state/transfer-grants.sqlite3
     volumes:
       - ./data/secrets/token:/run/lunex/token:ro
       - ./data/secrets/owner-password-hash:/run/lunex/owner-password-hash:ro
