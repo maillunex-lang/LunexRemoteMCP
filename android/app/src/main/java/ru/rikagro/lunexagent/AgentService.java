@@ -65,6 +65,9 @@ public class AgentService extends Service {
         active = true;
         executor = Executors.newSingleThreadScheduledExecutor();
         executor.scheduleWithFixedDelay(this::heartbeat, 0, 30, TimeUnit.SECONDS);
+        // The extra receiver is strictly opt-in in the visible UI.
+        // Each transfer handles one bounded binary chunk, never an entire APK in RAM.
+        executor.scheduleWithFixedDelay(this::pollBinary, 3, 3, TimeUnit.SECONDS);
         return START_NOT_STICKY;
     }
 
@@ -122,6 +125,46 @@ public class AgentService extends Service {
         } catch (Exception problem) {
             // Never store exception messages because they may include sensitive URL details.
             markStatus("Нет связи, повторяем через 30 с");
+        }
+    }
+
+    private void pollBinary() {
+        if (!active || !getSharedPreferences("lunex_file_receive", MODE_PRIVATE)
+                .getBoolean("allow_receive", false)) return;
+        try {
+            JSONObject identity = new SecureStore(this).read();
+            String id = identity.optString("device_id", "");
+            String credential = identity.optString("credential", "");
+            if (id.isEmpty() || credential.isEmpty()) return;
+            Gateway.Reply inbound = Gateway.postBinary("/agent/binary/destination",
+                    new JSONObject().put("device_id", id), credential);
+            if (inbound.status == 401 || inbound.status == 403) {
+                markStatus("Доступ к устройству отозван");
+                stopSelf();
+                return;
+            }
+            if (inbound.status != 200) return;
+            JSONObject job = inbound.body.optJSONObject("job");
+            if (job == null) return;
+            BinaryInbox.Result accepted = BinaryInbox.acceptChunk(this, job);
+            JSONObject ack = new JSONObject()
+                    .put("device_id", id).put("id", accepted.id)
+                    .put("lease", job.getString("lease"))
+                    .put("offset", accepted.offset)
+                    .put("chunk_sha256", accepted.chunkSha256);
+            if (accepted.finalSha256 != null) {
+                ack.put("final_sha256", accepted.finalSha256);
+            }
+            Gateway.Reply result = Gateway.postBinary("/agent/binary/ack", ack, credential);
+            if (result.status == 200) {
+                markStatus(accepted.finalSha256 != null
+                        ? "Online · большой файл получен" : "Online · получение файла");
+            } else {
+                markStatus("Online · повторим подтверждение части");
+            }
+        } catch (Exception problem) {
+            // Never disclose transfer content, token, filename or exception details.
+            markStatus("Online · приём файла временно недоступен");
         }
     }
 

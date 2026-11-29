@@ -28,12 +28,19 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** User-controlled pairing UI. Owner password is never entered or stored in this app. */
 public class MainActivity extends Activity {
     private static final String OWNER_URL = "https://rikagro.ru/mcplunex/owner/devices";
+    private static final int EXPORT_DOCUMENT_CODE = 7213;
+    private File pendingExportFile;
     private static final int BACKGROUND = Color.rgb(9, 23, 33);
     private static final int CARD = Color.rgb(21, 43, 55);
     private static final int MINT = Color.rgb(115, 236, 199);
@@ -228,8 +235,40 @@ public class MainActivity extends Activity {
         capabilities.addView(text("✓  Разрешение владельца на подключение", 15, FOREGROUND, false));
         capabilities.addView(text("✓  Шифрование ключа в Android Keystore", 15, FOREGROUND, false));
         capabilities.addView(text("✓  Мониторинг и ограниченный host.info", 15, FOREGROUND, false));
-        capabilities.addView(text("○  Файлы и управление экраном пока выключены", 14, SECONDARY, false));
+        capabilities.addView(text("✓  Приём файлов в закрытую папку по разрешению", 14, FOREGROUND, false));
+        capabilities.addView(text("○  Удалённое управление экраном пока выключено", 14, SECONDARY, false));
         capabilities.addView(text("Без root, ADB, открытия портов и доступа к личным файлам.", 12, SECONDARY, false));
+
+        LinearLayout files = card("Файлы из Windows и VPS");
+        boolean allowBinary = getSharedPreferences("lunex_file_receive", MODE_PRIVATE)
+                .getBoolean("allow_receive", false);
+        files.addView(text("Приём APK, ZIP и других файлов идёт частями только по разрешённому заданию. " +
+                "Полученные файлы хранятся внутри Lunex Agent, пока ты не сохранишь их вручную.",
+                13, SECONDARY, false));
+        files.addView(text(allowBinary ? "●  Приём файлов разрешён" :
+                "○  Приём файлов выключен", 14,
+                allowBinary ? MINT : SECONDARY, true));
+        files.addView(button(allowBinary ? "Выключить приём файлов" :
+                "Разрешить приём файлов", false, v -> {
+            boolean next = !allowBinary;
+            getSharedPreferences("lunex_file_receive", MODE_PRIVATE).edit()
+                    .putBoolean("allow_receive", next).apply();
+            if (next && "paired".equals(mode)) beginService();
+            draw();
+        }));
+        files.addView(button("Обновить список", false, v -> draw()));
+        try {
+            BinaryInbox.Entry[] entries = BinaryInbox.completedFiles(this);
+            if (entries.length == 0) {
+                files.addView(text("Пока нет полученных файлов.", 13, SECONDARY, false));
+            }
+            for (BinaryInbox.Entry entry : entries) {
+                files.addView(button("Сохранить: " + entry.displayName, false,
+                        v -> chooseExport(entry)));
+            }
+        } catch (Exception problem) {
+            files.addView(text("Не удалось открыть список полученных файлов.", 13, SECONDARY, false));
+        }
 
         LinearLayout health = card("Состояние телефона");
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -245,7 +284,68 @@ public class MainActivity extends Activity {
             health.addView(text("Доступная ОЗУ: " + (memory.availMem / (1024 * 1024)) + " МБ", 15, FOREGROUND, false));
         }
         health.addView(text("Показатели здесь остаются на устройстве.", 12, SECONDARY, false));
-        content.addView(text("Lunex Agent 0.1.2 · тестовая версия", 12, SECONDARY, false));
+        content.addView(text("Lunex Agent 0.1.3 · тестовая версия", 12, SECONDARY, false));
+    }
+
+    private static String mimeType(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".apk")) return "application/vnd.android.package-archive";
+        if (lower.endsWith(".zip")) return "application/zip";
+        if (lower.endsWith(".pdf")) return "application/pdf";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".txt") || lower.endsWith(".md")) return "text/plain";
+        if (lower.endsWith(".json")) return "application/json";
+        return "application/octet-stream";
+    }
+
+    private void chooseExport(BinaryInbox.Entry entry) {
+        if (pendingExportFile != null) {
+            statusMessage("Сначала заверши сохранение предыдущего файла");
+            return;
+        }
+        pendingExportFile = entry.file;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mimeType(entry.displayName));
+        intent.putExtra(Intent.EXTRA_TITLE, entry.displayName);
+        try {
+            startActivityForResult(intent, EXPORT_DOCUMENT_CODE);
+        } catch (Exception problem) {
+            pendingExportFile = null;
+            statusMessage("Системный выбор папки недоступен");
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != EXPORT_DOCUMENT_CODE) return;
+        File source = pendingExportFile;
+        pendingExportFile = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null ||
+            source == null) return;
+        Uri destination = data.getData();
+        network.execute(() -> {
+            try {
+                if (!source.getCanonicalFile().getParentFile().equals(
+                        BinaryInbox.directory(this).getCanonicalFile()) ||
+                    !source.isFile() || source.getName().endsWith(".part") ||
+                    source.getName().endsWith(".json") || source.getName().endsWith(".done")) {
+                    throw new SecurityException("Invalid private inbox source");
+                }
+                try (InputStream input = new FileInputStream(source);
+                     OutputStream out = getContentResolver().openOutputStream(destination, "w")) {
+                    if (out == null) throw new java.io.IOException("No destination stream");
+                    byte[] buffer = new byte[64 * 1024];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) out.write(buffer, 0, count);
+                    out.flush();
+                }
+                runOnUiThread(() -> statusMessage("Файл сохранён через Android"));
+            } catch (Exception problem) {
+                runOnUiThread(() -> statusMessage("Не удалось сохранить файл"));
+            }
+        });
     }
 
     private void browser() {
