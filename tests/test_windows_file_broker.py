@@ -88,6 +88,25 @@ class ScopedBrokerTests(unittest.TestCase):
         with self.assertRaises(BrokerError):
             w.perform("delete", {"path": "test.txt", "expected_sha256": "0" * 64})
 
+    def test_grant_budget_and_hardlink_denied(self):
+        w = self.broker
+        w.perform("create_file", {"path": "budget.txt", "text": "0123456789"})
+        with self.assertRaises(BrokerError):
+            w.perform("read", {"path": "budget.txt"}, budget=4)
+        with self.assertRaises(BrokerError):
+            w.perform("copy", {"path": "budget.txt", "destination": "copy.txt",
+                               "expected_sha256": sha("0123456789")}, budget=4)
+        with self.assertRaises(BrokerError):
+            w.perform("edit", {"path": "budget.txt", "text": "long",
+                               "expected_sha256": sha("0123456789")}, budget=2)
+        self.assertEqual((self.root / "budget.txt").read_text(), "0123456789")
+        try:
+            os.link(self.root / "budget.txt", self.root / "hardlink.txt")
+        except (OSError, NotImplementedError):
+            return
+        with self.assertRaises(BrokerError):
+            w.perform("read", {"path": "hardlink.txt"})
+
     def test_bounds_and_invalid_operations(self):
         w = self.broker
         with self.assertRaises(BrokerError):
