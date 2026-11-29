@@ -35,7 +35,7 @@ async def main():
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = [tool.name for tool in (await session.list_tools()).tools]
-            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "ping", "vps_info", "list_files"], tools
+            assert tools == ["roadmap_overview", "roadmap_organize_preview", "roadmap_task_context", "connected_devices", "file_transfer_request", "file_transfer_status", "file_transfer_cancel", "ping", "vps_info", "list_files"], tools
             ping = await session.call_tool("ping", {})
             assert not ping.isError and '"ok": true' in str(ping.content)
             roadmap = await session.call_tool("roadmap_overview", {})
