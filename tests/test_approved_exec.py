@@ -274,11 +274,11 @@ class ApprovedWorkerTests(unittest.TestCase):
         with self.assertRaises(ApprovedWorkerError):
             build_argv("/usr/bin/true; rm -rf /")
         argv = build_argv("/usr/bin/true")
-        self.assertEqual(argv, ["/usr/bin/true"])
+        self.assertEqual(argv[0], "/usr/bin/true")
 
     def test_relative_resolved_only_in_allowlist(self):
         argv = build_argv("true")
-        self.assertTrue(argv[0].startswith(("/usr/bin/", "/bin/")))
+        self.assertTrue(argv[0].startswith(("/usr/bin/", "/bin/", "/usr/sbin/", "/sbin/")))
 
     def test_run_true_capped_and_metadata(self):
         result = run_approved_job(

@@ -30,7 +30,11 @@ MAX_COMMAND_BYTES = 2048
 MAX_OUTPUT = 16 * 1024
 PREVIEW_LIMIT = 512
 READ_CHUNK = 4096
-ALLOWED_BIN_PREFIXES = ("/usr/bin/", "/bin/")
+ALLOWED_BIN_PREFIXES = ("/usr/bin/", "/bin/", "/usr/sbin/", "/sbin/")
+# Resolved symlink targets may land in libexec/coreutils helpers on some distros.
+ALLOWED_RESOLVED_PREFIXES = ALLOWED_BIN_PREFIXES + (
+    "/usr/lib/", "/usr/libexec/", "/usr/lib64/", "/lib/", "/lib64/",
+)
 FIXED_PATH = "/usr/bin:/bin"
 FIXED_LANG = "C.UTF-8"
 WINDOWS_GATE_B_BLOCKER = (
@@ -197,14 +201,13 @@ def build_argv(command_text: str) -> list[str]:
             raise ApprovedWorkerError("Executable path must be absolute")
         if not str(resolved).startswith(ALLOWED_BIN_PREFIXES):
             raise ApprovedWorkerError("Executable outside allowlisted prefixes")
-        if resolved.is_symlink():
-            # Resolve once; final target must remain under allowlisted prefixes.
-            final = resolved.resolve()
-            if not str(final).startswith(ALLOWED_BIN_PREFIXES):
-                raise ApprovedWorkerError("Symlinked executable escapes allowlist")
-            argv[0] = str(final)
-        if not Path(argv[0]).is_file() or not os.access(argv[0], os.X_OK):
+        # Keep the owner-approved path as argv[0]; only audit where the symlink lands.
+        final = resolved.resolve(strict=False)
+        if not str(final).startswith(ALLOWED_RESOLVED_PREFIXES):
+            raise ApprovedWorkerError("Symlinked executable escapes allowlist")
+        if not resolved.exists() or not os.access(resolved, os.X_OK):
             raise ApprovedWorkerError("Executable not runnable")
+        argv[0] = str(resolved)
     return argv
 
 
