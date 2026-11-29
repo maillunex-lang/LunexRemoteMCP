@@ -22,7 +22,8 @@
     ],
     "M4": [
       "docs/TERMALIN_PARITY.md",
-      "docs/FILE_SANDBOX.md"
+      "docs/FILE_SANDBOX.md",
+      "docs/FILE_RELAY.md"
     ],
     "M6": [
       "docs/FEATURE_BACKLOG.md"
@@ -671,20 +672,25 @@
       "id": "M4.2",
       "stage": "M4",
       "title": "Проектирование и тесты безопасного транспорта sandbox.list/read без произвольных путей",
-      "status": "planned",
+      "status": "local_only_relay_core_tested_pending_transport",
       "depends_on": [
         "M4.1",
         "M3.10"
       ],
       "docs": [
         "docs/FILE_SANDBOX.md",
-        "docs/TERMALIN_PARITY.md"
+        "docs/TERMALIN_PARITY.md",
+        "docs/FILE_RELAY.md"
       ],
       "acceptance": [
         "Owner session + CSRF и device policy readonly для выбора только зарегистрированного устройства",
         "Типизированные задания sandbox.list/read с фиксированным локальным корнем и безопасным basename; никакого arbitrary path",
         "Взаимная авторизация агента, лимиты размеров ответа и TTL, отмена, отзыв прав, anti-replay, независимый аудит",
-        "Отрицательные тесты безопасности + реальные Windows/Linux результаты перед публикацией"
+        "Отрицательные тесты безопасности + реальные Windows/Linux результаты перед публикацией",
+        "file_relay.py: in-memory source→destination UTF-8 transfer state machine only, not public API",
+        "4 KiB per payload, max 8 active, 180-second TTL, 45-second single-use lease, SHA-256 integrity",
+        "Owner boolean flag + active registered device + explicit readonly policies on both sides; old ticket invalid after policy revision",
+        "13 negative and concurrency security tests PASS; no arbitrary path, shell or file writes"
       ]
     },
     {
@@ -798,6 +804,30 @@
         "Windows owner task retains S4U, boot+logon triggers, StartWhenAvailable; restarted with one process, VPN active",
         "Windows and VPS agent.py exact SHA-256 1253f78669136ac2bb98e33c2a583ea3c4257eb0ad35d579ecdab0587892c3bf and backups; three devices online with deny",
         "Reboot physical acceptance remains pending M3.14"
+      ]
+    },
+    {
+      "id": "M4.3",
+      "stage": "M4",
+      "title": "Подключить owner/agent HTTPS к малому файловому мосту и принять Windows→VPS→Android",
+      "status": "planned_not_public",
+      "depends_on": [
+        "M4.2",
+        "M3.15",
+        "M3.19"
+      ],
+      "docs": [
+        "docs/FILE_RELAY.md",
+        "docs/FILE_SANDBOX.md",
+        "docs/SECURITY_POLICIES.md"
+      ],
+      "acceptance": [
+        "Owner session, Origin и CSRF для каждой заявки, выбор зарегистрированных пары устройств, ни одного произвольного пути",
+        "Аутентификация конкретного отправителя и получателя, ограничение HTTP body до десериализации, SHA-256",
+        "В Android явно обновлённый агент принимает только app-private test text, не открывает внешние хранилища и не получает shell",
+        "Физический end-to-end тест малого файла Windows→VPS→iQOO при временном readonly с восстановлением deny",
+        "Негативные тесты на подмену device_id, revoke, race policy, replay, cancel, expiry, retry и audit",
+        "Не вводить передачи APK до следующего этапа M6"
       ]
     }
   ]

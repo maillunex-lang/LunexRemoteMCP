@@ -20,6 +20,7 @@
 | M3.3 | Owner paired iQOO 15R with APK 0.1.1; heartbeat confirmed online | Native Android 17-compatible source, Keystore AES-GCM, foreground HTTPS, pairing and host.info. APK signed for testing only; no physical phone acceptance. |
 | M3.5, M3.15 | Partially physically accepted | Android 17 owner pairing and heartbeat online proven; background lifetime and Windows reboot remain open. |
 | M4.1 | Local-only sandbox verified on Windows and VPS | Fixed-root list/read with small UTF-8 test files; 125 local tests, CI 3/3 green. No remote file API or live agent dispatch. |
+| M4.2A | Local-only core tested, NOT network enabled | In-memory text transfer queue, owner/test capability, bounded leases, paired readonly devices, 13 security tests; real relay requires M4.3. |
 | M4 onward | Planned | Shell/file/desktop capabilities only after M3 security gates |
 
 ## Privacy, transport and operations
@@ -170,3 +171,10 @@ No production game services, firewall, SSH, VPN or unrelated projects are modifi
 - Source `e4383c8`, CI `46233889734` green (3/3), suite 143. Both Windows and VPS agents updated from immutable source SHA-256 `1253f78669136ac2bb98e33c2a583ea3c4257eb0ad35d579ecdab0587892c3bf` after private backups; Windows task and VPS service restarted individually only.
 - Windows Task Scheduler: one running monitor, S4U, AtStartup+AtLogOn and StartWhenAvailable enabled; VPN still running. VPS systemd agent active without restart loop.
 - Three real devices online with `deny`, security audit valid. Android iQOO heartbeat physically observed. Windows **physical reboot** test still outstanding. No game services/Nginx/SSH/VPN modified.
+
+## M4.2A local-only small file relay core (2026-11-29)
+
+- Added `file_relay.py` (not loaded by deployed MCP): ephemeral memory-only typed text tickets for up to 4096 UTF-8 bytes with 3min TTL, 45s leases, SHA-256 integrity and strict ASCII basename allowlist. No arbitrary file paths, shell, file access or sender-to-recipient network routes.
+- Requires explicit owner boolean flag, two different active registered devices, both with `readonly`. Old ticket cannot reactivate after policy flip, using monotonically increasing policy.change audit ID. By default all physical devices remain `deny`; no actual user file is read.
+- 13 tests cover positive synthetic payload, replay, owner auth, device isolation, policy revoke-and-regrant, bad file paths, oversize/binary, expiry, cancellation and concurrency. The security model must be retested after HTTP integration, as a cross-store policy revocation race is not yet a formal guarantee.
+- Public MCP / live agents / Android APK unchanged for M4.2A. Next M4.3: owner+agent HTTPS with authentication, owner CSRF, auditable transfer, Android app-private inbox. APK chunks/resume remain M6.

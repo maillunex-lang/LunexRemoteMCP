@@ -25,7 +25,7 @@ jobs:
       - name: Unit tests and syntax
         run: |
           python -m unittest discover -s tests -v
-          python -m py_compile server.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/sandbox_reader.py
+          python -m py_compile server.py roadmap_engine.py memory_store.py device_registry.py security_policy.py task_queue.py owner_session.py readonly_work.py file_relay.py scripts/roadmap.py scripts/agent.py scripts/readonly_worker.py scripts/sandbox_reader.py
           python scripts/roadmap.py --root . validate
           python scripts/roadmap.py --root . plan | grep '"changes": \[\]' >/dev/null
           bash -n scripts/install.sh scripts/update.sh scripts/smoke-test.sh
